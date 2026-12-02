@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\DepartamentoController;
 use App\Http\Controllers\Api\ProductoController;
+use App\Http\Controllers\Api\ProductoCsvController;
 use App\Http\Controllers\Api\ReporteBackupController;
 use App\Http\Controllers\Api\TurnoCajaController;
 use App\Http\Controllers\Api\UsuarioConfigController;
@@ -67,5 +68,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('configuracion/logo', [UsuarioConfigController::class, 'eliminarLogo']);
         Route::get('inventario/movimientos', [ProductoController::class, 'historialMovimientos']);
         Route::post('sistema/backup', [ReporteBackupController::class, 'ejecutarBackupManual']);
+        Route::get('productos-csv/tarea', [ProductoCsvController::class, 'tarea']);
+        Route::post('productos-csv/exportar', [ProductoCsvController::class, 'exportar']);
+        Route::post('productos-csv/subir', [ProductoCsvController::class, 'subir']);
+        Route::post('productos-csv/aplicar', [ProductoCsvController::class, 'aplicar']);
     });
 });

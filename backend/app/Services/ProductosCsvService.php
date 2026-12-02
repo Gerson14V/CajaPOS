@@ -4,13 +4,19 @@ namespace App\Services;
 
 use App\Models\Departamento;
 use App\Models\Producto;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Catálogo de productos en CSV: exportar todo y volver a importarlo.
  * Importar actualiza por codigo_barras, crea los departamentos que falten y
  * primero se analiza (vista previa con errores por fila) antes de aplicar.
+ *
+ * Las tres tareas corren con `php artisan cajapos:productos-csv {accion}` como
+ * proceso aparte; la pantalla consulta su estado en storage/app/importaciones/tarea.json.
  */
 class ProductosCsvService
 {
@@ -27,15 +33,106 @@ class ProductosCsvService
         'mostrar_boton_rapido' => false, 'activo' => true,
     ];
 
-    public function __construct(private CsvService $csv, private InventarioService $inventario)
+    // Si una tarea quedó "en proceso" más de esto, se da por caída (p. ej. se apagó la PC)
+    private const SEGUNDOS_TAREA_CAIDA = 120;
+
+    public function __construct(
+        private CsvService $csv,
+        private InventarioService $inventario,
+        private ProcesoSegundoPlano $procesos,
+        private ReporteTurnoService $reportes,
+    ) {
+    }
+
+    public function rutaArchivoImportar(): string
     {
+        return storage_path('app/importaciones/productos.csv');
+    }
+
+    public function tarea(): ?array
+    {
+        $ruta = storage_path('app/importaciones/tarea.json');
+
+        return File::exists($ruta) ? json_decode(File::get($ruta), true) : null;
+    }
+
+    /**
+     * Valida que se pueda empezar y lanza el proceso aparte. $preparar corre
+     * antes del lanzamiento (p. ej. guardar el archivo subido).
+     */
+    public function iniciar(string $accion, ?int $usuarioId = null, ?\Closure $preparar = null): void
+    {
+        $tarea = $this->tarea();
+        if ($tarea && $tarea['estado'] === 'en_proceso'
+            && Carbon::parse($tarea['inicio'])->diffInSeconds(now()) < self::SEGUNDOS_TAREA_CAIDA) {
+            throw ValidationException::withMessages(['archivo' => 'Ya hay una tarea de productos CSV en proceso. Espere a que termine.']);
+        }
+        if ($accion === 'aplicar' && !($tarea && $tarea['accion'] === 'analizar' && $tarea['estado'] === 'listo'
+            && $tarea['resultado']['resumen']['errores'] === 0 && File::exists($this->rutaArchivoImportar()))) {
+            throw ValidationException::withMessages(['archivo' => 'Primero elija el archivo y revise la vista previa sin errores.']);
+        }
+
+        if ($preparar) {
+            $preparar();
+        }
+        $this->guardarTarea(['accion' => $accion, 'estado' => 'en_proceso', 'inicio' => now()->toDateTimeString()]);
+        $this->procesos->artisan('cajapos:productos-csv', $accion, ...($usuarioId ? [(string) $usuarioId] : []));
+    }
+
+    /** Lo ejecuta el comando artisan: hace la tarea y deja el resultado (o el error) para la pantalla. */
+    public function ejecutar(string $accion, ?int $usuarioId = null): array
+    {
+        $tarea = ['accion' => $accion, 'estado' => 'listo', 'inicio' => $this->tarea()['inicio'] ?? now()->toDateTimeString()];
+        try {
+            $tarea['resultado'] = match ($accion) {
+                'exportar' => ['ruta' => $this->guardarExportacion()],
+                'analizar' => $this->analizar(File::get($this->rutaArchivoImportar())),
+                'aplicar' => $this->aplicar(File::get($this->rutaArchivoImportar()), (int) $usuarioId),
+            };
+            if ($accion === 'aplicar') {
+                File::delete($this->rutaArchivoImportar());
+            }
+        } catch (ValidationException $e) {
+            $tarea['estado'] = 'error';
+            $tarea['error'] = collect($e->errors())->flatten()->first();
+        } catch (\Throwable $e) {
+            Log::error("Productos CSV ({$accion}): " . $e->getMessage());
+            $tarea['estado'] = 'error';
+            $tarea['error'] = 'No se pudo completar: ' . $e->getMessage();
+        }
+
+        $this->guardarTarea($tarea + ['fin' => now()->toDateTimeString()]);
+
+        return $tarea;
+    }
+
+    private function guardarTarea(array $tarea): void
+    {
+        $ruta = storage_path('app/importaciones/tarea.json');
+        File::ensureDirectoryExists(dirname($ruta));
+        File::put($ruta . '.tmp', json_encode($tarea, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        File::move($ruta . '.tmp', $ruta);
+    }
+
+    /** Guarda el catálogo en la carpeta de reportes y devuelve la ruta del archivo. */
+    public function guardarExportacion(): string
+    {
+        $ruta = $this->reportes->carpeta() . DIRECTORY_SEPARATOR . 'productos_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $this->csv->escribir($ruta, self::ENCABEZADOS, $this->filasExportacion());
+
+        return $ruta;
     }
 
     public function exportar(): string
     {
+        return $this->csv->aTexto(self::ENCABEZADOS, $this->filasExportacion());
+    }
+
+    private function filasExportacion(): iterable
+    {
         $productos = Producto::with('departamento:id,nombre')->orderBy('nombre')->get();
 
-        return $this->csv->aTexto(self::ENCABEZADOS, $productos->map(fn (Producto $p) => [
+        return $productos->map(fn (Producto $p) => [
             $p->codigo_barras,
             $p->nombre,
             $p->departamento?->nombre ?? '',
@@ -46,7 +143,7 @@ class ProductosCsvService
             (int) $p->stock_minimo,
             $p->mostrar_boton_rapido ? 'si' : 'no',
             $p->activo ? 'si' : 'no',
-        ]));
+        ]);
     }
 
     /**

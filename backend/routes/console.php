@@ -2,6 +2,7 @@
 
 use App\Models\TurnoCaja;
 use App\Services\BackupService;
+use App\Services\ProductosCsvService;
 use App\Services\ReporteTurnoService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
@@ -46,3 +47,22 @@ Artisan::command('cajapos:reporte-turno {turno}', function (ReporteTurnoService 
 
     return 0;
 })->purpose('CSV del turno (ventas y movimientos de caja) en la carpeta de reportes');
+
+// Lo lanza Configuración > Productos CSV como proceso aparte
+Artisan::command('cajapos:productos-csv {accion} {usuario?}', function (ProductosCsvService $productosCsv, string $accion, ?string $usuario = null) {
+    if (!in_array($accion, ['exportar', 'analizar', 'aplicar'], true)) {
+        $this->error('Acción inválida: use exportar, analizar o aplicar.');
+
+        return 1;
+    }
+
+    $tarea = $productosCsv->ejecutar($accion, $usuario ? (int) $usuario : null);
+    if ($tarea['estado'] === 'error') {
+        $this->error($tarea['error']);
+
+        return 1;
+    }
+    $this->info("Tarea {$accion} terminada.");
+
+    return 0;
+})->purpose('Exportar, analizar o aplicar la importación del catálogo de productos en CSV');
