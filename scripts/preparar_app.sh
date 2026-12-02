@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepara la carpeta app/ de producción de PanPOS (Laravel + frontend compilado).
+# Prepara la carpeta app/ de producción de CajaPOS (Laravel + frontend compilado).
 # La usan empaquetar_windows.sh (instalación nueva) y empaquetar_actualizacion.sh.
 #
 # Uso: scripts/preparar_app.sh <carpeta_destino_app>
@@ -52,7 +52,7 @@ cp -f "$PROY/frontend/public/icon-64.png" "$DEST_APP/public/icon-64.png"
 cp -f "$PROY/frontend/public/icon-256.png" "$DEST_APP/public/icon-256.png"
 
 echo "==> Registrando versión del paquete..."
-VERSION="$(sed -n 's/^#define MyAppVersion "\([^"]*\)".*/\1/p' "$PROY/windows/PanPOS_Setup.iss")"
+VERSION="$(sed -n 's/^#define MyAppVersion "\([^"]*\)".*/\1/p' "$PROY/windows/CajaPOS_Setup.iss")"
 COMMIT="$(git -C "$PROY" describe --always --dirty 2>/dev/null || echo 'sin-git')"
-printf 'PanPOS v%s\nCommit: %s\nGenerado: %s\n' "$VERSION" "$COMMIT" "$(date '+%Y-%m-%d %H:%M')" > "$DEST_APP/VERSION_PANPOS.txt"
-cat "$DEST_APP/VERSION_PANPOS.txt"
+printf 'CajaPOS v%s\nCommit: %s\nGenerado: %s\n' "$VERSION" "$COMMIT" "$(date '+%Y-%m-%d %H:%M')" > "$DEST_APP/VERSION_CAJAPOS.txt"
+cat "$DEST_APP/VERSION_CAJAPOS.txt"

@@ -1,5 +1,5 @@
 <?php
-// Verificación de solo lectura de la base de datos de PanPOS.
+// Verificación de solo lectura de la base de datos de CajaPOS.
 // Uso: php verificar_bd.php <ruta a database.sqlite>
 // Imprime JSON con el resultado de PRAGMA quick_check y la cantidad de
 // registros de las tablas de negocio, para comparar antes/después de actualizar.
@@ -32,7 +32,7 @@ try {
 
     // Línea marcada: el actualizador la busca entre cualquier aviso que PHP imprima
     // al arrancar (p. ej. una extensión ya cargada), que no es JSON.
-    echo PHP_EOL . 'PANPOS_JSON=' . json_encode(['integridad' => $integridad, 'conteos' => $conteos]) . PHP_EOL;
+    echo PHP_EOL . 'CAJAPOS_JSON=' . json_encode(['integridad' => $integridad, 'conteos' => $conteos]) . PHP_EOL;
     exit($integridad === 'ok' ? 0 : 1);
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . "\n");

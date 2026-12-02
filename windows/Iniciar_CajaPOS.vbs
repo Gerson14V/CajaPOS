@@ -1,10 +1,10 @@
 ' =====================================================================
-'  PanPOS - Lanzador silencioso y resiliente (optimizado para 4GB RAM)
+'  CajaPOS - Lanzador silencioso y resiliente (optimizado para 4GB RAM)
 '  - Garantiza UN SOLO servidor PHP y lo reinicia automaticamente si
 '    llega a caerse inesperadamente durante la jornada.
 '  - Regenera las caches de Laravel si faltan o si se movio la carpeta,
 '    verificando que migraciones y caches terminen sin error.
-'  - Abre PanPOS en una ventana dedicada de Edge o Chrome en modo de
+'  - Abre CajaPOS en una ventana dedicada de Edge o Chrome en modo de
 '    bajo consumo de RAM (sin GPU/extensiones/procesos en segundo plano)
 '    para evitar cierres repentinos en PCs con 4GB de RAM y Core i3.
 ' =====================================================================
@@ -19,7 +19,7 @@ Set shell = CreateObject("WScript.Shell")
 
 base = fso.GetParentFolderName(WScript.ScriptFullName)
 phpExe = base & "\php\php.exe"
-phpIni = base & "\php\php-panpos.ini"
+phpIni = base & "\php\php-cajapos.ini"
 appDir = base & "\app"
 url = "http://" & HOST & ":" & PUERTO
 flagActivo = base & "\servidor_activo.flag"
@@ -36,7 +36,7 @@ Function ServidorResponde(timeoutMs)
     Err.Clear
 End Function
 
-' Procesos php.exe que escuchan en el puerto de PanPOS
+' Procesos php.exe que escuchan en el puerto de CajaPOS
 Function ProcesosServidor()
     Dim wmi, lista, p, ids
     ids = ""
@@ -68,8 +68,8 @@ Sub DetenerServidores()
     WScript.Sleep 600
 End Sub
 
-' Edge/Chrome usando el perfil propio de PanPOS (browser_profile)
-Function NavegadorPanPOSAbierto()
+' Edge/Chrome usando el perfil propio de CajaPOS (browser_profile)
+Function NavegadorCajaPOSAbierto()
     Dim wmi, lista, p, abierto
     abierto = False
     On Error Resume Next
@@ -81,7 +81,7 @@ Function NavegadorPanPOSAbierto()
         End If
     Next
     Err.Clear
-    NavegadorPanPOSAbierto = abierto
+    NavegadorCajaPOSAbierto = abierto
 End Function
 
 ' Ejecuta artisan oculto sin reservar memoria de OPcache para comandos cortos.
@@ -110,11 +110,11 @@ Sub RespaldarBaseDatos()
 End Sub
 
 ' Las caches de configuracion/rutas guardan rutas absolutas: se regeneran si
-' faltan o si PanPOS se instalo/movio a otra carpeta. Solo guarda el marcador
+' faltan o si CajaPOS se instalo/movio a otra carpeta. Solo guarda el marcador
 ' si migraciones y optimize terminaron con exito.
 Sub PrepararCaches()
     Dim marcador, rutaGuardada, f, rcMig, rcOpt
-    marcador = appDir & "\bootstrap\cache\panpos_ruta.txt"
+    marcador = appDir & "\bootstrap\cache\cajapos_ruta.txt"
     rutaGuardada = ""
     If fso.FileExists(marcador) Then
         On Error Resume Next
@@ -166,7 +166,7 @@ Sub IniciarServidor()
     Err.Clear
     On Error GoTo 0
 
-    watchdogBat = base & "\panpos_supervisor.cmd"
+    watchdogBat = base & "\cajapos_supervisor.cmd"
     Set f = fso.CreateTextFile(watchdogBat, True)
     f.WriteLine "@echo off"
     f.WriteLine "setlocal EnableDelayedExpansion"
@@ -194,7 +194,7 @@ End Sub
 
 ' ---------------------------------------------------------------------
 If Not fso.FileExists(phpExe) Then
-    MsgBox "Falta php.exe dentro de " & base & "\php\", 16, "PanPOS"
+    MsgBox "Falta php.exe dentro de " & base & "\php\", 16, "CajaPOS"
     WScript.Quit 1
 End If
 
@@ -228,17 +228,17 @@ Function EdadArchivo(ruta)
     Err.Clear
 End Function
 
-' Trae al frente la ventana de PanPOS si existe, reintentando hasta "segundos".
-' Se busca el titulo de la pagina ("PanPOS - Panaderia ...") y no solo "PanPOS",
-' que tambien coincidiria con carpetas abiertas como "PanPOS_Actualizacion_...".
+' Trae al frente la ventana de CajaPOS si existe, reintentando hasta "segundos".
+' Se busca el titulo de la pagina ("CajaPOS - Panaderia ...") y no solo "CajaPOS",
+' que tambien coincidiria con carpetas abiertas como "CajaPOS_Actualizacion_...".
 Function EsperarVentana(segundos)
     Dim intentos, n
     EsperarVentana = False
     intentos = segundos * 2
     If intentos < 1 Then intentos = 1
     For n = 1 To intentos
-        If NavegadorPanPOSAbierto() Then
-            If shell.AppActivate("PanPOS - Panader") Then
+        If NavegadorCajaPOSAbierto() Then
+            If shell.AppActivate("CajaPOS - Panader") Then
                 EsperarVentana = True
                 Exit Function
             End If
@@ -257,7 +257,7 @@ End Sub
 If ServidorResponde(1500) Then listo = True
 
 If Not listo Then
-    ' 2) Otro lanzador ya esta arrancando PanPOS: no se inicia un segundo servidor
+    ' 2) Otro lanzador ya esta arrancando CajaPOS: no se inicia un segundo servidor
     If Not TomarCandado(candado, 90) Then
         For k = 1 To 120
             WScript.Sleep 250
@@ -294,7 +294,7 @@ If Not listo Then
 End If
 
 If Not listo Then
-    MsgBox "El servidor de PanPOS no pudo iniciar." & vbCrLf & "Revise el archivo " & base & "\php_error.log", 16, "PanPOS"
+    MsgBox "El servidor de CajaPOS no pudo iniciar." & vbCrLf & "Revise el archivo " & base & "\php_error.log", 16, "CajaPOS"
     WScript.Quit 1
 End If
 
@@ -319,7 +319,7 @@ extras = " --disable-gpu --disable-gpu-compositing --disable-extensions --disabl
 ' Activado desde Configuracion > Impresora: imprime tiquetes sin dialogo
 If fso.FileExists(base & "\impresion_silenciosa.activar") Then extras = extras & " --kiosk-printing"
 
-' Una sola ventana de PanPOS: dos ventanas con el mismo usuario se cierran la sesion
+' Una sola ventana de CajaPOS: dos ventanas con el mismo usuario se cierran la sesion
 ' una a la otra. Doble clic rapido en el icono: el primer lanzador toma el candado y
 ' abre la ventana; los demas esperan esa ventana y la traen al frente.
 Dim ventanaLock

@@ -5,19 +5,19 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 
 ## Fase 0 — Preparación (manual, antes de usar Claude Code)
 
-- [ ] Borrar la carpeta `.git` heredada de PanPOS y ejecutar `git init`.
-- [ ] Borrar `backend/CLAUDE.md` y `backend/AGENTS.md` (son plantillas de Laravel Boost que piden instalar paquetes).
-- [ ] Copiar `CLAUDE.md` y `PLAN.md` a la raíz del proyecto.
-- [ ] Revisar `.gitignore` de la raíz, `backend/` y `frontend/` según la sección "Repositorio" de `CLAUDE.md`.
-- [ ] Borrar `backend/database/database.sqlite` y `backend/.env` locales que vengan de PanPOS (contienen datos reales).
-- [ ] Correr las pruebas actuales y anotar si alguna falla (línea base).
+- [x] Borrar la carpeta `.git` heredada de PanPOS y ejecutar `git init`.
+- [x] Borrar `backend/CLAUDE.md` y `backend/AGENTS.md` (son plantillas de Laravel Boost que piden instalar paquetes).
+- [x] Copiar `CLAUDE.md` y `PLAN.md` a la raíz del proyecto.
+- [x] Revisar `.gitignore` de la raíz, `backend/` y `frontend/` según la sección "Repositorio" de `CLAUDE.md`.
+- [x] Borrar `backend/database/database.sqlite` y `backend/.env` locales que vengan de PanPOS (contienen datos reales).
+- [x] Correr las pruebas actuales y anotar si alguna falla (línea base).
 - [ ] Primer commit, crear el repositorio público en GitHub (sin licencia) y hacer push.
 
 ## Fase 1 — Quitar todo lo de panadería
 
-- [ ] Renombrar PanPOS → CajaPOS en `windows/` (lanzador, detener, actualización, `php-*.ini`), `empaquetar_*.sh`, `scripts/` y `iniciar.sh`.
+- [x] Renombrar PanPOS → CajaPOS en `windows/` (lanzador, detener, actualización, `php-*.ini`), `empaquetar_*.sh`, `scripts/` y `iniciar.sh`.
 - [ ] Instalador: `CajaPOS_Setup.iss` con **AppId nuevo**, nombre "CajaPOS", publicador genérico, carpeta `C:\CajaPOS`, versión 1.0.0.
-- [ ] Reemplazar `assets/panpos.ico` y `assets/logo.jpg` por el logo genérico (`assets/cajapos.ico`, `assets/cajapos-logo.svg`) y los íconos de `frontend/public/`.
+- [x] Reemplazar `assets/panpos.ico` y `assets/logo.jpg` por el logo genérico (`assets/cajapos.ico`, `assets/cajapos-logo.svg`) y los íconos de `frontend/public/`.
 - [ ] `index.html`: título "CajaPOS".
 - [ ] Renombrar clases `panpos-*` → `cajapos-*` y el plugin de Vite `panpos-iconos-incrustados`.
 - [ ] Renombrar `PanPosCoreTest` → `CajaPosCoreTest`.
