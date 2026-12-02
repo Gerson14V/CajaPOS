@@ -35,7 +35,6 @@ class DatabaseSeeder extends Seeder
             ['clave' => 'nombre_impresora', 'valor' => 'POS-80', 'descripcion' => 'Nombre o recurso compartido de impresora en Windows'],
             ['clave' => 'ruta_respaldo_local', 'valor' => storage_path('app/backups'), 'descripcion' => 'Carpeta local de respaldos automáticos de SQLite'],
             ['clave' => 'ruta_respaldo_usb', 'valor' => '', 'descripcion' => 'Ruta opcional de llave maya (USB) para copia automática'],
-            ['clave' => 'ruta_excel_maestro', 'valor' => '', 'descripcion' => 'Ruta opcional del archivo Excel consolidado diario'],
         ];
 
         foreach ($configuraciones as $config) {

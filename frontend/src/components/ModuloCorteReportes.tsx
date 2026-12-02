@@ -79,7 +79,6 @@ export const ModuloCorteReportes: React.FC = () => {
   const [observaciones, setObservaciones] = useState('');
   const [cerrando, setCerrando] = useState(false);
   const [cargandoCorte, setCargandoCorte] = useState(false);
-  const [descargandoExcel, setDescargandoExcel] = useState(false);
   // Evita que una respuesta lenta de un corte o reporte anterior reemplace al actual
   const consultaCorteRef = useRef(0);
   const consultaReporteRef = useRef(0);
@@ -234,15 +233,12 @@ export const ModuloCorteReportes: React.FC = () => {
       const msgBackup = res.data.respaldo?.guardado
         ? `Respaldo BD: ${res.data.respaldo.archivo}`
         : 'Respaldo BD: No se pudo generar';
-      const msgExcel = res.data.excel_diario?.guardado
-        ? `Excel diario actualizado en: ${res.data.excel_diario.ruta}`
-        : 'Excel diario: No se pudo actualizar (cierre el archivo si está abierto)';
       if (datosImpresion) {
         imprimirCorte(datosImpresion, configuracion);
         // Dar margen a que el iframe dispare window.print() antes de que alert() bloquee el hilo
         await new Promise((r) => window.setTimeout(r, 350));
       }
-      alert(`Turno #${numeroTurno(turno)} cerrado con éxito.\n${msgBackup}\n${msgExcel}`);
+      alert(`Turno #${numeroTurno(turno)} cerrado con éxito.\n${msgBackup}`);
       limpiarCarrito();
       // Igual que "Salir": la sesión también se cierra en el servidor
       await api.post('/auth/logout').catch(() => {});
@@ -252,28 +248,6 @@ export const ModuloCorteReportes: React.FC = () => {
       setMensaje({ tipo: 'danger', texto: mensajeError(err, 'Error al cerrar turno.') });
     } finally {
       setCerrando(false);
-    }
-  };
-
-  const descargarExcelCorte = async () => {
-    if (descargandoExcel) return;
-    setDescargandoExcel(true);
-    try {
-      const res = await api.get('/reportes/exportar-excel-diario', { responseType: 'blob' });
-      const blob = new Blob([res.data], { type: 'application/vnd.ms-excel;charset=UTF-8' });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Ventas_Diarias_CajaPOS.xls';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      setMensaje({ tipo: 'success', texto: 'Excel diario actualizado y descargado correctamente.' });
-    } catch (err) {
-      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo generar o descargar el Excel diario.') });
-    } finally {
-      setDescargandoExcel(false);
     }
   };
 
@@ -359,14 +333,6 @@ export const ModuloCorteReportes: React.FC = () => {
             >
               <i className="bi bi-receipt-cutoff me-1" />Tiquete de Corte
             </button>
-            <BotonAccion
-              className="btn btn-success fw-bold"
-              onClick={descargarExcelCorte}
-              cargando={descargandoExcel}
-              textoCargando="Generando Excel..."
-            >
-              <i className="bi bi-file-earmark-excel me-1" />Actualizar Excel Diario (.XLS)
-            </BotonAccion>
           </div>
         )}
       </div>

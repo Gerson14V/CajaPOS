@@ -4,23 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Departamento;
-use App\Models\TurnoCaja;
 use App\Models\Venta;
 use App\Services\BackupService;
-use App\Services\ReporteExcelDiarioService;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpFoundation\Response;
 
 class ReporteBackupController extends Controller
 {
     public function __construct(
         private TurnoCajaService $turnoCajaService,
-        private BackupService $backupService,
-        private ReporteExcelDiarioService $reporteExcelDiarioService
+        private BackupService $backupService
     ) {}
 
     public function ventasPorPeriodo(Request $request): JsonResponse
@@ -230,26 +226,6 @@ class ReporteBackupController extends Controller
                 'cantidad' => (int) ($anulaciones->cantidad ?? 0),
                 'monto' => round((float) ($anulaciones->monto ?? 0), 2),
             ],
-        ]);
-    }
-
-    public function exportarExcelDiario(): Response
-    {
-        $excel = $this->reporteExcelDiarioService->actualizarArchivoMaestro();
-
-        return response($excel['html'], 200, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$excel['archivo']}\"",
-        ]);
-    }
-
-    public function exportarCorteExcel(TurnoCaja $turno): Response
-    {
-        $excel = $this->reporteExcelDiarioService->actualizarArchivoMaestro();
-
-        return response($excel['html'], 200, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$excel['archivo']}\"",
         ]);
     }
 

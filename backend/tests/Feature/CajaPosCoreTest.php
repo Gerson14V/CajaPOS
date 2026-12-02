@@ -8,7 +8,6 @@ use App\Models\Producto;
 use App\Models\TurnoCaja;
 use App\Models\Usuario;
 use App\Services\BackupService;
-use App\Services\ReporteExcelDiarioService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -206,12 +205,10 @@ class CajaPosCoreTest extends TestCase
         $dia->assertJsonPath('estadisticas.cantidad_tickets', 2)
             ->assertJsonPath('turnos_del_dia.0.id', $turnoId);
 
-        // El cierre normalmente respalda la BD y escribe el Excel en el Escritorio:
-        // en pruebas se simulan para no tocar archivos reales del equipo.
+        // El cierre normalmente respalda la BD: en pruebas se simula para no
+        // tocar archivos reales del equipo.
         $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->once()
             ->andReturn(['archivo' => 'prueba.sqlite', 'ruta_local' => '/tmp/prueba.sqlite', 'copiado_usb' => false, 'fecha' => now()->toDateTimeString()]);
-        $this->mock(ReporteExcelDiarioService::class)->shouldReceive('actualizarArchivoMaestro')->once()
-            ->andReturn(['guardado' => true, 'ruta' => '/tmp/prueba.xls', 'archivo' => 'prueba.xls', 'html' => '']);
 
         $cierre = $this->postJson("/api/turnos/{$turnoId}/cerrar", ['total_efectivo_contado' => 8000])
             ->assertStatus(200);
@@ -257,7 +254,6 @@ class CajaPosCoreTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors('turno');
 
         $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->andReturn(['archivo' => 'x', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => '']);
-        $this->mock(ReporteExcelDiarioService::class)->shouldReceive('actualizarArchivoMaestro')->andReturn(['guardado' => true, 'ruta' => '/tmp/x.xls', 'archivo' => 'x.xls', 'html' => '']);
         $this->postJson("/api/turnos/{$turnoId}/cerrar", ['total_efectivo_contado' => 5000])->assertStatus(200);
 
         // Otra ventana que no se enteró del cierre
@@ -408,13 +404,6 @@ class CajaPosCoreTest extends TestCase
         $this->getJson('/api/turnos/fechas-disponibles')->assertStatus(200)
             ->assertJsonPath('0.fecha', '2026-11-24')->assertJsonPath('0.cantidad_tickets', 1)->assertJsonPath('0.estado', 'abierto')
             ->assertJsonPath('1.fecha', '2026-11-23')->assertJsonPath('1.cantidad_tickets', 2)->assertJsonPath('1.estado', 'sin_cierre');
-
-        // Excel diario: una fila por día con sus propias ventas
-        $html = app(ReporteExcelDiarioService::class)->generarHtmlMaestro();
-        $this->assertStringContainsString('23/11/2026', $html);
-        $this->assertStringContainsString('24/11/2026', $html);
-        $this->assertStringContainsString('SIN CIERRE', $html);
-        $this->assertStringContainsString('TURNO ABIERTO', $html);
 
         // Un día futuro no tiene datos aunque el turno siga abierto
         $this->getJson('/api/turnos/corte-dia?fecha=2026-11-30')->assertJsonPath('sin_datos', true);
@@ -581,7 +570,6 @@ class CajaPosCoreTest extends TestCase
         $this->assertSame(1, TurnoCaja::find($t1)->numero_dia);
 
         $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->andReturn(['archivo' => 'x', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => '']);
-        $this->mock(ReporteExcelDiarioService::class)->shouldReceive('actualizarArchivoMaestro')->andReturn(['guardado' => true, 'ruta' => '/tmp/x.xls', 'archivo' => 'x.xls', 'html' => '']);
         $this->postJson("/api/turnos/{$t1}/cerrar", ['total_efectivo_contado' => 5000])->assertStatus(200);
 
         // Segundo turno del mismo día

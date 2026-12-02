@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TurnoCaja;
 use App\Services\BackupService;
-use App\Services\ReporteExcelDiarioService;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,8 +13,7 @@ class TurnoCajaController extends Controller
 {
     public function __construct(
         private TurnoCajaService $turnoCajaService,
-        private BackupService $backupService,
-        private ReporteExcelDiarioService $reporteExcelDiarioService
+        private BackupService $backupService
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -124,23 +122,9 @@ class TurnoCajaController extends Controller
             $advertencias[] = 'El turno cerró correctamente, pero no se pudo generar el respaldo SQLite.';
         }
 
-        try {
-            $excel = $this->reporteExcelDiarioService->actualizarArchivoMaestro();
-            if (!$excel['guardado']) {
-                $advertencias[] = 'No se pudo actualizar el Excel diario (verifique que no esté abierto en Excel).';
-            }
-        } catch (\Throwable $e) {
-            $excel = ['guardado' => false, 'ruta' => null];
-            $advertencias[] = 'No se pudo actualizar el Excel diario.';
-        }
-
         return response()->json([
             'turno' => $turnoCerrado,
             'respaldo' => $respaldo,
-            'excel_diario' => [
-                'guardado' => (bool) ($excel['guardado'] ?? false),
-                'ruta' => $excel['ruta'] ?? null,
-            ],
             'advertencias' => $advertencias,
         ]);
     }

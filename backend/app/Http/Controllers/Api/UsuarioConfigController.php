@@ -31,7 +31,6 @@ class UsuarioConfigController extends Controller
         'abrir_cajon_automatico',
         'ruta_respaldo_local',
         'ruta_respaldo_usb',
-        'ruta_excel_maestro',
         'encabezado_ticket',
         'mensaje_ticket',
         'sinpe_telefono_receptor',
@@ -52,7 +51,6 @@ class UsuarioConfigController extends Controller
     private const CLAVES_RUTA = [
         'ruta_respaldo_local',
         'ruta_respaldo_usb',
-        'ruta_excel_maestro',
         'fe_ruta_p12',
     ];
 

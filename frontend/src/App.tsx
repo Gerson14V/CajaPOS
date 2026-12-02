@@ -147,10 +147,7 @@ const MainLayout: React.FC = () => {
       const msgBackup = res.data.respaldo?.guardado
         ? `Respaldo BD: ${res.data.respaldo.archivo}`
         : 'Respaldo BD: No se pudo generar (revise ruta de respaldos)';
-      const msgExcel = res.data.excel_diario?.guardado
-        ? `Excel diario actualizado en: ${res.data.excel_diario.ruta}`
-        : 'Excel diario: No se pudo actualizar (cierre el archivo si está abierto)';
-      alert(`Turno cerrado correctamente.\n${msgBackup}\n${msgExcel}`);
+      alert(`Turno cerrado correctamente.\n${msgBackup}`);
     } catch (err) {
       setErrorSalir(mensajeError(err, 'Error al cerrar el turno.'));
     } finally {

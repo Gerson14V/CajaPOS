@@ -44,7 +44,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('turnos/{turno}/efectivo', [TurnoCajaController::class, 'efectivoDisponible']);
     Route::post('turnos/{turno}/movimientos', [TurnoCajaController::class, 'registrarMovimiento']);
     Route::post('turnos/{turno}/cerrar', [TurnoCajaController::class, 'cerrar']);
-    Route::get('turnos/{turno}/exportar-excel', [ReporteBackupController::class, 'exportarCorteExcel']);
 
     // Ventas, Tickets en Espera y Anulaciones
     Route::get('ventas', [VentaController::class, 'index']);
@@ -53,7 +52,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Reportes
     Route::get('reportes/ventas-periodo', [ReporteBackupController::class, 'ventasPorPeriodo']);
-    Route::get('reportes/exportar-excel-diario', [ReporteBackupController::class, 'exportarExcelDiario']);
 
     // Rutas exclusivas de Administrador
     Route::middleware(EnsureAdmin::class)->group(function () {
