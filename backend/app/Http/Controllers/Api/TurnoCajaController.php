@@ -112,20 +112,9 @@ class TurnoCajaController extends Controller
             $datos['observaciones'] ?? null
         );
 
-        $advertencias = [];
+        // Proceso aparte: el cierre responde sin esperar la copia de la base
+        $this->backupService->lanzarEnSegundoPlano('cierre_turno');
 
-        try {
-            $respaldo = $this->backupService->generarRespaldo('cierre_turno');
-            $respaldo['guardado'] = true;
-        } catch (\Throwable $e) {
-            $respaldo = ['guardado' => false, 'archivo' => null, 'error' => $e->getMessage()];
-            $advertencias[] = 'El turno cerró correctamente, pero no se pudo generar el respaldo SQLite.';
-        }
-
-        return response()->json([
-            'turno' => $turnoCerrado,
-            'respaldo' => $respaldo,
-            'advertencias' => $advertencias,
-        ]);
+        return response()->json(['turno' => $turnoCerrado]);
     }
 }

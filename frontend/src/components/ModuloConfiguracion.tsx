@@ -66,6 +66,22 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
 // Secciones que no usan el formulario general (tienen sus propios botones)
 const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos'];
 
+interface UltimoRespaldo {
+  fecha: string;
+  ruta_local?: string;
+  copiado_usb?: boolean;
+  error?: string;
+}
+
+// El comando de respaldo guarda su resultado en la clave ultimo_respaldo (JSON)
+const leerUltimoRespaldo = (valor?: string): UltimoRespaldo | null => {
+  try {
+    return valor ? (JSON.parse(valor) as UltimoRespaldo) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const ModuloConfiguracion: React.FC = () => {
   const { configuracion, recargarCatalogos, usuario: usuarioActual, setUsuario } = usePos();
   const [seccionActiva, setSeccionActiva] = useState<SeccionConfig>('logotipo');
@@ -81,6 +97,7 @@ export const ModuloConfiguracion: React.FC = () => {
   const [creandoUsuario, setCreandoUsuario] = useState(false);
   const [procesandoUsuarioId, setProcesandoUsuarioId] = useState<number | null>(null);
   const [respaldando, setRespaldando] = useState(false);
+  const [ultimoRespaldo, setUltimoRespaldo] = useState(() => leerUltimoRespaldo(configuracion['ultimo_respaldo']));
   const [subiendoLogo, setSubiendoLogo] = useState(false);
   const [editandoUsuario, setEditandoUsuario] = useState<Usuario | null>(null);
   const [editNombre, setEditNombre] = useState('');
@@ -286,11 +303,19 @@ export const ModuloConfiguracion: React.FC = () => {
     if (respaldando) return;
     setRespaldando(true);
     try {
-      const res = await api.post('/sistema/backup', {}, { timeout: 120000 });
-      setMensaje({
-        tipo: 'success',
-        texto: `Respaldo creado en: ${res.data.ruta_local} ${res.data.copiado_usb ? '(+ Copiado a USB)' : ''}`,
-      });
+      const anterior = ultimoRespaldo?.fecha;
+      await api.post('/sistema/backup');
+      setMensaje({ tipo: 'success', texto: 'Respaldo iniciado: se guarda en segundo plano y puede seguir trabajando.' });
+      // El respaldo corre aparte: se consulta su resultado hasta que aparezca uno nuevo
+      for (let intento = 0; intento < 10; intento++) {
+        await new Promise((r) => window.setTimeout(r, 1500));
+        const res = await api.get('/configuracion');
+        const nuevo = leerUltimoRespaldo(res.data['ultimo_respaldo']);
+        if (nuevo && nuevo.fecha !== anterior) {
+          setUltimoRespaldo(nuevo);
+          break;
+        }
+      }
     } catch (err) {
       setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo ejecutar el respaldo manual.') });
     } finally {
@@ -750,8 +775,22 @@ export const ModuloConfiguracion: React.FC = () => {
                   textoCargando="Creando respaldo..."
                   onClick={dispararBackupManual}
                 >
-                  <i className="bi bi-floppy me-1" />Ejecutar Respaldo Inmediato Ahora
+                  <i className="bi bi-floppy me-1" />Respaldar ahora
                 </BotonAccion>
+                <p className="small mt-3 mb-0" role="status">
+                  {!ultimoRespaldo ? (
+                    <span className="text-muted">Todavía no hay respaldos. Se hace uno al cerrar cada turno y al iniciar el sistema; se conservan los últimos 30.</span>
+                  ) : ultimoRespaldo.error ? (
+                    <span className="text-danger fw-semibold">
+                      El último respaldo ({ultimoRespaldo.fecha}) falló: {ultimoRespaldo.error}. Revise que la carpeta exista y tenga permiso de escritura.
+                    </span>
+                  ) : (
+                    <span className="text-muted">
+                      Último respaldo: {ultimoRespaldo.fecha} en <span className="text-break">{ultimoRespaldo.ruta_local}</span>
+                      {ultimoRespaldo.copiado_usb ? ' (también en la USB)' : ''}. Se conservan los últimos 30.
+                    </span>
+                  )}
+                </p>
               </div>
             )}
           </div>

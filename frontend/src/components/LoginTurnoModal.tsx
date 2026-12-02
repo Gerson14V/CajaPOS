@@ -285,7 +285,6 @@ export const LoginTurnoModal: React.FC = () => {
                   className="btn btn-primary cajapos-btn-grande"
                   cargando={cargando}
                   textoCargando="Cerrando turno..."
-                  textoLento="Generando respaldo, no cierre la ventana..."
                 >
                   Cerrar y abrir uno nuevo<kbd>Enter</kbd>
                 </BotonAccion>

@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ConfiguracionSistema;
+use App\Models\TurnoCaja;
+use App\Models\Usuario;
+use App\Services\BackupService;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\File;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class RespaldoTest extends TestCase
+{
+    // Sin transacción envolvente: SQLite no permite VACUUM dentro de una transacción
+    use DatabaseMigrations;
+
+    private string $carpeta;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->carpeta = storage_path('framework/testing/respaldos_' . uniqid());
+        ConfiguracionSistema::create(['clave' => 'ruta_respaldo_local', 'valor' => $this->carpeta]);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->carpeta);
+        File::deleteDirectory($this->carpeta . '_usb');
+        parent::tearDown();
+    }
+
+    private function admin(): Usuario
+    {
+        return Usuario::create(['nombre' => 'Admin', 'username' => 'admin', 'password' => '1234', 'rol' => 'admin', 'activo' => true]);
+    }
+
+    public function test_comando_copia_la_base_a_local_y_usb_y_conserva_los_ultimos_30(): void
+    {
+        File::makeDirectory($this->carpeta . '_usb', 0755, true);
+        ConfiguracionSistema::create(['clave' => 'ruta_respaldo_usb', 'valor' => $this->carpeta . '_usb']);
+        // 32 respaldos viejos en cada carpeta: al sumar uno nuevo deben quedar 30
+        File::makeDirectory($this->carpeta, 0755, true);
+        foreach ([$this->carpeta, $this->carpeta . '_usb'] as $dir) {
+            for ($i = 1; $i <= 32; $i++) {
+                $fecha = strtotime('2020-01-01 08:00:00') + ($i - 1) * 86400;
+                $viejo = "{$dir}/cajapos_" . date('Y-m-d_H-i-s', $fecha) . '_cierre_turno.sqlite';
+                File::put($viejo, 'viejo');
+                touch($viejo, $fecha);
+            }
+        }
+
+        $this->artisan('cajapos:respaldo', ['motivo' => 'manual'])->assertExitCode(0);
+
+        foreach ([$this->carpeta, $this->carpeta . '_usb'] as $dir) {
+            $archivos = glob("{$dir}/cajapos_*.sqlite");
+            $this->assertCount(30, $archivos);
+            $this->assertFileDoesNotExist("{$dir}/cajapos_2020-01-01_08-00-00_cierre_turno.sqlite");
+            $this->assertFileDoesNotExist("{$dir}/cajapos_2020-01-03_08-00-00_cierre_turno.sqlite");
+            $this->assertFileExists("{$dir}/cajapos_2020-01-04_08-00-00_cierre_turno.sqlite");
+        }
+
+        $ultimo = json_decode(ConfiguracionSistema::where('clave', 'ultimo_respaldo')->value('valor'), true);
+        $this->assertSame('manual', $ultimo['motivo']);
+        $this->assertTrue($ultimo['copiado_usb']);
+        $this->assertStringStartsWith('SQLite format 3', File::get($ultimo['ruta_local']));
+    }
+
+    public function test_si_falla_queda_registrado_el_error(): void
+    {
+        // Una carpeta de respaldos que en realidad es un archivo
+        File::ensureDirectoryExists(dirname($this->carpeta));
+        File::put($this->carpeta, 'no soy carpeta');
+
+        try {
+            $this->artisan('cajapos:respaldo', ['motivo' => 'manual'])->assertExitCode(1);
+        } finally {
+            File::delete($this->carpeta);
+        }
+
+        $ultimo = json_decode(ConfiguracionSistema::where('clave', 'ultimo_respaldo')->value('valor'), true);
+        $this->assertArrayHasKey('error', $ultimo);
+    }
+
+    public function test_cierre_de_turno_y_boton_manual_lanzan_el_respaldo_en_segundo_plano(): void
+    {
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $turno = TurnoCaja::create(['usuario_id' => $admin->id, 'fecha_apertura' => now(), 'monto_inicial' => 0, 'estado' => 'abierto']);
+
+        $this->mock(BackupService::class, function ($mock) {
+            $mock->shouldReceive('lanzarEnSegundoPlano')->once()->with('cierre_turno');
+            $mock->shouldReceive('lanzarEnSegundoPlano')->once()->with('manual');
+        });
+
+        $this->postJson("/api/turnos/{$turno->id}/cerrar", ['total_efectivo_contado' => 0])->assertStatus(200);
+        $this->postJson('/api/sistema/backup')->assertStatus(202);
+        // La respuesta no espera el respaldo: nada se copió dentro de la petición
+        $this->assertDirectoryDoesNotExist($this->carpeta);
+    }
+
+    public function test_respaldo_diario_se_lanza_una_sola_vez_por_dia(): void
+    {
+        Sanctum::actingAs($this->admin());
+
+        $this->postJson('/api/sistema/respaldo-diario')->assertJsonPath('respaldo_diario', true);
+
+        ConfiguracionSistema::create(['clave' => 'ultimo_respaldo_diario', 'valor' => now()->toDateString()]);
+        $this->postJson('/api/sistema/respaldo-diario')->assertJsonPath('respaldo_diario', false);
+    }
+}

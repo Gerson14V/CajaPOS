@@ -236,15 +236,12 @@ export const ModuloCorteReportes: React.FC = () => {
       // Tiquete de cierre con lo contado y la diferencia (si la impresión automática está activa)
       const debeImprimir = (configuracion['impresion_escpos_activa'] ?? '0') === '1' && resumen && !resumen.sin_datos;
       const datosImpresion = debeImprimir ? { ...resumen, turno: { ...resumen.turno, ...res.data.turno } } : null;
-      const msgBackup = res.data.respaldo?.guardado
-        ? `Respaldo BD: ${res.data.respaldo.archivo}`
-        : 'Respaldo BD: No se pudo generar';
       if (datosImpresion) {
         imprimirCorte(datosImpresion, configuracion);
         // Dar margen a que el iframe dispare window.print() antes de que alert() bloquee el hilo
         await new Promise((r) => window.setTimeout(r, 350));
       }
-      alert(`Turno #${numeroTurno(turno)} cerrado con éxito.\n${msgBackup}`);
+      alert(`Turno #${numeroTurno(turno)} cerrado con éxito.\nEl respaldo de la base de datos se guarda en segundo plano.`);
       limpiarCarrito();
       // Igual que "Salir": la sesión también se cierra en el servidor
       await api.post('/auth/logout').catch(() => {});
@@ -886,7 +883,6 @@ export const ModuloCorteReportes: React.FC = () => {
                 disabled={efectivoContadoFinal === null}
                 cargando={cerrando}
                 textoCargando="Cerrando y respaldando..."
-                textoLento="Generando respaldo, no cierre la ventana..."
               >
                 Cerrar turno y salir<kbd>Enter</kbd>
               </BotonAccion>

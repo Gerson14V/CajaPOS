@@ -205,11 +205,6 @@ class CajaPosCoreTest extends TestCase
         $dia->assertJsonPath('estadisticas.cantidad_tickets', 2)
             ->assertJsonPath('turnos_del_dia.0.id', $turnoId);
 
-        // El cierre normalmente respalda la BD: en pruebas se simula para no
-        // tocar archivos reales del equipo.
-        $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->once()
-            ->andReturn(['archivo' => 'prueba.sqlite', 'ruta_local' => '/tmp/prueba.sqlite', 'copiado_usb' => false, 'fecha' => now()->toDateTimeString()]);
-
         $cierre = $this->postJson("/api/turnos/{$turnoId}/cerrar", ['total_efectivo_contado' => 8000])
             ->assertStatus(200);
         $this->assertEquals(-100.0, (float) $cierre->json('turno.diferencia_arqueo'));
@@ -225,9 +220,9 @@ class CajaPosCoreTest extends TestCase
             'activo' => true,
         ]);
 
-        // Se simula el respaldo real para no escribir archivos en el equipo
-        $this->partialMock(BackupService::class)->shouldReceive('generarRespaldo')->once()
-            ->andReturn(['archivo' => 'cajapos_diario_prueba.sqlite', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => now()->toDateTimeString()]);
+        // El respaldo corre como proceso aparte: se verifica que se lance una sola vez
+        $this->partialMock(BackupService::class)->shouldReceive('lanzarEnSegundoPlano')->once()->with('diario')
+            ->andReturnUsing(fn () => \App\Models\ConfiguracionSistema::updateOrCreate(['clave' => 'ultimo_respaldo_diario'], ['valor' => now()->toDateString()]));
 
         // El login ya no respalda: responde de inmediato
         $token = $this->postJson('/api/auth/login', ['username' => 'manana', 'password' => '1234'])
@@ -237,12 +232,12 @@ class CajaPosCoreTest extends TestCase
 
         $this->withToken($token)->postJson('/api/sistema/respaldo-diario')
             ->assertStatus(200)
-            ->assertJsonPath('respaldo_diario', 'cajapos_diario_prueba.sqlite');
+            ->assertJsonPath('respaldo_diario', true);
 
         // Segunda vez el mismo día: no repite el respaldo
         $this->withToken($token)->postJson('/api/sistema/respaldo-diario')
             ->assertStatus(200)
-            ->assertJsonPath('respaldo_diario', null);
+            ->assertJsonPath('respaldo_diario', false);
     }
 
     public function test_turno_cerrado_o_duplicado_responde_con_errores_de_turno(): void
@@ -253,7 +248,6 @@ class CajaPosCoreTest extends TestCase
         $this->postJson('/api/turnos/abrir', ['monto_inicial' => 0])
             ->assertStatus(422)->assertJsonValidationErrors('turno');
 
-        $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->andReturn(['archivo' => 'x', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => '']);
         $this->postJson("/api/turnos/{$turnoId}/cerrar", ['total_efectivo_contado' => 5000])->assertStatus(200);
 
         // Otra ventana que no se enteró del cierre
@@ -340,16 +334,6 @@ class CajaPosCoreTest extends TestCase
         ])->assertStatus(422)
             ->assertJsonPath('errors.codigo_barras.0', 'Ya existe un registro con ese código de barras.')
             ->assertJsonPath('errors.precio_venta.0', 'El campo precio de venta debe ser un número.');
-    }
-
-    public function test_respaldo_manual_fallido_explica_el_problema(): void
-    {
-        $this->prepararCaja();
-        $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->andThrow(new \RuntimeException('disco lleno'));
-
-        $this->postJson('/api/sistema/backup')
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('respaldo');
     }
 
     private function vender(int $turnoId, Producto $prod, int $cantidad, string $clave): \Illuminate\Testing\TestResponse
@@ -569,7 +553,6 @@ class CajaPosCoreTest extends TestCase
         [, $t1] = $this->prepararCaja();
         $this->assertSame(1, TurnoCaja::find($t1)->numero_dia);
 
-        $this->mock(BackupService::class)->shouldReceive('generarRespaldo')->andReturn(['archivo' => 'x', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => '']);
         $this->postJson("/api/turnos/{$t1}/cerrar", ['total_efectivo_contado' => 5000])->assertStatus(200);
 
         // Segundo turno del mismo día

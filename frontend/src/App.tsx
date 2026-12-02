@@ -144,7 +144,7 @@ const MainLayout: React.FC = () => {
     setErrorSalir(null);
     setCerrandoCaja(true);
     try {
-      const res = await api.post(
+      await api.post(
         `/turnos/${turno.id}/cerrar`,
         {
           total_efectivo_contado: Number(efectivoContadoSalir),
@@ -160,10 +160,7 @@ const MainLayout: React.FC = () => {
       setUsuario(null);
       setModuloActivo('ventas');
 
-      const msgBackup = res.data.respaldo?.guardado
-        ? `Respaldo BD: ${res.data.respaldo.archivo}`
-        : 'Respaldo BD: No se pudo generar (revise ruta de respaldos)';
-      alert(`Turno cerrado correctamente.\n${msgBackup}`);
+      alert('Turno cerrado correctamente.\nEl respaldo de la base de datos se guarda en segundo plano.');
     } catch (err) {
       setErrorSalir(mensajeError(err, 'Error al cerrar el turno.'));
     } finally {
@@ -297,7 +294,6 @@ const MainLayout: React.FC = () => {
                     className="btn btn-primary cajapos-btn-grande"
                     cargando={cerrandoCaja}
                     textoCargando="Cerrando y respaldando..."
-                    textoLento="Generando respaldo, no cierre la ventana..."
                   >
                     Cerrar turno y salir<kbd>Enter</kbd>
                   </BotonAccion>

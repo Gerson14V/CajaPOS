@@ -127,13 +127,16 @@ class UsuarioConfigController extends Controller
         ]);
     }
 
-    // Respaldo automático una vez al día. Va en su propia petición (la caja la envía
-    // después de ingresar) para que el inicio de sesión nunca espere la copia de la BD.
+    // Respaldo automático una vez al día (la caja lo pide después de ingresar).
+    // Corre como proceso aparte: el inicio de sesión nunca espera la copia de la BD.
     public function respaldoDiario(BackupService $backupService): JsonResponse
     {
-        $respaldo = $backupService->respaldoDiarioSiFalta();
+        $lanzado = $backupService->respaldoDiarioPendiente();
+        if ($lanzado) {
+            $backupService->lanzarEnSegundoPlano('diario');
+        }
 
-        return response()->json(['respaldo_diario' => $respaldo['archivo'] ?? null]);
+        return response()->json(['respaldo_diario' => $lanzado]);
     }
 
     public function me(Request $request): JsonResponse

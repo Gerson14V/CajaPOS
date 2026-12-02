@@ -10,7 +10,6 @@ use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class ReporteBackupController extends Controller
 {
@@ -229,14 +228,11 @@ class ReporteBackupController extends Controller
         ]);
     }
 
+    // El resultado queda en la clave ultimo_respaldo, que Configuración consulta
     public function ejecutarBackupManual(): JsonResponse
     {
-        try {
-            return response()->json($this->backupService->generarRespaldo('manual'));
-        } catch (\Throwable $e) {
-            throw ValidationException::withMessages([
-                'respaldo' => 'No se pudo crear el respaldo. Revise que la carpeta de respaldos exista y tenga permiso de escritura. Detalle: ' . $e->getMessage(),
-            ]);
-        }
+        $this->backupService->lanzarEnSegundoPlano('manual');
+
+        return response()->json(['mensaje' => 'Respaldo iniciado.'], 202);
     }
 }
