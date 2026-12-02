@@ -64,7 +64,7 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 ## Fase 5 — Confiabilidad de datos
 
 - [x] SQLite con `journal_mode=WAL` y `synchronous=FULL` (verificar cómo está hoy en `config/database.php` / `AppServiceProvider`).
-- [ ] Carrito en `localStorage` con debounce; ofrecer recuperarlo al abrir; borrarlo al cobrar o cancelar.
+- [x] Carrito en `localStorage` con debounce; ofrecer recuperarlo al abrir; borrarlo al cobrar o cancelar.
 - [x] Respaldos: comando `artisan` que copia la base, guarda local + USB y conserva los últimos 30.
 - [x] Respaldo automático al cerrar turno, lanzado como **proceso aparte** (no dentro de la petición).
 - [x] Botón "Respaldar ahora" en Configuración.

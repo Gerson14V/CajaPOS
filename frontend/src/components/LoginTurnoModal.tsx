@@ -301,6 +301,28 @@ export const LoginTurnoModal: React.FC = () => {
                 <div><dt>Vendido</dt><dd className="num">{resumenTurno ? `₡${resumenTurno.vendido.toLocaleString('es-CR')}` : '…'}</dd></div>
                 <div><dt>Efectivo en caja</dt><dd className="num">{resumenTurno ? `₡${resumenTurno.efectivo.toLocaleString('es-CR')}` : '…'}</dd></div>
               </dl>
+              {carrito.length > 0 && (
+                <div className="cajapos-venta-pendiente" role="status">
+                  <div>
+                    <b>Venta sin terminar</b>
+                    <span className="num">
+                      {carrito.reduce((a, i) => a + i.cantidad, 0)} artículos · ₡{carrito.reduce((a, i) => a + i.subtotal, 0).toLocaleString('es-CR')}
+                    </span>
+                    <small>Al continuar se recupera tal como quedó.</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary"
+                    onClick={() => {
+                      limpiarCarrito();
+                      // El botón desaparece: Enter debe seguir continuando el turno
+                      document.querySelector<HTMLButtonElement>('.cajapos-hoja .btn-primary')?.focus();
+                    }}
+                  >
+                    Descartar esa venta
+                  </button>
+                </div>
+              )}
               <div className="d-grid gap-2">
                 <button type="button" className="btn btn-primary cajapos-btn-grande" autoFocus onClick={() => setDecidirTurno(false)}>
                   Continuar este turno<kbd>Enter</kbd>
