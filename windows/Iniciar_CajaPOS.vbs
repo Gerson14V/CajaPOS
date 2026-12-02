@@ -229,7 +229,7 @@ Function EdadArchivo(ruta)
 End Function
 
 ' Trae al frente la ventana de CajaPOS si existe, reintentando hasta "segundos".
-' Se busca el titulo de la pagina ("CajaPOS - Panaderia ...") y no solo "CajaPOS",
+' Se busca el titulo de la pagina ("CajaPOS - Punto de venta", ver frontend/index.html) y no solo "CajaPOS",
 ' que tambien coincidiria con carpetas abiertas como "CajaPOS_Actualizacion_...".
 Function EsperarVentana(segundos)
     Dim intentos, n
@@ -238,7 +238,7 @@ Function EsperarVentana(segundos)
     If intentos < 1 Then intentos = 1
     For n = 1 To intentos
         If NavegadorCajaPOSAbierto() Then
-            If shell.AppActivate("CajaPOS - Panader") Then
+            If shell.AppActivate("CajaPOS - Punto de venta") Then
                 EsperarVentana = True
                 Exit Function
             End If
