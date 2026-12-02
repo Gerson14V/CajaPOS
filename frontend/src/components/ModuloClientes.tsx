@@ -4,10 +4,20 @@ import { api, generarClaveIdempotencia, mensajeError, postConReintento } from '.
 import { Cliente, MovimientoCaja, Venta } from '../types/models';
 import { BotonAccion } from './BotonAccion';
 import { numeroTicket } from '../utils/ticket';
+import { fechaLocalISO } from '../utils/fechaLocal';
+
+const colones = (n: number | string) => `₡${Number(n).toLocaleString('es-CR')}`;
+const fechaCorta = (fecha: string) => {
+  const dia = fechaLocalISO(new Date(fecha));
+  const hoy = fechaLocalISO();
+  const ayer = fechaLocalISO(new Date(Date.now() - 86400000));
+  return dia === hoy ? 'hoy' : dia === ayer ? 'ayer' : new Date(fecha).toLocaleDateString('es-CR', { day: 'numeric', month: 'short' });
+};
+const NOMBRE_MOVIMIENTO = { fiado: 'fiado', abono: 'abono', prestamo: 'préstamo' } as const;
 
 export const ModuloClientes: React.FC = () => {
-  const { clientes, usuario, turno, recargarCatalogos } = usePos();
-  const [soloDeudores, setSoloDeudores] = useState(false);
+  const { clientes, usuario, turno, recargarCatalogos, configuracion } = usePos();
+  const [filtro, setFiltro] = useState<'todos' | 'deuda' | 'limite'>('todos');
   const [busqueda, setBusqueda] = useState('');
   const [efectivoDisponibleCaja, setEfectivoDisponibleCaja] = useState<number>(0);
 
@@ -55,13 +65,18 @@ export const ModuloClientes: React.FC = () => {
     };
   }, [turno?.id]);
 
+  // Límite de crédito general (Configuración > Formas de pago); 0 o vacío = sin límite
+  const limiteCredito = Number(configuracion['limite_credito_default'] || 0);
+
   const clientesFiltrados = useMemo(() => {
     const q = busqueda.toLowerCase();
     return clientes.filter((c) => {
-      if (soloDeudores && Number(c.saldo_deudor) <= 0) return false;
-      return c.nombre.toLowerCase().includes(q);
+      const deuda = Number(c.saldo_deudor);
+      if (filtro === 'deuda' && deuda <= 0) return false;
+      if (filtro === 'limite' && (limiteCredito <= 0 || deuda <= limiteCredito)) return false;
+      return c.nombre.toLowerCase().includes(q) || (c.telefono ?? '').includes(q);
     });
-  }, [clientes, soloDeudores, busqueda]);
+  }, [clientes, filtro, busqueda, limiteCredito]);
 
   const totalDeudaGeneral = useMemo(
     () => clientes.reduce((acc, c) => acc + Number(c.saldo_deudor), 0),
@@ -199,196 +214,214 @@ export const ModuloClientes: React.FC = () => {
     }
   };
 
-  return (
-    <div className="container-fluid py-3">
-      {alerta && (
-        <div className={`alert alert-${alerta.tipo} alert-dismissible fade show py-2`}>
-          {alerta.texto}
-          <button type="button" className="btn-close py-2" onClick={() => setAlerta(null)} />
-        </div>
-      )}
+  // Fiados, abonos y préstamos en una sola lista, del más reciente al más viejo
+  const movimientos = detalleCuenta
+    ? [
+        ...detalleCuenta.ventas_fiadas.map((v) => ({
+          clave: `v${v.id}`,
+          fecha: v.created_at,
+          titulo: `Fiado, tiquete ${numeroTicket(v)}`,
+          detalle: (v.detalles || []).map((d) => `${d.cantidad} ${d.descripcion_producto}`).join(', '),
+          monto: (v.pagos || []).filter((p) => p.metodo_pago === 'credito').reduce((a, p) => a + Number(p.monto), 0) || Number(v.total),
+          suma: true,
+        })),
+        ...detalleCuenta.prestamos_y_abonos.map((m) => ({
+          clave: `m${m.id}`,
+          fecha: m.created_at,
+          titulo: m.tipo === 'abono_cliente' ? `Abono en ${m.metodo_pago === 'sinpe' ? 'SINPE' : m.metodo_pago}` : 'Préstamo en efectivo',
+          detalle: m.concepto,
+          monto: Number(m.monto),
+          suma: m.tipo !== 'abono_cliente',
+        })),
+      ].sort((a, b) => b.fecha.localeCompare(a.fecha))
+    : [];
 
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-          <h4 className="fw-bold mb-0">F2 — Clientes, Fiados y Préstamos</h4>
-          <small className="text-muted me-3">
-            Total por cobrar: <strong className="text-danger fs-5">₡{totalDeudaGeneral.toLocaleString()}</strong>
-          </small>
-          <small className="text-muted">
-            Efectivo disponible en caja para préstamos:{' '}
-            <strong className="text-success fs-5">₡{efectivoDisponibleCaja.toLocaleString()}</strong>
-          </small>
+  const deudaSeleccionado = Number(clienteSeleccionado?.saldo_deudor ?? 0);
+
+  return (
+    <div className="cajapos-pagina">
+      <div className="cajapos-pagina-barra">
+        <h1>Clientes</h1>
+        <div className="cajapos-campo is-compacto cajapos-pagina-buscar">
+          <i className="bi bi-search" aria-hidden="true" />
+          <input
+            type="text"
+            placeholder="Buscar por nombre o teléfono"
+            aria-label="Buscar cliente"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
         </div>
-        <div className="d-flex gap-2">
-          <button
-            className={`btn fw-semibold ${soloDeudores ? 'btn-danger' : 'btn-outline-danger'}`}
-            onClick={() => setSoloDeudores(!soloDeudores)}
-          >
-            {soloDeudores ? 'Mostrando Solo Deudores' : 'Filtrar Con Saldo Deudor'}
-          </button>
-          <button className="btn btn-primary fw-bold" onClick={() => setModalCliente(true)}>
-            + Nuevo Cliente
-          </button>
+        <div className="cajapos-segmento" role="group" aria-label="Filtrar clientes">
+          {([
+            ['todos', 'Todos'],
+            ['deuda', 'Con deuda'],
+            ['limite', 'Pasados del límite'],
+          ] as const).map(([id, texto]) => (
+            <button key={id} type="button" className={filtro === id ? 'is-activo' : ''} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>
+              {texto}
+            </button>
+          ))}
         </div>
+        <span className="cajapos-pagina-dato">
+          Por cobrar <b className="num">{colones(totalDeudaGeneral)}</b>
+        </span>
+        <button type="button" className="btn btn-primary fw-bold ms-auto" onClick={() => setModalCliente(true)}>
+          <i className="bi bi-person-plus me-2" />Nuevo cliente
+        </button>
       </div>
 
-      <div className="row g-3">
-        {/* Lista Izquierda de Clientes con botón directo de Eliminar */}
-        <div className="col-lg-5">
-          <div className="card shadow-sm border-0">
-            <div className="card-header bg-body-tertiary">
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Buscar cliente por nombre..."
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
+      <div className="cajapos-pagina-cuerpo">
+        <div className="cajapos-pagina-centro">
+          {alerta && (
+            <div className={`alert alert-${alerta.tipo} alert-dismissible py-2 mb-0`}>
+              {alerta.texto}
+              <button type="button" className="btn-close py-2" onClick={() => setAlerta(null)} aria-label="Cerrar aviso" />
             </div>
-            <div className="list-group list-group-flush" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
-              {clientesFiltrados.map((c) => (
-                <div
-                  key={c.id}
-                  role="button"
-                  tabIndex={0}
-                  className={`list-group-item list-group-item-action d-flex justify-content-between align-items-center ${
-                    clienteSeleccionado?.id === c.id ? 'active' : ''
-                  }`}
-                  onClick={() => verEstadoCuenta(c)}
-                >
-                  <div>
-                    <div className="fw-bold">{c.nombre}</div>
-                    {c.telefono && <small className="opacity-75">Tel: {c.telefono}</small>}
-                  </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <span className={`badge fs-6 ${Number(c.saldo_deudor) > 0 ? 'bg-danger' : 'bg-success'}`}>
-                      ₡{Number(c.saldo_deudor).toLocaleString()}
-                    </span>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${
-                        clienteSeleccionado?.id === c.id ? 'btn-light text-danger' : 'btn-outline-danger'
-                      } fw-bold`}
-                      title="Eliminar cliente"
-                      onClick={(e) => eliminarCliente(c, e)}
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+          )}
+          <div className="cajapos-lista">
+            <table className="table table-hover align-middle mb-0">
+              <thead className="table-dark">
+                <tr>
+                  <th>Cliente</th>
+                  <th>Teléfono</th>
+                  <th className="text-end">Debe</th>
+                  {limiteCredito > 0 && <th>Uso del límite ({colones(limiteCredito)})</th>}
+                  <th>Último movimiento</th>
+                </tr>
+              </thead>
+              <tbody>
+                {clientesFiltrados.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-muted py-5">
+                      {clientes.length === 0 ? 'Registre su primer cliente para poder venderle fiado.' : 'Ningún cliente coincide con la búsqueda.'}
+                    </td>
+                  </tr>
+                ) : (
+                  clientesFiltrados.map((c) => {
+                    const deuda = Number(c.saldo_deudor);
+                    const uso = limiteCredito > 0 ? Math.min(100, (deuda / limiteCredito) * 100) : 0;
+                    return (
+                      <tr
+                        key={c.id}
+                        className={`cajapos-fila-elegible${clienteSeleccionado?.id === c.id ? ' is-elegida' : ''}`}
+                        tabIndex={0}
+                        aria-selected={clienteSeleccionado?.id === c.id}
+                        onClick={() => verEstadoCuenta(c)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') verEstadoCuenta(c);
+                        }}
+                      >
+                        <td>
+                          <div className="fw-bold">{c.nombre}</div>
+                          {c.notas && <div className="cajapos-linea-detalle">{c.notas}</div>}
+                        </td>
+                        <td>{c.telefono || '—'}</td>
+                        <td className="text-end fw-bold">
+                          {deuda > 0 ? colones(deuda) : <span className="cajapos-pastilla is-abierta">Al día</span>}
+                        </td>
+                        {limiteCredito > 0 && (
+                          <td>
+                            <div className={`cajapos-barrita${deuda > limiteCredito ? ' is-pasada' : ''}`}>
+                              <i style={{ width: `${uso}%` }} />
+                            </div>
+                            {deuda > limiteCredito && <span className="cajapos-pastilla is-peligro mt-1 d-inline-block">Pasó el límite</span>}
+                          </td>
+                        )}
+                        <td className="text-muted">
+                          {c.ultimo_movimiento
+                            ? `${fechaCorta(c.ultimo_movimiento.fecha)}, ${NOMBRE_MOVIMIENTO[c.ultimo_movimiento.tipo]} ${colones(c.ultimo_movimiento.monto)}`
+                            : 'Sin movimientos'}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
 
-        {/* Panel Derecho de Estado de Cuenta */}
-        <div className="col-lg-7">
+        <aside className="cajapos-panel" aria-label="Cuenta del cliente">
           {!clienteSeleccionado ? (
-            <div className="card shadow-sm border-0 p-5 text-center text-muted">
-              Seleccione un cliente a la izquierda para consultar su Estado de Cuenta, registrar un Abono o entregarle un Préstamo de Efectivo.
-            </div>
+            <p className="text-muted m-auto text-center px-3">
+              Elija un cliente para ver su cuenta, registrar un abono o prestarle efectivo.
+            </p>
           ) : (
-            <div className="card shadow-sm border-0">
-              <div className="card-header d-flex flex-wrap justify-content-between align-items-center bg-body-tertiary gap-2">
+            <>
+              <div className="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                  <h5 className="fw-bold mb-0">{clienteSeleccionado.nombre}</h5>
-                  <span className="text-danger fw-bold">
-                    Deuda Actual: ₡{Number(clienteSeleccionado.saldo_deudor).toLocaleString()}
-                  </span>
+                  <h2 className="cajapos-panel-titulo">{clienteSeleccionado.nombre}</h2>
+                  {clienteSeleccionado.telefono && <div className="text-muted small">{clienteSeleccionado.telefono}</div>}
                 </div>
-                <div className="d-flex flex-wrap gap-2">
-                  <button
-                    className="btn btn-success fw-bold"
-                    disabled={Number(clienteSeleccionado.saldo_deudor) <= 0}
-                    onClick={() => abrirModalOperacion('abono_cliente')}
-                  >
-                    <i className="bi bi-cash-stack me-1" />Abonar a Deuda
-                  </button>
-                  <button
-                    className="btn btn-warning fw-bold"
-                    onClick={() => abrirModalOperacion('prestamo_cliente')}
-                  >
-                    <i className="bi bi-cash-coin me-1" />Prestar Efectivo de Caja
-                  </button>
-                  <button
-                    className="btn btn-outline-danger fw-bold"
-                    onClick={() => eliminarCliente(clienteSeleccionado)}
-                  >
-                    <i className="bi bi-trash me-1" />Eliminar Cliente
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="cajapos-quitar"
+                  title="Eliminar cliente"
+                  aria-label={`Eliminar a ${clienteSeleccionado.nombre}`}
+                  onClick={() => eliminarCliente(clienteSeleccionado)}
+                >
+                  <i className="bi bi-trash" />
+                </button>
               </div>
 
-              <div className="card-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-                {cargandoCuenta ? (
-                  <div className="text-center text-muted py-4">
-                    <div className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-                    Cargando estado de cuenta...
-                  </div>
-                ) : (
-                  <>
-                <h6 className="fw-bold text-primary border-bottom pb-2">
-                  Historial de Préstamos de Efectivo y Abonos
-                </h6>
-                {!detalleCuenta || detalleCuenta.prestamos_y_abonos.length === 0 ? (
-                  <p className="text-muted small">Sin préstamos ni abonos registrados.</p>
-                ) : (
-                  <table className="table table-sm align-middle mb-4">
-                    <thead>
-                      <tr>
-                        <th>Fecha</th>
-                        <th>Operación</th>
-                        <th>Método</th>
-                        <th>Concepto</th>
-                        <th className="text-end">Monto</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detalleCuenta.prestamos_y_abonos.map((m) => (
-                        <tr key={m.id}>
-                          <td className="small">{new Date(m.created_at).toLocaleString()}</td>
-                          <td>
-                            <span className={`badge ${m.tipo === 'abono_cliente' ? 'bg-success' : 'bg-warning text-dark'}`}>
-                              {m.tipo === 'abono_cliente' ? 'ABONO' : 'PRÉSTAMO EFECTIVO'}
-                            </span>
-                          </td>
-                          <td className="text-uppercase small">{m.metodo_pago}</td>
-                          <td>{m.concepto}</td>
-                          <td className="text-end fw-bold">₡{Number(m.monto).toLocaleString()}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              <div className="cajapos-saldo">
+                <span>Debe en total</span>
+                <b className="num">{colones(deudaSeleccionado)}</b>
+                {limiteCredito > 0 && (
+                  <span>
+                    {deudaSeleccionado > limiteCredito
+                      ? `Pasó el límite por ${colones(deudaSeleccionado - limiteCredito)}`
+                      : `Le quedan ${colones(limiteCredito - deudaSeleccionado)} de crédito`}
+                  </span>
                 )}
+              </div>
 
-                <h6 className="fw-bold text-primary border-bottom pb-2">
-                  Tickets y Productos Llevados al Crédito (Fiados)
-                </h6>
-                {!detalleCuenta || detalleCuenta.ventas_fiadas.length === 0 ? (
-                  <p className="text-muted small">No tiene tickets de compra asociados.</p>
+              <div className="cajapos-panel-dos">
+                <button
+                  type="button"
+                  className="btn btn-primary fw-bold"
+                  disabled={deudaSeleccionado <= 0}
+                  onClick={() => abrirModalOperacion('abono_cliente')}
+                >
+                  <i className="bi bi-cash me-2" />Registrar abono
+                </button>
+                <button type="button" className="cajapos-funcion justify-content-center" onClick={() => abrirModalOperacion('prestamo_cliente')}>
+                  <i className="bi bi-wallet2" aria-hidden="true" />Prestar efectivo
+                </button>
+              </div>
+              <div className="text-muted small">
+                Efectivo en caja para préstamos: <b className="num">{colones(efectivoDisponibleCaja)}</b>
+              </div>
+
+              <h3 className="cajapos-panel-subtitulo">Movimientos</h3>
+              <div className="cajapos-movimientos">
+                {cargandoCuenta ? (
+                  <div className="text-muted py-3">
+                    <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Cargando cuenta...
+                  </div>
+                ) : movimientos.length === 0 ? (
+                  <p className="text-muted small py-2">Sin fiados, abonos ni préstamos.</p>
                 ) : (
-                  detalleCuenta.ventas_fiadas.map((v) => (
-                    <div key={v.id} className="border rounded p-2 mb-2 bg-body-tertiary">
-                      <div className="d-flex justify-content-between fw-bold">
-                        <span>Ticket #{numeroTicket(v)} — {new Date(v.created_at).toLocaleString()}</span>
-                        <span className="text-danger">Total Ticket: ₡{Number(v.total).toLocaleString()}</span>
+                  movimientos.map((m) => (
+                    <div key={m.clave} className="cajapos-movimiento">
+                      <div className="min-w-0">
+                        <div>
+                          {fechaCorta(m.fecha)} {new Date(m.fecha).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                        <div className="cajapos-linea-detalle d-block">{m.titulo}</div>
+                        {m.detalle && <div className="cajapos-linea-detalle d-block text-truncate">{m.detalle}</div>}
                       </div>
-                      <ul className="mb-0 small mt-1">
-                        {(v.detalles || []).map((d) => (
-                          <li key={d.id}>
-                            {d.cantidad}x {d.descripcion_producto} — ₡{Number(d.subtotal).toLocaleString()}
-                          </li>
-                        ))}
-                      </ul>
+                      <b className={`num ${m.suma ? 'cajapos-monto-suma' : 'cajapos-monto-resta'}`}>
+                        {m.suma ? '+' : '−'} {colones(m.monto)}
+                      </b>
                     </div>
                   ))
                 )}
-                  </>
-                )}
               </div>
-            </div>
+            </>
           )}
-        </div>
+        </aside>
       </div>
 
       {/* Modal Nuevo Cliente */}

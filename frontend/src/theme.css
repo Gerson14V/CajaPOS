@@ -737,7 +737,8 @@ kbd {
   background: none;
 }
 
-.cajapos-tiquete {
+.cajapos-tiquete,
+.cajapos-lista {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -746,7 +747,8 @@ kbd {
   background-color: var(--color-tarjeta);
 }
 
-.cajapos-tiquete thead th {
+.cajapos-tiquete thead th,
+.cajapos-lista thead th {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -783,7 +785,8 @@ kbd {
   font-size: 0.85rem;
 }
 
-.cajapos-ventas-caja {
+.cajapos-ventas-caja,
+.cajapos-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1308,4 +1311,201 @@ kbd {
 
 .cajapos-modal-cuerpo {
   padding: 22px 24px;
+}
+
+/* ===================== Páginas con lista y panel (Clientes, Productos, Proveedores) ===================== */
+.cajapos-pagina {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.cajapos-pagina-barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-borde);
+  background-color: var(--color-tarjeta);
+}
+
+.cajapos-pagina-barra h1 {
+  margin: 0 8px 0 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cajapos-pagina-buscar {
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.cajapos-pagina-dato {
+  color: var(--color-texto-suave);
+  white-space: nowrap;
+}
+
+.cajapos-pagina-dato b {
+  color: var(--color-texto);
+}
+
+.cajapos-pagina-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  min-height: 0;
+}
+
+.cajapos-pagina-cuerpo.is-sin-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cajapos-pagina-centro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 16px;
+}
+
+.cajapos-campo.is-compacto {
+  height: 42px;
+}
+
+.cajapos-campo.is-compacto input {
+  font-size: 1rem;
+}
+
+.cajapos-segmento {
+  display: flex;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.cajapos-segmento button {
+  padding: 9px 14px;
+  border: 0;
+  border-right: 1px solid var(--color-borde);
+  background-color: var(--color-suave);
+  color: var(--color-texto);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cajapos-segmento button:last-child {
+  border-right: 0;
+}
+
+.cajapos-segmento button.is-activo {
+  background-color: var(--color-primario);
+  color: var(--color-sobre-primario);
+}
+
+.cajapos-fila-elegible {
+  cursor: pointer;
+}
+
+.cajapos-fila-elegible.is-elegida td {
+  background-color: color-mix(in srgb, var(--color-primario) 10%, var(--color-tarjeta)) !important;
+}
+
+.cajapos-fila-elegible.is-elegida td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-primario);
+}
+
+.cajapos-barrita {
+  width: 130px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--color-suave-hover);
+}
+
+.cajapos-barrita i {
+  display: block;
+  height: 100%;
+  background-color: var(--color-primario);
+}
+
+.cajapos-barrita.is-pasada i {
+  background-color: var(--color-peligro-texto);
+}
+
+.cajapos-pastilla.is-peligro {
+  background-color: var(--color-peligro-fondo);
+  color: var(--color-peligro-texto);
+}
+
+.cajapos-pastilla.is-alerta {
+  background-color: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
+}
+
+.cajapos-panel-titulo {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.cajapos-panel-subtitulo {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cajapos-panel-dos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cajapos-saldo {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background-color: var(--color-suave);
+  color: var(--color-texto-suave);
+}
+
+.cajapos-saldo b {
+  color: var(--color-texto);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.cajapos-movimientos {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--color-borde);
+}
+
+.cajapos-movimiento {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.cajapos-movimiento .min-w-0 {
+  min-width: 0;
+}
+
+.cajapos-movimiento b {
+  white-space: nowrap;
+}
+
+.cajapos-monto-suma {
+  color: var(--color-peligro-texto);
+}
+
+.cajapos-monto-resta {
+  color: var(--color-exito-texto);
 }
