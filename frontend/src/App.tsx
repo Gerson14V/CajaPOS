@@ -78,8 +78,9 @@ const MainLayout: React.FC = () => {
         setModalSalir(false);
         return;
       }
-      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (modalSalir || activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') {
+      // F1-F4 no escriben texto: funcionan aunque el cursor esté en el buscador de Ventas.
+      // Con una ventana abierta (cobro, entrada, etc.) se ignoran para no salir a mitad de una operación.
+      if (modalSalir || document.querySelector('.modal.d-block')) {
         return;
       }
       if (e.key === 'F1') {
