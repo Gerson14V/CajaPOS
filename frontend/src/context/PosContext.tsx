@@ -31,7 +31,7 @@ interface PosContextType {
 
 const PosContext = createContext<PosContextType | undefined>(undefined);
 
-const STORAGE_CARRITO_KEY = 'panpos_carrito_respaldo';
+const STORAGE_CARRITO_KEY = 'cajapos_carrito_respaldo';
 let contadorUid = 0;
 const generarUid = (prefijo: string | number) => `${prefijo}-${Date.now()}-${++contadorUid}`;
 const redondear2 = (n: number) => Math.round(n * 100) / 100;
@@ -224,7 +224,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setTurno(turnoRes.data.turno_activo);
       return (turnoRes.data.turno_activo as TurnoCaja | null) ?? null;
     } catch (error) {
-      console.error('Error cargando datos iniciales de PanPOS:', error);
+      console.error('Error cargando datos iniciales de CajaPOS:', error);
       return undefined;
     }
   }, [setTurno, sincronizarCarritoConProductos]);
@@ -279,7 +279,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setConfiguracion(pubRes.data.configuracion || {});
         setTurno(pubRes.data.turno_activo || null);
       } catch (error) {
-        console.error('Error cargando estado público de PanPOS:', error);
+        console.error('Error cargando estado público de CajaPOS:', error);
       }
     };
 

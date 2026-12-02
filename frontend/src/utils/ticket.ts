@@ -94,7 +94,7 @@ export const generarHtmlTicket = (venta: VentaTicket, config: Record<string, str
   .anulado { border: 2px solid #000; text-align: center; font-weight: 800; padding: 2px; margin: 4px 0; }
 </style></head><body>
   <div class="centro">
-    <h1>${escapar(config['nombre_negocio'] || 'PanPOS')}</h1>
+    <h1>${escapar(config['nombre_negocio'] || 'CajaPOS')}</h1>
     ${config['encabezado_ticket'] ? `<div>${escapar(config['encabezado_ticket'])}</div>` : ''}
     ${datosNegocio ? `<div class="peq">${escapar(datosNegocio)}</div>` : ''}
     ${config['direccion_negocio'] ? `<div class="peq">${escapar(config['direccion_negocio'])}</div>` : ''}
@@ -241,7 +241,7 @@ export const generarHtmlCorte = (r: ResumenCorteTicket, config: Record<string, s
   .firma { margin-top: 22px; border-top: 1px solid #000; text-align: center; padding-top: 2px; }
 </style></head><body>
   <div class="centro">
-    <h1>${escapar(config['nombre_negocio'] || 'PanPOS')}</h1>
+    <h1>${escapar(config['nombre_negocio'] || 'CajaPOS')}</h1>
     <h2>${r.es_corte_dia ? 'CORTE DEL DÍA' : `CORTE DE CAJERO · TURNO #${numeroTurno(r.turno)}`}</h2>
     <div>${escapar(r.turno.usuario?.nombre || '')}</div>
     <div>${new Date(r.turno.fecha_apertura).toLocaleDateString('es-CR')} · ${hora(r.turno.fecha_apertura)} a ${hora(r.turno.fecha_cierre)}</div>

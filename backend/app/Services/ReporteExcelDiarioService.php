@@ -16,7 +16,7 @@ class ReporteExcelDiarioService
         $rutaConfig = trim((string) ConfiguracionSistema::where('clave', 'ruta_excel_maestro')->value('valor'));
         if ($rutaConfig !== '') {
             if (is_dir($rutaConfig)) {
-                return rtrim($rutaConfig, '/\\') . DIRECTORY_SEPARATOR . 'Ventas_Diarias_PanPOS.xls';
+                return rtrim($rutaConfig, '/\\') . DIRECTORY_SEPARATOR . 'Ventas_Diarias_CajaPOS.xls';
             }
             $dirPadre = dirname($rutaConfig);
             if (is_dir($dirPadre) && is_writable($dirPadre)) {
@@ -64,7 +64,7 @@ class ReporteExcelDiarioService
             }
         }
 
-        return rtrim($carpeta, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'Ventas_Diarias_PanPOS.xls';
+        return rtrim($carpeta, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'Ventas_Diarias_CajaPOS.xls';
     }
 
     public function generarHtmlMaestro(): string
@@ -153,7 +153,7 @@ class ReporteExcelDiarioService
         <body>
             <table>
                 <tr>
-                    <td colspan="4" class="titulo">REGISTRO DIARIO DE VENTAS Y CAJA - PANPOS</td>
+                    <td colspan="4" class="titulo">REGISTRO DIARIO DE VENTAS Y CAJA - CAJAPOS</td>
                 </tr>
                 <tr>
                     <td colspan="4" style="text-align: center; font-size: 11px; color: #555;">

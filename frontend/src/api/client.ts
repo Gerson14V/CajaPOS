@@ -1,7 +1,7 @@
 import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 
 const baseURL = import.meta.env.DEV ? 'http://127.0.0.1:8000/api' : '/api';
-export const TOKEN_STORAGE_KEY = 'panpos_auth_token';
+export const TOKEN_STORAGE_KEY = 'cajapos_auth_token';
 
 // La sesión se guarda en localStorage para sobrevivir a cerrar la ventana durante un turno
 // (al volver se pregunta si continuar). Se borra al cerrar turno o salir.
@@ -44,9 +44,9 @@ api.interceptors.request.use((config) => {
 });
 
 /** Evento global: la sesión ya no es válida (p. ej. se inició sesión en otra ventana). */
-export const EVENTO_SESION_EXPIRADA = 'panpos:sesion-expirada';
+export const EVENTO_SESION_EXPIRADA = 'cajapos:sesion-expirada';
 /** Evento global: el turno cambió en el servidor (cerrado o abierto desde otra ventana). */
-export const EVENTO_TURNO_DESACTUALIZADO = 'panpos:turno-desactualizado';
+export const EVENTO_TURNO_DESACTUALIZADO = 'cajapos:turno-desactualizado';
 
 api.interceptors.response.use(
   (response) => response,
@@ -109,7 +109,7 @@ export const mensajeError = (err: unknown, porDefecto = 'No se pudo completar la
     const e = err as AxiosError;
     return e.code === 'ECONNABORTED'
       ? 'El servidor tardó demasiado en responder. Revise si la operación quedó registrada antes de repetirla.'
-      : 'No hay conexión con el servidor de PanPOS. Verifique que el sistema esté abierto e intente de nuevo.';
+      : 'No hay conexión con el servidor de CajaPOS. Verifique que el sistema esté abierto e intente de nuevo.';
   }
 
   const respuesta = (err as AxiosError<{ message?: string; errors?: Record<string, string[]> }>)?.response;

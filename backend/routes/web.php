@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/{any?}', function () {
     $archivo = public_path('pos.html');
     if (!file_exists($archivo)) {
-        return response('PanPOS frontend no encontrado. Ejecute el empaquetado.', 404);
+        return response('CajaPOS frontend no encontrado. Ejecute el empaquetado.', 404);
     }
 
     return response(file_get_contents($archivo), 200)

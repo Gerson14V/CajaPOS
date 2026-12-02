@@ -119,7 +119,7 @@ class UsuarioConfigController extends Controller
 
         // Revocar tokens previos del mismo operador y emitir uno nuevo
         $usuario->tokens()->delete();
-        $token = $usuario->createToken('panpos-terminal')->plainTextToken;
+        $token = $usuario->createToken('cajapos-terminal')->plainTextToken;
 
         return response()->json([
             'usuario' => $usuario,
@@ -300,7 +300,7 @@ class UsuarioConfigController extends Controller
     }
 
     /**
-     * El lanzador de Windows (Iniciar_PanPOS.vbs) abre el navegador con
+     * El lanzador de Windows (Iniciar_CajaPOS.vbs) abre el navegador con
      * --kiosk-printing cuando existe este archivo junto a la carpeta app/:
      * los tiquetes salen directo a la impresora predeterminada sin diálogo.
      */
@@ -309,7 +309,7 @@ class UsuarioConfigController extends Controller
         $marca = dirname(base_path()) . DIRECTORY_SEPARATOR . 'impresion_silenciosa.activar';
         try {
             if ($activa) {
-                @file_put_contents($marca, "Creado desde Configuracion > Impresora de PanPOS\n");
+                @file_put_contents($marca, "Creado desde Configuracion > Impresora de CajaPOS\n");
             } elseif (is_file($marca)) {
                 @unlink($marca);
             }

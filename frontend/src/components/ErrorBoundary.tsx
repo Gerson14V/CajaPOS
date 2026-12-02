@@ -16,11 +16,11 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error('PanPOS ErrorBoundary capturó un error:', error, info);
+    console.error('CajaPOS ErrorBoundary capturó un error:', error, info);
   }
 
   recargarLimpio = () => {
-    localStorage.removeItem('panpos_carrito_respaldo');
+    localStorage.removeItem('cajapos_carrito_respaldo');
     window.location.reload();
   };
 

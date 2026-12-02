@@ -104,7 +104,7 @@ export const ModuloConfiguracion: React.FC = () => {
     try {
       await api.put('/configuracion', { configuraciones: formConfig });
       await recargarCatalogos();
-      setMensaje({ tipo: 'success', texto: 'Cambios guardados en la configuración de PanPOS.' });
+      setMensaje({ tipo: 'success', texto: 'Cambios guardados en la configuración de CajaPOS.' });
     } catch (err) {
       setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudieron guardar los cambios de configuración.') });
     } finally {
@@ -226,7 +226,7 @@ export const ModuloConfiguracion: React.FC = () => {
       <div className="bg-primary text-white px-3 py-2 rounded-top d-flex justify-content-between align-items-center shadow-sm">
         <div className="d-flex align-items-center gap-2">
           <h5 className="mb-0 fw-bold text-uppercase tracking-wide">CONFIGURACIÓN</h5>
-          <span className="badge bg-light text-dark">PanPOS</span>
+          <span className="badge bg-light text-dark">CajaPOS</span>
         </div>
         <button
           type="button"
@@ -331,7 +331,7 @@ export const ModuloConfiguracion: React.FC = () => {
                     onChange={(e) => setFormConfig({ ...formConfig, panel_botones_rapidos: e.target.checked ? '1' : '0' })}
                   />
                   <label className="form-check-label fw-semibold">
-                    Mostrar Panel Lateral de Botones Rápidos de Panadería en F1 Ventas
+                    Mostrar panel lateral de Botones rápidos en F1 Ventas
                   </label>
                 </div>
                 <div className="form-check form-switch mb-3">
@@ -491,7 +491,7 @@ export const ModuloConfiguracion: React.FC = () => {
                     />
                   </div>
                   <div className="col-md-4">
-                    <label className="form-label small fw-bold">CABYS por Defecto Panadería</label>
+                    <label className="form-label small fw-bold">CABYS por defecto</label>
                     <input
                       className="form-control"
                       placeholder="Ej: 2349001000100"
@@ -540,7 +540,7 @@ export const ModuloConfiguracion: React.FC = () => {
 
             {seccionActiva === 'logotipo' && (
               <div>
-                <h5 className="fw-bold mb-3"><i className="bi bi-shop me-1" />Datos Comerciales de la Panadería</h5>
+                <h5 className="fw-bold mb-3"><i className="bi bi-shop me-1" />Datos comerciales del negocio</h5>
                 <div className="row g-3">
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Nombre del Negocio</label>
@@ -599,7 +599,7 @@ export const ModuloConfiguracion: React.FC = () => {
                     <input type="number" className="form-control" value={formConfig['iva_porcentaje'] || '13'} onChange={(e) => setFormConfig({ ...formConfig, iva_porcentaje: e.target.value })} />
                   </div>
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold">Tarifa Canasta Básica Panadería (%)</label>
+                    <label className="form-label fw-semibold">Tarifa canasta básica (%)</label>
                     <input type="number" className="form-control" value={formConfig['iva_canasta_basica'] || '1'} onChange={(e) => setFormConfig({ ...formConfig, iva_canasta_basica: e.target.value })} />
                   </div>
                 </div>
@@ -629,7 +629,7 @@ export const ModuloConfiguracion: React.FC = () => {
             {seccionActiva === 'unidades' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-rulers me-1" />Unidades de Medida</h5>
-                <p className="text-muted">PanPOS opera optimizado por <strong>Unidad (Unid)</strong> y <strong>Paquete / Bolsa</strong> para máxima velocidad en mostrador.</p>
+                <p className="text-muted">CajaPOS opera optimizado por <strong>Unidad (Unid)</strong> y <strong>Paquete / Bolsa</strong> para máxima velocidad en mostrador.</p>
               </div>
             )}
 
@@ -637,7 +637,7 @@ export const ModuloConfiguracion: React.FC = () => {
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-printer me-1" />Impresora Térmica de Tiquetes</h5>
                 <div className="alert alert-info py-2 small">
-                  <i className="bi bi-info-circle-fill me-1" />PanPOS imprime en la <strong>impresora predeterminada de Windows</strong>.
+                  <i className="bi bi-info-circle-fill me-1" />CajaPOS imprime en la <strong>impresora predeterminada de Windows</strong>.
                   Instale el controlador de su impresora térmica (58 u 80 mm) y márquela como predeterminada en
                   <em> Configuración de Windows &gt; Impresoras</em>.
                 </div>
@@ -660,7 +660,7 @@ export const ModuloConfiguracion: React.FC = () => {
                   />
                   <label className="form-check-label fw-bold">Impresión silenciosa (sin ventana de diálogo)</label>
                   <div className="form-text">
-                    El tiquete sale directo a la impresora predeterminada. Se aplica la próxima vez que se abra PanPOS desde
+                    El tiquete sale directo a la impresora predeterminada. Se aplica la próxima vez que se abra CajaPOS desde
                     el acceso directo del Escritorio.
                   </div>
                 </div>
@@ -756,7 +756,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Ruta de Llave Maya / USB Externa (Copia automática al cerrar turno)</label>
-                  <input className="form-control" placeholder="Ej: E:\Respaldos_PanPOS o /media/gerson/USB" value={formConfig['ruta_respaldo_usb'] || ''} onChange={(e) => setFormConfig({ ...formConfig, ruta_respaldo_usb: e.target.value })} />
+                  <input className="form-control" placeholder="Ej: E:\Respaldos_CajaPOS" value={formConfig['ruta_respaldo_usb'] || ''} onChange={(e) => setFormConfig({ ...formConfig, ruta_respaldo_usb: e.target.value })} />
                 </div>
                 <BotonAccion
                   type="button"

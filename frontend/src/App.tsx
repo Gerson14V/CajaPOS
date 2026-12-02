@@ -169,10 +169,10 @@ const MainLayout: React.FC = () => {
         <div className="container-fluid px-0 flex-nowrap">
           <span
             className="navbar-brand fw-bold fs-4 me-4 cajapos-brand"
-            title={configuracion['nombre_negocio'] || 'PanPOS'}
+            title={configuracion['nombre_negocio'] || 'CajaPOS'}
           >
             <i className="bi bi-basket2-fill me-1" />
-            <span className="cajapos-brand-texto">{configuracion['nombre_negocio'] || 'PanPOS'}</span>
+            <span className="cajapos-brand-texto">{configuracion['nombre_negocio'] || 'CajaPOS'}</span>
           </span>
 
           <div className="d-flex flex-nowrap gap-2 me-auto cajapos-nav-modulos">

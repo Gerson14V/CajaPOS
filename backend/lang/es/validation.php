@@ -1,6 +1,6 @@
 <?php
 
-// Mensajes de validación en español para PanPOS (solo las reglas que usa la API).
+// Mensajes de validación en español para CajaPOS (solo las reglas que usa la API).
 return [
     'array' => 'El campo :attribute debe ser una lista.',
     'boolean' => 'El campo :attribute debe ser verdadero o falso.',

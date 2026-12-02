@@ -21,8 +21,8 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 - [x] `index.html`: título "CajaPOS - Punto de venta" (el lanzador busca la ventana por ese título exacto).
 - [x] Renombrar clases `panpos-*` → `cajapos-*` y el plugin de Vite `panpos-iconos-incrustados`.
 - [x] Renombrar `PanPosCoreTest` → `CajaPosCoreTest`.
-- [ ] Textos de interfaz: "Botones rápidos de panadería" → "Botones rápidos"; quitar cualquier otra mención a panadería.
-- [ ] Buscar al final: `grep -rniE "panader|don paco|bakery|panpos|reposter"` debe salir vacío (excepto `node_modules`/`vendor`).
+- [x] Textos de interfaz: "Botones rápidos de panadería" → "Botones rápidos"; quitar cualquier otra mención a panadería.
+- [x] Buscar al final: `grep -rniE "panader|don paco|bakery|panpos|reposter"` debe salir vacío (excepto `node_modules`/`vendor`).
 
 ## Fase 2 — Quitar lo que ya no aplica
 

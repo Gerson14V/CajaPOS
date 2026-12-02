@@ -63,7 +63,7 @@ export const ModuloVentas: React.FC = () => {
   const [imprimirAlCobrar, setImprimirAlCobrar] = useState(impresionAutomatica);
   const [filtroVentasDia, setFiltroVentasDia] = useState<'todas' | 'completada' | 'anulada' | 'en_espera'>('todas');
 
-  const [comunDesc, setComunDesc] = useState('Pan / Repostería');
+  const [comunDesc, setComunDesc] = useState('Artículo común');
   const [comunPrecio, setComunPrecio] = useState('');
   const [comunCant, setComunCant] = useState('1');
   const [movMonto, setMovMonto] = useState('');
@@ -737,7 +737,7 @@ export const ModuloVentas: React.FC = () => {
           <div className="col-lg-4">
             <div className="card shadow-sm h-100">
               <div className="card-header bg-primary text-white fw-bold d-flex align-items-center justify-content-between">
-                <span><i className="bi bi-basket2-fill me-1" />Botones Rápidos de Panadería</span>
+                <span><i className="bi bi-basket2-fill me-1" />Botones rápidos</span>
                 <span className="badge bg-warning text-dark">{botonesRapidos.length} rápidos</span>
               </div>
               <div className="card-body p-3">

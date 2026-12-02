@@ -37,7 +37,7 @@ return [
     |
     */
 
-    // PanPOS solo usa tokens Bearer: no consultar el guard de sesión web en cada petición.
+    // CajaPOS solo usa tokens Bearer: no consultar el guard de sesión web en cada petición.
     'guard' => [],
 
     /*
@@ -51,12 +51,12 @@ return [
     |
     */
 
-    // PanPOS recuerda la sesión al cerrar la ventana durante un turno: vence a las 20 h
+    // CajaPOS recuerda la sesión al cerrar la ventana durante un turno: vence a las 20 h
     // para que una sesión olvidada no quede abierta indefinidamente.
     'expiration' => 1200,
 
     /*
-    | PanPOS: no escribir last_used_at en cada petición. En Windows cada
+    | CajaPOS: no escribir last_used_at en cada petición. En Windows cada
     | escritura obliga a SQLite a sincronizar el disco (synchronous=FULL),
     | lo que volvía lentas incluso las consultas de solo lectura.
     */

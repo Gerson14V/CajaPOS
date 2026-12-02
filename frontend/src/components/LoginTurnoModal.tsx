@@ -164,7 +164,7 @@ export const LoginTurnoModal: React.FC = () => {
     }
   };
 
-  const nombreNegocio = configuracion['nombre_negocio'] || 'PanPOS';
+  const nombreNegocio = configuracion['nombre_negocio'] || 'CajaPOS';
 
   return (
     <div

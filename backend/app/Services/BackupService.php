@@ -15,7 +15,7 @@ class BackupService
     {
         $config = ConfiguracionSistema::pluck('valor', 'clave');
         $timestamp = now()->format('Y-m-d_H-i-s');
-        $nombreArchivo = "panpos_{$prefijo}_{$timestamp}.sqlite";
+        $nombreArchivo = "cajapos_{$prefijo}_{$timestamp}.sqlite";
 
         $rutaLocalDir = trim($config['ruta_respaldo_local'] ?? '');
         if ($rutaLocalDir === '' || (PHP_OS_FAMILY === 'Windows' && str_starts_with($rutaLocalDir, '/'))) {
@@ -87,7 +87,7 @@ class BackupService
     private function rotarRespaldosAntiguos(string $directorio): void
     {
         try {
-            $archivos = glob(rtrim($directorio, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'panpos_*.sqlite');
+            $archivos = glob(rtrim($directorio, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'cajapos_*.sqlite');
             if (!$archivos || count($archivos) <= self::MAX_RESPALDOS_LOCALES) {
                 return;
             }
