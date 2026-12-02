@@ -37,7 +37,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 - [x] Definir 8 temas predefinidos (azul neutro por defecto) y selector en Configuración; se aplican al iniciar.
 - [x] Mantener el modo claro/oscuro por usuario funcionando con los 8 temas.
 - [x] Subida de logo en Configuración (guardado en `storage`, validar tipo y tamaño); mostrar en barra superior. **No** en el tiquete.
-- [ ] Tiquete: agregar la leyenda "Comprobante interno - no válido como factura".
+- [x] Tiquete: agregar la leyenda "Comprobante interno - no válido como factura".
 
 ## Fase 4 — Asistente de primer arranque
 

@@ -50,6 +50,9 @@ const escapar = (texto: unknown): string =>
 const monto = (n: unknown): string =>
   `₡${Number(n || 0).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+/** El tiquete no es fiscal: CajaPOS no emite facturas electrónicas de Hacienda. */
+export const LEYENDA_COMPROBANTE = 'Comprobante interno - no válido como factura';
+
 export const generarHtmlTicket = (venta: VentaTicket, config: Record<string, string>, copia = false): string => {
   const ancho = config['ancho_papel_mm'] === '58' ? 58 : 80;
   const fecha = venta.created_at ? new Date(venta.created_at) : new Date();
@@ -92,6 +95,7 @@ export const generarHtmlTicket = (venta: VentaTicket, config: Record<string, str
   .num { text-align: right; white-space: nowrap; }
   .total td { font-size: 1.3em; font-weight: 800; padding-top: 3px; }
   .anulado { border: 2px solid #000; text-align: center; font-weight: 800; padding: 2px; margin: 4px 0; }
+  .leyenda { margin-top: 5px; font-weight: 700; }
 </style></head><body>
   <div class="centro">
     <h1>${escapar(config['nombre_negocio'] || 'CajaPOS')}</h1>
@@ -116,6 +120,7 @@ export const generarHtmlTicket = (venta: VentaTicket, config: Record<string, str
   <hr>
   <div class="centro">${escapar(config['mensaje_ticket'] || '¡Gracias por su compra!').replace(/\n/g, '<br>')}</div>
   ${config['sinpe_telefono_receptor'] ? `<div class="centro peq" style="margin-top:3px">SINPE Móvil: ${escapar(config['sinpe_telefono_receptor'])}</div>` : ''}
+  <div class="centro peq leyenda">${LEYENDA_COMPROBANTE}</div>
 </body></html>`;
 };
 
