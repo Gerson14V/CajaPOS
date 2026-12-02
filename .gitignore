@@ -1,0 +1,31 @@
+# Archivo local de la caja
+impresion_silenciosa.activar
+
+# Datos reales: nunca al repositorio
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+respaldos/
+respaldos_actualizacion/
+reportes/
+.env
+
+# Empaquetado e instaladores
+CajaPOS_Windows/
+PanPOS_Windows/
+*.exe
+*.zip
+php/
+browser_profile/
+php_error.log*
+
+# Editor / sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.exe
+*.zip
+*.sqlite*
+.env
