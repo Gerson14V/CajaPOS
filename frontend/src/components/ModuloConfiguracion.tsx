@@ -6,6 +6,7 @@ import { imprimirTicket } from '../utils/ticket';
 import { sonidos } from '../utils/sonidos';
 import { aplicarTema, TEMA_POR_DEFECTO, TEMAS } from '../utils/tema';
 import { BotonAccion } from './BotonAccion';
+import { ProductosCsv } from './ProductosCsv';
 
 type SeccionConfig =
   | 'opciones_habilitadas'
@@ -22,7 +23,8 @@ type SeccionConfig =
   | 'impresora'
   | 'lector'
   | 'cajon'
-  | 'respaldo';
+  | 'respaldo'
+  | 'productos_csv';
 
 // Menú de Ajustes: grupos y secciones (los ids son los de cada bloque de abajo)
 const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: string; icono: string }[] }[] = [
@@ -58,13 +60,14 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
     secciones: [
       { id: 'cajeros', nombre: 'Cajeros', icono: 'bi-people' },
       { id: 'respaldo', nombre: 'Respaldos', icono: 'bi-floppy' },
+      { id: 'productos_csv', nombre: 'Productos CSV', icono: 'bi-filetype-csv' },
       { id: 'base_datos', nombre: 'Base de datos', icono: 'bi-database' },
     ],
   },
 ];
 
 // Secciones que no usan el formulario general (tienen sus propios botones)
-const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos'];
+const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos', 'productos_csv'];
 
 interface UltimoRespaldo {
   fecha: string;
@@ -476,6 +479,8 @@ export const ModuloConfiguracion: React.FC = () => {
             )}
 
             {/* 3. Base de Datos */}
+            {seccionActiva === 'productos_csv' && <ProductosCsv />}
+
             {seccionActiva === 'base_datos' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-database me-1" />Estado y Mantenimiento de Base de Datos SQLite</h5>
