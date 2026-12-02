@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-class PanPosCoreTest extends TestCase
+class CajaPosCoreTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -45,11 +45,11 @@ class PanPosCoreTest extends TestCase
         ]);
         Sanctum::actingAs($admin);
 
-        $dep = Departamento::create(['nombre' => 'Panadería']);
+        $dep = Departamento::create(['nombre' => 'Abarrotes']);
         $prod = Producto::create([
             'departamento_id' => $dep->id,
             'codigo_barras' => '01',
-            'nombre' => 'Baguette Real',
+            'nombre' => 'Arroz 1 kg',
             'precio_compra' => 250,
             'precio_venta' => 500,
             'controlar_stock' => true,
@@ -103,7 +103,7 @@ class PanPosCoreTest extends TestCase
         ]);
         Sanctum::actingAs($admin);
 
-        $dep = Departamento::create(['nombre' => 'Repostería']);
+        $dep = Departamento::create(['nombre' => 'Comidas']);
         $prod = Producto::create([
             'departamento_id' => $dep->id,
             'codigo_barras' => '02',
@@ -230,7 +230,7 @@ class PanPosCoreTest extends TestCase
 
         // Se simula el respaldo real para no escribir archivos en el equipo
         $this->partialMock(BackupService::class)->shouldReceive('generarRespaldo')->once()
-            ->andReturn(['archivo' => 'panpos_diario_prueba.sqlite', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => now()->toDateTimeString()]);
+            ->andReturn(['archivo' => 'cajapos_diario_prueba.sqlite', 'ruta_local' => '/tmp/x', 'copiado_usb' => false, 'fecha' => now()->toDateTimeString()]);
 
         // El login ya no respalda: responde de inmediato
         $token = $this->postJson('/api/auth/login', ['username' => 'manana', 'password' => '1234'])
@@ -240,7 +240,7 @@ class PanPosCoreTest extends TestCase
 
         $this->withToken($token)->postJson('/api/sistema/respaldo-diario')
             ->assertStatus(200)
-            ->assertJsonPath('respaldo_diario', 'panpos_diario_prueba.sqlite');
+            ->assertJsonPath('respaldo_diario', 'cajapos_diario_prueba.sqlite');
 
         // Segunda vez el mismo día: no repite el respaldo
         $this->withToken($token)->postJson('/api/sistema/respaldo-diario')
@@ -285,7 +285,7 @@ class PanPosCoreTest extends TestCase
     {
         [, $turnoId] = $this->prepararCaja();
         $cajera = Usuario::create(['nombre' => 'Cajera Tarde', 'username' => 'tarde', 'password' => '1234', 'rol' => 'cajero', 'activo' => true]);
-        $tokenCajera = $cajera->createToken('panpos-terminal')->plainTextToken;
+        $tokenCajera = $cajera->createToken('cajapos-terminal')->plainTextToken;
 
         // La cajera solo registró una entrada en el turno del administrador
         \App\Models\MovimientoCaja::create([
@@ -303,7 +303,7 @@ class PanPosCoreTest extends TestCase
     {
         $this->prepararCaja();
         $cajera = Usuario::create(['nombre' => 'Cajera Noche', 'username' => 'noche', 'password' => '1234', 'rol' => 'cajero', 'activo' => true]);
-        $cajera->createToken('panpos-terminal');
+        $cajera->createToken('cajapos-terminal');
 
         $this->putJson("/api/usuarios/{$cajera->id}", ['password' => 'nueva123'])->assertStatus(200);
         $this->assertSame(0, $cajera->tokens()->count());
