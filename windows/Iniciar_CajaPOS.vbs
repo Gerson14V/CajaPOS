@@ -87,13 +87,16 @@ End Function
 ' Ejecuta artisan oculto sin reservar memoria de OPcache para comandos cortos.
 ' Devuelve el codigo de salida de PHP (0 = exito).
 Function Artisan(argumentos)
-    Dim cmd
-    shell.CurrentDirectory = base & "\php"
-    cmd = "cmd /c """"" & phpExe & """ -c """ & phpIni & """ -d opcache.enable_cli=0 """ & appDir & "\artisan"" " & argumentos & " 2>> """ & base & "\php_error.log"""""
-    Artisan = shell.Run(cmd, 0, True)
+    Artisan = shell.Run(ComandoArtisan(argumentos), 0, True)
 End Function
 
-' Copia de seguridad simple de la base de datos (con el servidor detenido)
+Function ComandoArtisan(argumentos)
+    shell.CurrentDirectory = base & "\php"
+    ComandoArtisan = "cmd /c """"" & phpExe & """ -c """ & phpIni & """ -d opcache.enable_cli=0 """ & appDir & "\artisan"" " & argumentos & " 2>> """ & base & "\php_error.log"""""
+End Function
+
+' Copia de archivos de la base antes de migrar tras instalar o actualizar: las
+' caches pueden tener rutas viejas, asi que no se usa artisan para esta copia.
 Sub RespaldarBaseDatos()
     Dim db, carpeta, sello, sufijo
     On Error Resume Next
@@ -135,6 +138,10 @@ Sub PrepararCaches()
             f.WriteLine base
             f.Close
         End If
+    Else
+        ' Arranque normal: respaldo completo (local + USB, conserva los ultimos 30).
+        ' Va en segundo plano para no demorar la apertura de la caja.
+        shell.Run ComandoArtisan("cajapos:respaldo inicio"), 0, False
     End If
 End Sub
 
