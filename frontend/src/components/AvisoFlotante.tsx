@@ -43,7 +43,7 @@ export const AvisoFlotante: React.FC<{ aviso: Aviso | null; alCerrar: () => void
         {aviso.accion && (
           <button
             type="button"
-            className="btn btn-sm btn-light fw-bold flex-shrink-0"
+            className="cajapos-funcion flex-shrink-0"
             onClick={() => {
               aviso.accion!.alHacerClic();
               alCerrar();

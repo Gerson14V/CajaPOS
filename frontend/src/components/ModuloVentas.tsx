@@ -1173,7 +1173,12 @@ export const ModuloVentas: React.FC = () => {
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="submit" className="btn btn-primary w-100 fw-bold">Agregar al Ticket</button>
+                <button type="button" className="btn btn-outline-secondary" onClick={() => setModalComun(false)}>
+                  Cancelar <kbd className="ms-1">Esc</kbd>
+                </button>
+                <button type="submit" className="btn btn-primary fw-bold">
+                  Agregar al tiquete <kbd className="ms-1">Enter</kbd>
+                </button>
               </div>
             </form>
           </div>
@@ -1187,7 +1192,7 @@ export const ModuloVentas: React.FC = () => {
             <form className="modal-content" onSubmit={guardarMovimientoCaja}>
               <div className="modal-header">
                 <h5 className="modal-title fw-bold">
-                  {modalCajaMov === 'entrada' ? 'F7 - Registrar Entrada de Efectivo' : 'F8 - Registrar Salida de Efectivo'}
+                  {modalCajaMov === 'entrada' ? 'Entrada de efectivo' : 'Salida de efectivo'}
                 </h5>
                 <button type="button" className="btn-close" disabled={procesandoMovCaja} onClick={() => setModalCajaMov(null)} />
               </div>
@@ -1213,14 +1218,17 @@ export const ModuloVentas: React.FC = () => {
                 </div>
               </div>
               <div className="modal-footer">
+                <button type="button" className="btn btn-outline-secondary" disabled={procesandoMovCaja} onClick={() => setModalCajaMov(null)}>
+                  Cancelar <kbd className="ms-1">Esc</kbd>
+                </button>
                 <BotonAccion
                   type="submit"
-                  className="btn btn-primary w-100 fw-bold"
+                  className="btn btn-primary fw-bold"
                   cargando={procesandoMovCaja}
                   textoCargando="Guardando movimiento..."
                   textoLento="El servidor está ocupado, reintentando..."
                 >
-                  Guardar Movimiento
+                  {modalCajaMov === 'entrada' ? 'Guardar entrada' : 'Guardar salida'} <kbd className="ms-1">Enter</kbd>
                 </BotonAccion>
               </div>
             </form>

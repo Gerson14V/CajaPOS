@@ -49,7 +49,7 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 - [x] Rediseñar login y apertura/cierre de turno.
 - [x] Rediseñar clientes/fiados, productos/inventario y proveedores.
 - [x] Rediseñar corte y reportes.
-- [ ] Rediseñar configuración, modales y avisos flotantes.
+- [x] Rediseñar configuración, modales y avisos flotantes.
 - [ ] Revisar los 8 temas en claro y oscuro y en 1366×768.
 - [ ] Verificar que ningún atajo de teclado ni flujo se haya perdido.
 

@@ -308,8 +308,7 @@ body {
 }
 
 .card-header.bg-primary,
-.card-header.bg-dark,
-.modal-header.bg-primary {
+.card-header.bg-dark {
   background-color: var(--color-primario) !important;
   color: var(--color-sobre-primario) !important;
 }
@@ -489,14 +488,39 @@ kbd {
   color: inherit;
 }
 
+/* Modales: todos con el mismo encabezado neutro y pie, aunque usen clases de Bootstrap */
 .modal-content {
   border: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
+  background-color: var(--color-tarjeta);
+  color: var(--color-texto);
 }
 
-.modal-header.bg-success {
-  background-color: var(--color-exito) !important;
+.modal-header {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--color-borde);
+  background-color: var(--color-tarjeta) !important;
+  color: var(--color-texto) !important;
+}
+
+.modal-header .modal-title {
+  font-size: 1.3rem;
+  font-weight: 800 !important;
+}
+
+.modal-header .btn-close-white {
+  filter: none;
+}
+
+.modal-body {
+  padding: 20px 22px;
+}
+
+.modal-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--color-borde);
+  background-color: var(--color-suave);
 }
 
 /* Barras de desplazamiento discretas (tablas largas en corte y ventas del día) */
@@ -1789,4 +1813,46 @@ kbd {
   padding: 14px 22px;
   border-top: 1px solid var(--color-borde);
   background-color: var(--color-suave);
+}
+
+/* ===================== Avisos flotantes ===================== */
+.cajapos-aviso-flotante .alert {
+  border: 1px solid var(--color-borde);
+  border-left-width: 6px;
+  border-radius: 10px;
+  background-color: var(--color-tarjeta);
+  color: var(--color-texto);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--color-texto) 18%, transparent) !important;
+}
+
+.cajapos-aviso-flotante .alert-success {
+  border-left-color: var(--color-exito);
+}
+
+.cajapos-aviso-flotante .alert-success > i {
+  color: var(--color-exito-texto);
+}
+
+.cajapos-aviso-flotante .alert-danger {
+  border-left-color: var(--color-peligro-texto);
+}
+
+.cajapos-aviso-flotante .alert-danger > i {
+  color: var(--color-peligro-texto);
+}
+
+.cajapos-aviso-flotante .alert-warning {
+  border-left-color: var(--color-aviso-borde);
+}
+
+.cajapos-aviso-flotante .alert-warning > i {
+  color: var(--color-aviso-texto);
+}
+
+.cajapos-aviso-flotante .alert-info {
+  border-left-color: var(--color-info-texto);
+}
+
+.cajapos-aviso-flotante .alert-info > i {
+  color: var(--color-info-texto);
 }
