@@ -43,7 +43,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 
 Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar aprobación antes de implementarla.
 
-- [ ] Definir la nueva línea visual: tipografía (empaquetada local), espaciados, bordes, sombras, estilo de botones, tarjetas y tablas.
+- [x] Definir la nueva línea visual: tipografía (empaquetada local), espaciados, bordes, sombras, estilo de botones, tarjetas y tablas.
 - [ ] Nueva estructura de navegación (barra superior / lateral, ubicación de usuario, turno y atajos).
 - [ ] Rediseñar pantalla de **ventas** (la más importante: mismos atajos, mismos pasos para cobrar, respuesta instantánea).
 - [ ] Rediseñar login y apertura/cierre de turno.

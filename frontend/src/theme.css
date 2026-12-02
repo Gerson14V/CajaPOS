@@ -125,10 +125,23 @@
   border-color: var(--color-primario) !important;
 }
 
+/* ===================== Línea visual de CajaPOS ===================== */
+/* Base de 15 px: todo lo que Bootstrap mide en rem se ajusta a pantallas de 1366x768 */
+html {
+  font-size: 15px;
+}
+
 body {
   background-color: var(--color-fondo) !important;
   color: var(--color-texto);
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Letra diseñada para leerse rápido (distingue 0/O y 1/l); va empaquetada, sin internet */
+  font-family: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* Montos alineados: cifras de ancho fijo */
+.num,
+.table {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Suavizado general de todos los botones del sistema */
@@ -242,6 +255,8 @@ body {
   background-color: var(--color-tarjeta) !important;
   border: 1px solid var(--color-borde) !important;
   border-radius: 10px !important;
+  /* Superficies planas: se separan por borde y fondo, no por sombra */
+  box-shadow: none !important;
 }
 
 .card-header {
@@ -256,11 +271,17 @@ body {
   color: var(--color-sobre-primario) !important;
 }
 
+/* Encabezados de tabla neutros: el color del tema se reserva para las acciones */
 .table-dark {
-  --bs-table-bg: var(--color-primario) !important;
-  --bs-table-border-color: var(--color-primario-claro) !important;
-  --bs-table-color: var(--color-sobre-primario) !important;
-  color: var(--color-sobre-primario) !important;
+  --bs-table-bg: var(--color-suave) !important;
+  --bs-table-border-color: var(--color-borde) !important;
+  --bs-table-color: var(--color-texto-suave) !important;
+  color: var(--color-texto-suave) !important;
+}
+
+.table-dark th {
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
 /* Barra de Escaneo */
@@ -448,11 +469,28 @@ body {
   background-color: var(--color-primario) !important;
 }
 
+/* Tecla dibujada: cada acción muestra su atajo dentro del propio botón */
 kbd {
-  background-color: var(--color-primario);
-  color: var(--color-sobre-primario);
-  font-size: 0.75em;
-  padding: 0.1rem 0.35rem;
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--color-borde-fuerte);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background-color: var(--color-suave);
+  color: var(--color-texto-suave);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: none;
+}
+
+.btn-primary kbd {
+  border-color: color-mix(in srgb, var(--color-sobre-primario) 55%, transparent);
+  background-color: transparent;
+  color: inherit;
 }
 
 .modal-content {
