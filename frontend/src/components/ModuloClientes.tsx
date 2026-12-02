@@ -393,7 +393,7 @@ export const ModuloClientes: React.FC = () => {
 
       {/* Modal Nuevo Cliente */}
       {modalCliente && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content" onSubmit={guardarCliente}>
               <div className="modal-header">
@@ -424,7 +424,7 @@ export const ModuloClientes: React.FC = () => {
 
       {/* Modal Abono o Préstamo */}
       {modalOperacion && clienteSeleccionado && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content" onSubmit={registrarOperacion}>
               <div className="modal-header">

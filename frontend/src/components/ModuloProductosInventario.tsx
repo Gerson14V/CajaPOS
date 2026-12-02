@@ -408,7 +408,7 @@ export const ModuloProductosInventario: React.FC = () => {
       </div>
 
       {prodAjuste && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content" onSubmit={registrarMovimientoStock}>
               <div className="modal-header">
@@ -454,7 +454,7 @@ export const ModuloProductosInventario: React.FC = () => {
       )}
 
       {modalKardex && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-xl modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header">

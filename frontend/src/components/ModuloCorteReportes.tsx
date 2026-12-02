@@ -1170,8 +1170,8 @@ export const ModuloCorteReportes: React.FC = () => {
                           const y = 210 - pct * 170;
                           return (
                             <g key={pct}>
-                              <line x1="55" y1={y} x2="98%" y2={y} stroke="#e6dccf" strokeDasharray="4" />
-                              <text x="50" y={y + 4} textAnchor="end" fontSize="11" fill="#7c6a5c">
+                              <line x1="55" y1={y} x2="98%" y2={y} style={{ stroke: 'var(--color-borde)' }} strokeDasharray="4" />
+                              <text x="50" y={y + 4} textAnchor="end" fontSize="11" style={{ fill: 'var(--color-texto-suave)' }}>
                                 ₡{Math.round(maxMontoGrafico * pct).toLocaleString()}
                               </text>
                             </g>
@@ -1199,7 +1199,7 @@ export const ModuloCorteReportes: React.FC = () => {
                                 width={anchoBarra}
                                 height={Math.max(4, altura)}
                                 rx="6"
-                                fill={activa ? '#4d9b60' : '#5c4033'}
+                                style={{ fill: activa ? 'var(--color-exito)' : 'var(--color-primario)' }}
                               />
                               <text
                                 x={x + anchoBarra / 2}
@@ -1207,7 +1207,7 @@ export const ModuloCorteReportes: React.FC = () => {
                                 textAnchor="middle"
                                 fontSize="10"
                                 fontWeight="bold"
-                                fill="#36261c"
+                                style={{ fill: 'var(--color-texto)' }}
                               >
                                 {item.monto >= 1000 ? `₡${(item.monto / 1000).toFixed(1)}k` : `₡${item.monto}`}
                               </text>
@@ -1216,7 +1216,7 @@ export const ModuloCorteReportes: React.FC = () => {
                                 y="232"
                                 textAnchor="middle"
                                 fontSize="11"
-                                fill="#5c4033"
+                                style={{ fill: 'var(--color-acento)' }}
                               >
                                 {item.etiqueta}
                               </text>

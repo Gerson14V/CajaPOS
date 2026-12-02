@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class UsuarioConfigController extends Controller
@@ -40,7 +41,11 @@ class UsuarioConfigController extends Controller
         'folio_terminal',
         'impresion_silenciosa',
         'sonidos_caja',
+        'tema_color',
     ];
+
+    /** Temas predefinidos; sus colores están en frontend/src/theme.css. */
+    public const TEMAS_COLOR = ['azul', 'verde', 'turquesa', 'morado', 'vino', 'terracota', 'cafe', 'grafito'];
 
     private const CLAVES_RUTA = [
         'ruta_respaldo_local',
@@ -52,6 +57,7 @@ class UsuarioConfigController extends Controller
         $config = ConfiguracionSistema::whereIn('clave', [
             'nombre_negocio',
             'fondo_inicial_sugerido',
+            'tema_color',
         ])->pluck('valor', 'clave');
 
         $turno = TurnoCaja::select('id', 'numero_dia', 'fecha_apertura', 'estado')
@@ -247,6 +253,9 @@ class UsuarioConfigController extends Controller
     {
         $datos = $request->validate([
             'configuraciones' => 'required|array',
+            'configuraciones.tema_color' => ['sometimes', Rule::in(self::TEMAS_COLOR)],
+        ], [], [
+            'configuraciones.tema_color' => 'tema de color',
         ]);
 
         $publicPathReal = realpath(public_path()) ?: public_path();

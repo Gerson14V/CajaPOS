@@ -843,7 +843,7 @@ export const ModuloVentas: React.FC = () => {
 
       {/* Modal Ventas del Día (Ver tickets y eliminar/anular) */}
       {modalVentasDia && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div className="modal-content">
               <div className="modal-header bg-primary text-white">
@@ -991,7 +991,7 @@ export const ModuloVentas: React.FC = () => {
 
       {/* Modal F12 Cobrar */}
       {modalCobro && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-lg modal-dialog-centered">
             <form
               className="modal-content"
@@ -1181,7 +1181,7 @@ export const ModuloVentas: React.FC = () => {
 
       {/* Modal Artículo Común */}
       {modalComun && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form
               className="modal-content"
@@ -1221,7 +1221,7 @@ export const ModuloVentas: React.FC = () => {
 
       {/* Modal F7 Entrada / F8 Salida */}
       {modalCajaMov && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content" onSubmit={guardarMovimientoCaja}>
               <div className="modal-header">
@@ -1269,7 +1269,7 @@ export const ModuloVentas: React.FC = () => {
 
       {/* Modal F6 Tickets en Espera */}
       {modalEspera && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header">

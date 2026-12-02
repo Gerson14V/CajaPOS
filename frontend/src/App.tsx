@@ -275,7 +275,7 @@ const MainLayout: React.FC = () => {
 
       {/* Modal del botón "Salir" (Pregunta cuánto dinero hay en caja y cierra el turno) */}
       {modalSalir && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(24, 18, 14, 0.78)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content border-0 shadow-lg" onSubmit={confirmarSalidaYCierre}>
               <div className="modal-header bg-primary text-white">

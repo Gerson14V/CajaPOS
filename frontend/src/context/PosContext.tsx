@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { api, EVENTO_SESION_EXPIRADA, EVENTO_TURNO_DESACTUALIZADO, getAuthToken, setAuthToken } from '../api/client';
 import { Usuario, TurnoCaja, Producto, Departamento, Cliente, ItemCarrito, StockActualizado, ClienteActualizado } from '../types/models';
+import { aplicarModo, aplicarTema } from '../utils/tema';
 
 interface PosContextType {
   usuario: Usuario | null;
@@ -167,8 +168,14 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  // El tema llega con la configuración; mientras tanto queda el del último arranque
+  const temaColor = configuracion['tema_color'];
   useEffect(() => {
-    document.documentElement.setAttribute('data-bs-theme', 'light');
+    if (temaColor) aplicarTema(temaColor);
+  }, [temaColor]);
+
+  useEffect(() => {
+    aplicarModo('light');
   }, []);
 
   // Si el servidor rechaza el token, volver a la pantalla de ingreso (el carrito se conserva)

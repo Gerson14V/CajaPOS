@@ -4,6 +4,7 @@ import { api, mensajeError } from '../api/client';
 import { Usuario } from '../types/models';
 import { imprimirTicket } from '../utils/ticket';
 import { sonidos } from '../utils/sonidos';
+import { aplicarTema, TEMA_POR_DEFECTO, TEMAS } from '../utils/tema';
 import { BotonAccion } from './BotonAccion';
 
 type SeccionConfig =
@@ -13,6 +14,7 @@ type SeccionConfig =
   | 'base_datos'
   | 'folios'
   | 'logotipo'
+  | 'tema'
   | 'ticket'
   | 'formas_pago'
   | 'corte'
@@ -94,6 +96,14 @@ export const ModuloConfiguracion: React.FC = () => {
     },
     [configuracion]
   );
+
+  // Vista previa del tema mientras se elige; al salir de la sección vuelve el tema guardado
+  const temaGuardado = configuracion['tema_color'];
+  const temaEnVista = (seccionActiva === 'tema' && formConfig['tema_color']) || temaGuardado;
+  useEffect(() => {
+    aplicarTema(temaEnVista);
+    return () => aplicarTema(temaGuardado);
+  }, [temaEnVista, temaGuardado]);
 
   const guardarConfiguracion = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -257,6 +267,7 @@ export const ModuloConfiguracion: React.FC = () => {
               <h6 className="fw-bold border-bottom pb-2 mb-3 text-secondary">Personalización</h6>
               <div className="d-flex flex-wrap gap-3">
                 <IconCard id="logotipo" icono="bi-shop" titulo="Datos y Logotipo del Negocio" alSeleccionar={abrirSeccion} />
+                <IconCard id="tema" icono="bi-palette-fill" titulo="Tema de Color" color="text-primary" alSeleccionar={abrirSeccion} />
                 <IconCard id="ticket" icono="bi-file-text" titulo="Ticket" color="text-secondary" alSeleccionar={abrirSeccion} />
                 <IconCard id="formas_pago" icono="bi-credit-card" titulo="Formas de Pago" color="text-success" alSeleccionar={abrirSeccion} />
                 <IconCard id="corte" icono="bi-scissors" titulo="Corte de Caja" color="text-danger" alSeleccionar={abrirSeccion} />
@@ -479,6 +490,34 @@ export const ModuloConfiguracion: React.FC = () => {
               </div>
             )}
 
+            {seccionActiva === 'tema' && (
+              <div>
+                <h5 className="fw-bold mb-1"><i className="bi bi-palette-fill me-1" />Tema de Color</h5>
+                <p className="text-muted small mb-3">
+                  Se aplica a todas las pantallas al guardar. El modo claro u oscuro lo elige cada usuario desde la barra superior.
+                </p>
+                <div className="cajapos-temas">
+                  {TEMAS.map((t) => {
+                    const activo = (formConfig['tema_color'] || TEMA_POR_DEFECTO) === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        data-tema={t.id}
+                        className={`cajapos-muestra-tema${activo ? ' is-activa' : ''}`}
+                        aria-pressed={activo}
+                        onClick={() => setFormConfig({ ...formConfig, tema_color: t.id })}
+                      >
+                        <span className="cajapos-muestra-color" />
+                        <span className="fw-semibold">{t.nombre}</span>
+                        {activo && <i className="bi bi-check-circle-fill cajapos-muestra-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {seccionActiva === 'ticket' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-file-text me-1" />Diseño de Encabezado y Pie de Ticket</h5>
@@ -676,7 +715,7 @@ export const ModuloConfiguracion: React.FC = () => {
 
       {/* Modal Editar Usuario (Nombre, Username y Contraseña) */}
       {editandoUsuario && (
-        <div className="modal d-block" style={{ backgroundColor: 'rgba(0,0,0,0.65)' }}>
+        <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content" onSubmit={guardarEdicionUsuario}>
               <div className="modal-header bg-primary text-white">

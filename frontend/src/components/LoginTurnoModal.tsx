@@ -170,7 +170,7 @@ export const LoginTurnoModal: React.FC = () => {
     <div
       className="modal d-block"
       style={{
-        backgroundColor: 'rgba(24, 18, 14, 0.92)',
+        backgroundColor: 'var(--color-velo)',
       }}
     >
       <div className="modal-dialog modal-lg modal-dialog-centered">
@@ -179,7 +179,7 @@ export const LoginTurnoModal: React.FC = () => {
             {/* Panel Izquierdo Sobrio Institucional */}
             <div
               className="col-md-5 d-flex flex-column justify-content-between p-4 text-white"
-              style={{ backgroundColor: '#362419' }}
+              style={{ backgroundColor: 'var(--color-primario-oscuro)' }}
             >
               <div>
                 <div className="small text-uppercase fw-bold opacity-75 mb-1" style={{ letterSpacing: '1px' }}>
@@ -192,7 +192,7 @@ export const LoginTurnoModal: React.FC = () => {
               </div>
 
               {/* Indicador en tiempo real del estado del turno en la base de datos */}
-              <div className="p-3 rounded" style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <div className="p-3 rounded" style={{ backgroundColor: 'var(--color-velo-claro)' }}>
                 <div className="small fw-bold text-uppercase opacity-75 mb-1">Estado del Sistema</div>
                 {turno ? (
                   <div>

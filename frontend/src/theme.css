@@ -1,23 +1,128 @@
+/* =====================================================================
+   Temas de color
+   Cada tema define solo su tono (--tema-h) y saturación (--tema-s); los
+   colores se calculan abajo para el modo claro y el oscuro. El tema se elige
+   en Configuración (data-tema en <html>) y el modo lo elige cada usuario
+   (data-bs-theme en <html>).
+   ===================================================================== */
 :root,
-[data-bs-theme="light"] {
-  --color-fondo: #f6f3ec;
-  --color-tarjeta: #ffffff;
-  --color-primario: #4e3629;
-  --color-primario-claro: #694b3a;
-  --color-suave: #fbf7f0;
-  --color-suave-hover: #f2eadc;
-  --color-borde: #dfd3c3;
-  --color-exito: #4d9b60;
-  --color-exito-hover: #3f8450;
-  --color-texto: #36261c;
+[data-tema="azul"] { --tema-h: 212; --tema-s: 42%; }
+[data-tema="verde"] { --tema-h: 150; --tema-s: 38%; }
+[data-tema="turquesa"] { --tema-h: 186; --tema-s: 55%; }
+[data-tema="morado"] { --tema-h: 265; --tema-s: 35%; }
+[data-tema="vino"] { --tema-h: 350; --tema-s: 48%; }
+[data-tema="terracota"] { --tema-h: 16; --tema-s: 55%; }
+[data-tema="cafe"] { --tema-h: 24; --tema-s: 30%; }
+[data-tema="grafito"] { --tema-h: 215; --tema-s: 10%; }
 
+/* Luminosidad del color del tema según el modo */
+:root {
+  --l-primario: 34%;
+  --l-primario-claro: 42%;
+  --l-primario-oscuro: 22%;
+  --l-acento: 34%;
+}
+
+[data-bs-theme="dark"] {
+  --l-primario: 34%;
+  --l-primario-claro: 42%;
+  --l-primario-oscuro: 16%;
+  --l-acento: 72%;
+}
+
+/* Colores del tema: se recalculan en la raíz y en cada muestra del selector */
+:root,
+[data-tema] {
+  --color-primario: hsl(var(--tema-h) var(--tema-s) var(--l-primario));
+  --color-primario-claro: hsl(var(--tema-h) var(--tema-s) var(--l-primario-claro));
+  --color-primario-oscuro: hsl(var(--tema-h) var(--tema-s) var(--l-primario-oscuro));
+  --color-acento: hsl(var(--tema-h) var(--tema-s) var(--l-acento));
+}
+
+/* Superficies y colores de estado: modo claro */
+:root {
+  --color-sobre-primario: hsl(0 0% 100%);
+  --color-fondo: hsl(var(--tema-h) 20% 96%);
+  --color-tarjeta: hsl(0 0% 100%);
+  --color-suave: hsl(var(--tema-h) 25% 98%);
+  --color-suave-hover: hsl(var(--tema-h) 22% 93%);
+  --color-borde: hsl(var(--tema-h) 15% 86%);
+  --color-borde-fuerte: hsl(var(--tema-h) 15% 72%);
+  --color-texto: hsl(var(--tema-h) 20% 14%);
+  --color-texto-suave: hsl(var(--tema-h) 10% 40%);
+  --color-foco: hsl(var(--tema-h) var(--tema-s) 45% / 0.25);
+  --color-velo: hsl(var(--tema-h) 25% 8% / 0.8);
+  --color-velo-claro: hsl(0 0% 100% / 0.08);
+
+  --color-exito: hsl(135 34% 45%);
+  --color-exito-hover: hsl(135 34% 38%);
+  --color-exito-texto: hsl(135 35% 32%);
+  --color-exito-borde: hsl(135 30% 70%);
+  --color-exito-fondo: hsl(135 45% 97%);
+  --color-peligro-texto: hsl(0 45% 50%);
+  --color-peligro-borde: hsl(0 45% 80%);
+  --color-peligro-fondo: hsl(0 70% 98%);
+  --color-info-texto: hsl(208 60% 30%);
+  --color-info-borde: hsl(210 60% 83%);
+  --color-info-fondo: hsl(210 100% 97%);
+  --color-aviso-texto: hsl(43 100% 21%);
+  --color-aviso-borde: hsl(44 70% 73%);
+  --color-aviso-fondo: hsl(45 100% 93%);
+}
+
+/* Superficies y colores de estado: modo oscuro */
+[data-bs-theme="dark"] {
+  --color-fondo: hsl(var(--tema-h) 14% 9%);
+  --color-tarjeta: hsl(var(--tema-h) 12% 13%);
+  --color-suave: hsl(var(--tema-h) 12% 16%);
+  --color-suave-hover: hsl(var(--tema-h) 12% 20%);
+  --color-borde: hsl(var(--tema-h) 10% 25%);
+  --color-borde-fuerte: hsl(var(--tema-h) 10% 36%);
+  --color-texto: hsl(var(--tema-h) 15% 90%);
+  --color-texto-suave: hsl(var(--tema-h) 8% 65%);
+  --color-foco: hsl(var(--tema-h) var(--tema-s) 60% / 0.35);
+
+  --color-exito-texto: hsl(135 40% 70%);
+  --color-exito-borde: hsl(135 25% 35%);
+  --color-exito-fondo: hsl(135 25% 14%);
+  --color-peligro-texto: hsl(0 70% 75%);
+  --color-peligro-borde: hsl(0 35% 38%);
+  --color-peligro-fondo: hsl(0 30% 15%);
+  --color-info-texto: hsl(210 80% 78%);
+  --color-info-borde: hsl(210 35% 35%);
+  --color-info-fondo: hsl(210 35% 15%);
+  --color-aviso-texto: hsl(45 90% 70%);
+  --color-aviso-borde: hsl(45 45% 35%);
+  --color-aviso-fondo: hsl(45 40% 13%);
+}
+
+/* Variables de Bootstrap tomadas del tema (Bootstrap fija el azul al compilar) */
+:root,
+[data-bs-theme="dark"] {
   --bs-body-bg: var(--color-fondo);
   --bs-body-color: var(--color-texto);
-  --bs-primary: #5c4033;
-  --bs-primary-rgb: 92, 64, 51;
-  --bs-success: #4d9b60;
-  --bs-success-rgb: 77, 155, 96;
   --bs-border-color: var(--color-borde);
+  --bs-secondary-bg: var(--color-suave-hover);
+  --bs-tertiary-bg: var(--color-suave);
+  --bs-primary: var(--color-primario);
+  --bs-primary-bg-subtle: color-mix(in srgb, var(--color-primario) 14%, var(--color-tarjeta));
+  --bs-primary-border-subtle: color-mix(in srgb, var(--color-primario) 35%, var(--color-tarjeta));
+  --bs-primary-text-emphasis: var(--color-acento);
+  --bs-success: var(--color-exito);
+  --bs-focus-ring-color: var(--color-foco);
+}
+
+.text-primary,
+.link-primary {
+  color: var(--color-acento) !important;
+}
+
+.bg-primary {
+  background-color: var(--color-primario) !important;
+}
+
+.border-primary {
+  border-color: var(--color-primario) !important;
 }
 
 body {
@@ -57,14 +162,14 @@ body {
 }
 
 .navbar .btn-outline-light {
-  color: #efe6dc !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--color-sobre-primario) !important;
+  border-color: color-mix(in srgb, var(--color-sobre-primario) 15%, transparent) !important;
+  background-color: var(--color-velo-claro);
 }
 
 .navbar .btn-outline-light:hover {
   background-color: var(--color-primario-claro) !important;
-  color: #ffffff !important;
+  color: var(--color-sobre-primario) !important;
 }
 
 /* Navbar en una sola fila: los botones nunca se parten en dos líneas */
@@ -148,26 +253,27 @@ body {
 .card-header.bg-dark,
 .modal-header.bg-primary {
   background-color: var(--color-primario) !important;
-  color: #fbf7f0 !important;
+  color: var(--color-sobre-primario) !important;
 }
 
 .table-dark {
-  --bs-table-bg: #5c4033 !important;
-  --bs-table-border-color: #6e5041 !important;
-  color: #fbf7f0 !important;
+  --bs-table-bg: var(--color-primario) !important;
+  --bs-table-border-color: var(--color-primario-claro) !important;
+  --bs-table-color: var(--color-sobre-primario) !important;
+  color: var(--color-sobre-primario) !important;
 }
 
 /* Barra de Escaneo */
 .input-group-text.bg-primary {
   background-color: var(--color-primario) !important;
   border-color: var(--color-primario) !important;
-  color: #fbf7f0 !important;
+  color: var(--color-sobre-primario) !important;
 }
 
 .btn-primary {
   background-color: var(--color-primario) !important;
   border-color: var(--color-primario) !important;
-  color: #ffffff !important;
+  color: var(--color-sobre-primario) !important;
 }
 
 .btn-primary:hover {
@@ -178,27 +284,27 @@ body {
 /* Botones de Acción Superiores en Crema Suave */
 .btn-accion-artesanal {
   background-color: var(--color-suave) !important;
-  border: 1px solid #d5c5b0 !important;
+  border: 1px solid var(--color-borde-fuerte) !important;
   color: var(--color-texto) !important;
 }
 
 .btn-accion-artesanal:hover {
   background-color: var(--color-suave-hover) !important;
-  border-color: #bfa98e !important;
+  border-color: var(--color-borde-fuerte) !important;
 }
 
 /* Botones Rápidos de Productos en Color Crema Suave */
 .btn-pan-rapido {
   background-color: var(--color-suave) !important;
-  border: 1px solid #d8c8b4 !important;
+  border: 1px solid var(--color-borde-fuerte) !important;
   border-radius: 10px !important;
   color: var(--color-texto) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04) !important;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-texto) 6%, transparent) !important;
 }
 
 .btn-pan-rapido:hover {
   background-color: var(--color-suave-hover) !important;
-  border-color: #bca58a !important;
+  border-color: var(--color-acento) !important;
   transform: translateY(-1px);
 }
 
@@ -222,7 +328,7 @@ body {
 /* Botones de éxito / F12 Cobrar suavizados */
 .btn-success {
   background-color: var(--color-exito) !important;
-  border: 1px solid #3d804d !important;
+  border: 1px solid var(--color-exito-hover) !important;
 }
 
 .btn-success:hover {
@@ -230,15 +336,15 @@ body {
 }
 
 .btn-outline-success {
-  color: #3d804d !important;
-  border-color: #9ec5a7 !important;
-  background-color: #f3faf5 !important;
+  color: var(--color-exito-texto) !important;
+  border-color: var(--color-exito-borde) !important;
+  background-color: var(--color-exito-fondo) !important;
 }
 
 .btn-outline-danger {
-  color: #b84a4a !important;
-  border-color: #e0b4b4 !important;
-  background-color: #fdf5f5 !important;
+  color: var(--color-peligro-texto) !important;
+  border-color: var(--color-peligro-borde) !important;
+  background-color: var(--color-peligro-fondo) !important;
 }
 
 
@@ -275,7 +381,7 @@ body {
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--color-primario-claro);
+  color: var(--color-acento);
 }
 
 .cajapos-kpi-valor {
@@ -296,29 +402,31 @@ body {
 /* ===================== Colores de marca en componentes Bootstrap ===================== */
 /* Bootstrap fija el azul al compilar: se reemplaza por el color primario del tema */
 .btn-outline-primary {
-  --bs-btn-color: var(--color-primario);
-  --bs-btn-border-color: #b9a08a;
-  --bs-btn-hover-color: #fff;
+  --bs-btn-color: var(--color-acento);
+  --bs-btn-border-color: var(--color-borde-fuerte);
+  --bs-btn-hover-color: var(--color-sobre-primario);
   --bs-btn-hover-bg: var(--color-primario);
   --bs-btn-hover-border-color: var(--color-primario);
-  --bs-btn-active-color: #fff;
+  --bs-btn-active-color: var(--color-sobre-primario);
   --bs-btn-active-bg: var(--color-primario-claro);
   --bs-btn-active-border-color: var(--color-primario-claro);
-  --bs-btn-disabled-color: #a38b78;
-  --bs-btn-disabled-border-color: #d6c8ba;
-  --bs-btn-focus-shadow-rgb: 92, 64, 51;
+  --bs-btn-disabled-color: var(--color-texto-suave);
+  --bs-btn-disabled-border-color: var(--color-borde);
 }
 
 .btn-primary {
-  --bs-btn-disabled-bg: #8c7161;
-  --bs-btn-disabled-border-color: #8c7161;
-  --bs-btn-focus-shadow-rgb: 92, 64, 51;
+  --bs-btn-disabled-bg: var(--color-primario-claro);
+  --bs-btn-disabled-border-color: var(--color-primario-claro);
+}
+
+.btn:focus-visible {
+  box-shadow: 0 0 0 0.2rem var(--color-foco) !important;
 }
 
 .form-control:focus,
 .form-select:focus {
-  border-color: #b48c6c;
-  box-shadow: 0 0 0 0.2rem rgba(140, 98, 57, 0.22);
+  border-color: var(--color-borde-fuerte);
+  box-shadow: 0 0 0 0.2rem var(--color-foco);
 }
 
 .form-check-input:checked {
@@ -327,8 +435,8 @@ body {
 }
 
 .form-check-input:focus {
-  border-color: #b48c6c;
-  box-shadow: 0 0 0 0.2rem rgba(140, 98, 57, 0.22);
+  border-color: var(--color-borde-fuerte);
+  box-shadow: 0 0 0 0.2rem var(--color-foco);
 }
 
 .list-group-item.active {
@@ -342,6 +450,7 @@ body {
 
 kbd {
   background-color: var(--color-primario);
+  color: var(--color-sobre-primario);
   font-size: 0.75em;
   padding: 0.1rem 0.35rem;
 }
@@ -363,7 +472,7 @@ kbd {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #cdbba6;
+  background-color: var(--color-borde-fuerte);
   border-radius: 8px;
   border: 2px solid var(--color-fondo);
 }
@@ -405,8 +514,8 @@ kbd {
 .cajapos-precio-rapido {
   padding: 0.05rem 0.55rem;
   border-radius: 999px;
-  background-color: #ece2d4;
-  color: var(--color-primario);
+  background-color: var(--color-suave-hover);
+  color: var(--color-acento);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -416,10 +525,10 @@ kbd {
   align-items: center;
   gap: 0.85rem;
   padding: 0.75rem 1rem;
-  border: 1px solid #b8d3f0;
+  border: 1px solid var(--color-info-borde);
   border-radius: 10px;
-  background-color: #eef6ff;
-  color: #1d4f7a;
+  background-color: var(--color-info-fondo);
+  color: var(--color-info-texto);
 }
 
 .cajapos-atajos {
@@ -449,9 +558,9 @@ kbd {
   align-items: center;
   gap: 0.75rem;
   padding: 0.45rem 1rem;
-  border-bottom: 1px solid #ecd28a;
-  background-color: #fff6db;
-  color: #6b4e00;
+  border-bottom: 1px solid var(--color-aviso-borde);
+  background-color: var(--color-aviso-fondo);
+  color: var(--color-aviso-texto);
   font-size: 0.92rem;
 }
 
@@ -483,4 +592,47 @@ kbd {
     color: #000000 !important;
     border-bottom: 2px solid #000000 !important;
   }
+}
+
+/* ===================== Selector de tema (Configuración) ===================== */
+/* Cada muestra lleva su propio data-tema, así var(--color-primario) toma el color de ese tema */
+.cajapos-temas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+  max-width: 820px;
+}
+
+.cajapos-muestra-tema {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 2px solid var(--color-borde);
+  border-radius: 10px;
+  background-color: var(--color-tarjeta);
+  color: var(--color-texto);
+  text-align: left;
+}
+
+.cajapos-muestra-tema:hover {
+  border-color: var(--color-borde-fuerte);
+}
+
+.cajapos-muestra-tema.is-activa {
+  border-color: var(--color-primario);
+}
+
+.cajapos-muestra-color {
+  height: 38px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--color-primario) 65%, var(--color-primario-claro) 65%);
+}
+
+.cajapos-muestra-check {
+  position: absolute;
+  top: 0.9rem;
+  right: 0.9rem;
+  color: var(--color-sobre-primario);
 }
