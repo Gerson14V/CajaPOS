@@ -45,7 +45,7 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 
 - [x] Definir la nueva línea visual: tipografía (empaquetada local), espaciados, bordes, sombras, estilo de botones, tarjetas y tablas.
 - [x] Nueva estructura de navegación (barra superior / lateral, ubicación de usuario, turno y atajos).
-- [ ] Rediseñar pantalla de **ventas** (la más importante: mismos atajos, mismos pasos para cobrar, respuesta instantánea).
+- [x] Rediseñar pantalla de **ventas** (la más importante: mismos atajos, mismos pasos para cobrar, respuesta instantánea).
 - [ ] Rediseñar login y apertura/cierre de turno.
 - [ ] Rediseñar clientes/fiados, productos/inventario y proveedores.
 - [ ] Rediseñar corte y reportes.

@@ -345,35 +345,26 @@ body {
   border-color: var(--color-primario-claro) !important;
 }
 
-/* Botones de acción secundarios de Ventas (artículo común, en espera, recuperar) */
-.btn-accion-suave {
-  background-color: var(--color-suave) !important;
-  border: 1px solid var(--color-borde-fuerte) !important;
-  color: var(--color-texto) !important;
-}
-
-.btn-accion-suave:hover {
-  background-color: var(--color-suave-hover) !important;
-  border-color: var(--color-borde-fuerte) !important;
-}
-
-/* Botones rápidos de productos (panel lateral de Ventas) */
+/* Botones rápidos de productos (columna derecha de Ventas) */
 .btn-producto-rapido {
-  background-color: var(--color-suave) !important;
-  border: 1px solid var(--color-borde-fuerte) !important;
-  border-radius: 10px !important;
-  color: var(--color-texto) !important;
-  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-texto) 6%, transparent) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 66px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background-color: var(--color-suave);
+  color: var(--color-texto);
+  font-weight: 700;
+  text-align: left;
 }
 
 .btn-producto-rapido:hover {
-  background-color: var(--color-suave-hover) !important;
-  border-color: var(--color-acento) !important;
-  transform: translateY(-1px);
-}
-
-.btn-producto-rapido:active {
-  transform: translateY(1px);
+  border-color: var(--color-borde-fuerte);
+  background-color: var(--color-suave-hover);
 }
 
 /* Tarjetas de iconos de Configuración */
@@ -593,12 +584,9 @@ kbd {
 }
 
 .cajapos-precio-rapido {
-  padding: 0.05rem 0.55rem;
-  border-radius: 999px;
-  background-color: var(--color-suave-hover);
   color: var(--color-acento);
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 800;
 }
 
 .cajapos-sinpe-info {
@@ -622,15 +610,229 @@ kbd {
   margin-left: 2px;
 }
 
-/* Tabla del ticket: encabezado fijo y filas cómodas de leer */
-.cajapos-tabla-ticket .table-responsive {
-  max-height: 58vh;
+/* ===================== Pantalla de Ventas ===================== */
+/* El contenido ocupa el alto de la ventana: el tiquete se desplaza por dentro y
+   el total y Cobrar quedan siempre a la vista */
+.cajapos-contenido {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
 }
 
-.cajapos-tabla-ticket thead th {
+.cajapos-contenido > main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cajapos-ventas {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.cajapos-ventas-barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-borde);
+  background-color: var(--color-tarjeta);
+}
+
+.cajapos-funcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background-color: var(--color-suave);
+  color: var(--color-texto);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cajapos-funcion i {
+  color: var(--color-acento);
+  font-size: 1.15rem;
+}
+
+.cajapos-funcion:hover:not(:disabled) {
+  border-color: var(--color-borde-fuerte);
+  background-color: var(--color-suave-hover);
+}
+
+.cajapos-funcion:disabled {
+  opacity: 0.55;
+}
+
+.cajapos-ventas-turno {
+  display: grid;
+  justify-items: end;
+  margin-left: auto;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.cajapos-ventas-turno strong {
+  color: var(--color-texto);
+  font-size: 1rem;
+}
+
+.cajapos-ventas-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: 0;
+}
+
+.cajapos-ventas-centro {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 16px 10px;
+}
+
+.cajapos-buscador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 8px 0 14px;
+  border: 2px solid var(--color-primario);
+  border-radius: 10px;
+  background-color: var(--color-tarjeta);
+}
+
+.cajapos-buscador:focus-within {
+  box-shadow: 0 0 0 0.2rem var(--color-foco);
+}
+
+.cajapos-buscador > i {
+  color: var(--color-acento);
+  font-size: 1.6rem;
+}
+
+.cajapos-buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-texto);
+  font-size: 1.25rem;
+}
+
+.cajapos-buscador input::placeholder {
+  color: var(--color-texto-suave);
+}
+
+.cajapos-buscador-enter {
+  padding: 4px;
+  border: 0;
+  background: none;
+}
+
+.cajapos-tiquete {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background-color: var(--color-tarjeta);
+}
+
+.cajapos-tiquete thead th {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 1;
+}
+
+.cajapos-tiquete td {
+  padding: 0.55rem 0.9rem;
+}
+
+.cajapos-linea-detalle {
+  display: flex;
+  gap: 14px;
+  color: var(--color-texto-suave);
+  font-size: 0.83rem;
+}
+
+.cajapos-quitar {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-texto-suave);
+  font-size: 1.05rem;
+}
+
+.cajapos-quitar:hover {
+  background-color: var(--color-peligro-fondo);
+  color: var(--color-peligro-texto);
+}
+
+.cajapos-ventas-centro .cajapos-atajos {
+  align-items: center;
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.cajapos-ventas-caja {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+  border-left: 1px solid var(--color-borde);
+  background-color: var(--color-tarjeta);
+}
+
+.cajapos-rapidos-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cajapos-rapidos {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cajapos-total {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-borde);
+  color: var(--color-texto-suave);
+}
+
+.cajapos-total-monto {
+  color: var(--color-texto);
+  font-size: 2.7rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.cajapos-cobrar {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  height: 66px;
+  padding: 0 18px !important;
+  border-radius: 10px !important;
+  font-size: 1.45rem !important;
+  font-weight: 800 !important;
 }
 
 /* Franja de turno abierto desde otro día */
@@ -655,6 +857,14 @@ kbd {
   .btn,
   .alert {
     display: none !important;
+  }
+
+  .cajapos-contenido {
+    height: auto;
+  }
+
+  .cajapos-contenido > main {
+    overflow: visible;
   }
 
   body {

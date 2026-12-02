@@ -5,7 +5,7 @@ import { PagoItem, Producto, RespuestaVenta, Venta } from '../types/models';
 import { BotonAccion } from './BotonAccion';
 import { Aviso, AvisoFlotante } from './AvisoFlotante';
 import { sonidos, sonidosActivos } from '../utils/sonidos';
-import { imprimirTicket, numeroTicket } from '../utils/ticket';
+import { imprimirTicket, numeroTicket, numeroTurno } from '../utils/ticket';
 import { fechaLocalISO } from '../utils/fechaLocal';
 
 export const ModuloVentas: React.FC = () => {
@@ -542,303 +542,260 @@ export const ModuloVentas: React.FC = () => {
   }, []);
 
 
+  const articulosEnVenta = carrito.reduce((a, b) => a + b.cantidad, 0);
+
   return (
-    <div className="container-fluid py-2" onClick={mantenerFocoEnLector}>
+    <div className="cajapos-ventas" onClick={mantenerFocoEnLector}>
       <AvisoFlotante aviso={mensaje} alCerrar={cerrarMensaje} />
 
-      {/* Barra de búsqueda y botones de operación */}
-      <div className="row g-2 mb-2 align-items-center">
-        <div className="col-lg-6 col-xxl-5 position-relative">
-          <form onSubmit={handleScanSubmit} className="input-group input-group-lg shadow-sm">
-            <span className="input-group-text bg-primary text-white fw-bold" title="Código/Nombre">
-              <i className="bi bi-upc-scan" />
-            </span>
-            <input
-              ref={inputScanRef}
-              type="text"
-              className="form-control fw-semibold"
-              placeholder="Nombre/Código de Producto"
-              value={busqueda}
-              onChange={(e) => {
-                setBusqueda(e.target.value);
-                setIndiceSugerencia(-1);
-              }}
-              onKeyDown={navegarSugerencias}
-              autoComplete="off"
-              // Sin autoFocus: le robaba el foco a la pantalla de ingreso (lo escrito iba al buscador
-              // oculto). Se enfoca por código solo cuando no hay ventanas abiertas.
-            />
-            <button className="btn btn-primary fw-bold px-3" type="submit">
-              ENTER
-            </button>
-          </form>
-
-          {sugerenciasBusqueda.length > 0 && (
-            <div className="list-group position-absolute w-100 shadow z-3 mt-1">
-              {sugerenciasBusqueda.map((p, idx) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`list-group-item list-group-item-action d-flex justify-content-between align-items-center${
-                    idx === indiceSugerencia ? ' active' : ''
-                  }`}
-                  onMouseEnter={() => setIndiceSugerencia(idx)}
-                  onClick={() => {
-                    agregarProducto(p, 1);
-                    setBusqueda('');
-                    setIndiceSugerencia(-1);
-                    inputScanRef.current?.focus();
-                  }}
-                >
-                  <div>
-                    <span className="badge bg-secondary me-2">{p.codigo_barras}</span>
-                    <strong>{p.nombre}</strong>
-                  </div>
-                  <span className={`fw-bold ${idx === indiceSugerencia ? '' : 'text-success'}`}>₡{Number(p.precio_venta).toLocaleString()}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="col-lg-6 col-xxl-7 d-flex flex-wrap gap-2 justify-content-lg-end cajapos-acciones-venta">
-          
-          <button className="btn btn-accion-suave" onClick={() => setModalComun(true)}>
-            + Artículo Común
-          </button>
-          <BotonAccion
-            className="btn btn-accion-suave"
-            onClick={() => confirmarVenta('en_espera')}
-            disabled={carrito.length === 0}
-            cargando={procesandoVenta && !modalCobro}
-            textoCargando="Guardando..."
-          >
-            <i className="bi bi-pause-circle me-1" />En Espera
-          </BotonAccion>
-          <BotonAccion
-            className="btn btn-accion-suave"
-            onClick={abrirTicketsEspera}
-            cargando={cargandoLista === 'espera'}
-            textoCargando="F6 Recuperar"
-          >
-            F6 Recuperar
-          </BotonAccion>
-          <button className="btn btn-outline-success fw-bold" onClick={() => abrirMovimientoCaja('entrada')}>
-            F7 Entrada
-          </button>
-          <button className="btn btn-outline-danger fw-bold" onClick={() => abrirMovimientoCaja('salida')}>
-            F8 Salida
-          </button>
-        </div>
-      </div>
-
-      {/* Área Principal: Tabla de Venta + Botones Rápidos */}
-      <div className="row g-3">
-        <div className={mostrarRapidos && botonesRapidos.length > 0 ? 'col-lg-8' : 'col-12'}>
-          <div className="card shadow-sm cajapos-tabla-ticket" style={{ minHeight: '58vh' }}>
-            <div className="table-responsive">
-              <table className="table table-hover align-middle mb-0">
-                <thead className="table-dark">
-                  <tr>
-                    <th>Código</th>
-                    <th>Descripción del Producto</th>
-                    <th className="text-end">Precio Venta</th>
-                    <th className="text-center" style={{ width: '150px' }}>Cantidad</th>
-                    <th className="text-end">Importe</th>
-                    <th className="text-center">Existencia</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {carrito.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="text-center text-muted py-5">
-                        <div className="fs-5 fw-semibold">
-                          Pase un producto por el lector en cualquier momento, busque por nombre o toque un botón rápido.
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    carrito.map((item) => (
-                      <tr key={item.uid} className="fs-5">
-                        <td><span className="badge bg-secondary">{item.codigo_barras}</span></td>
-                        <td className="fw-semibold">{item.descripcion_producto}</td>
-                        <td className="text-end">₡{item.precio_unitario.toLocaleString()}</td>
-                        <td className="text-center">
-                          <div className="input-group input-group-sm justify-content-center">
-                            <button
-                              className="btn btn-outline-secondary fw-bold px-2"
-                              onClick={() => {
-                                cambiarCantidadCarrito(item.uid, item.cantidad - 1);
-                                inputScanRef.current?.focus();
-                              }}
-                            >
-                              -
-                            </button>
-                            <input
-                              type="number"
-                              min={0}
-                              max={item.controlar_stock ? item.stock_actual : undefined}
-                              className="form-control text-center fw-bold"
-                              style={{ maxWidth: '60px' }}
-                              value={item.cantidad}
-                              onKeyDown={(e) => {
-                                if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                              }}
-                              onChange={(e) => {
-                                // Campo vacío mientras se escribe otra cantidad: no se borra la línea
-                                if (e.target.value === '') return;
-                                const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                const err = cambiarCantidadCarrito(item.uid, val);
-                                if (err) setMensaje({ tipo: 'warning', texto: err });
-                              }}
-                            />
-                            <button
-                              className="btn btn-outline-secondary fw-bold px-2"
-                              onClick={() => {
-                                const err = cambiarCantidadCarrito(item.uid, item.cantidad + 1);
-                                if (err) setMensaje({ tipo: 'warning', texto: err });
-                                inputScanRef.current?.focus();
-                              }}
-                            >
-                              +
-                            </button>
-                          </div>
-                        </td>
-                        <td className="text-end fw-bold text-success">₡{item.subtotal.toLocaleString()}</td>
-                        <td className="text-center">
-                          {item.controlar_stock ? (
-                            <span className="badge bg-info text-dark">{item.stock_actual}</span>
-                          ) : (
-                            <span className="badge bg-success">∞</span>
-                          )}
-                        </td>
-                        <td className="text-end">
-                          <button
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => {
-                              eliminarDelCarrito(item.uid);
-                              inputScanRef.current?.focus();
-                            }}
-                          >
-                            <i className="bi bi-x-lg" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {mostrarRapidos && botonesRapidos.length > 0 && (
-          <div className="col-lg-4">
-            <div className="card shadow-sm h-100">
-              <div className="card-header bg-primary text-white fw-bold d-flex align-items-center justify-content-between">
-                <span><i className="bi bi-basket2-fill me-1" />Botones rápidos</span>
-                <span className="badge bg-warning text-dark">{botonesRapidos.length} rápidos</span>
-              </div>
-              <div className="card-body p-3">
-                <div className="row g-2">
-                  {botonesRapidos.map((p) => (
-                    <div className="col-6 col-xl-4" key={p.id}>
-                      <button
-                        className="btn btn-producto-rapido w-100 h-100 p-3 text-center d-flex align-items-center justify-content-center"
-                        style={{ minHeight: '85px' }}
-                        onClick={(e) => {
-                          inputScanRef.current?.focus();
-                          // Un mouse gastado o un doble clic mandan 2 clics seguidos: el repetido en < 250 ms no suma
-                          const previo = ultimoToqueRapido.current;
-                          if (previo.id === p.id && e.timeStamp - previo.t < 250) return;
-                          ultimoToqueRapido.current = { id: p.id, t: e.timeStamp };
-                          agregarProducto(p, 1);
-                        }}
-                      >
-                        <span className="d-flex flex-column align-items-center gap-1">
-                          <span className="fw-bold fs-6 lh-sm text-wrap">{p.nombre}</span>
-                          <span className="cajapos-precio-rapido">₡{Number(p.precio_venta).toLocaleString('es-CR')}</span>
-                          {p.controlar_stock && Number(p.stock_actual) <= 5 && (
-                            <span className={`badge ${Number(p.stock_actual) <= 0 ? 'bg-danger' : 'bg-warning text-dark'}`}>
-                              {Number(p.stock_actual) <= 0 ? 'Agotado' : `Quedan ${p.stock_actual}`}
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+      {/* Funciones de caja: cada una muestra su atajo */}
+      <div className="cajapos-ventas-barra" role="toolbar" aria-label="Funciones de caja">
+        <button type="button" className="cajapos-funcion" onClick={() => setModalComun(true)}>
+          <i className="bi bi-plus-square" aria-hidden="true" />Artículo común
+        </button>
+        <BotonAccion
+          className="cajapos-funcion"
+          onClick={() => confirmarVenta('en_espera')}
+          disabled={carrito.length === 0}
+          cargando={procesandoVenta && !modalCobro}
+          textoCargando="Guardando..."
+        >
+          <i className="bi bi-pause-circle" aria-hidden="true" />Poner en espera
+        </BotonAccion>
+        <BotonAccion className="cajapos-funcion" onClick={abrirTicketsEspera} cargando={cargandoLista === 'espera'} textoCargando="Recuperar">
+          <i className="bi bi-arrow-counterclockwise" aria-hidden="true" />Recuperar<kbd>F6</kbd>
+        </BotonAccion>
+        <button type="button" className="cajapos-funcion" onClick={() => abrirMovimientoCaja('entrada')}>
+          <i className="bi bi-box-arrow-in-down" aria-hidden="true" />Entrada<kbd>F7</kbd>
+        </button>
+        <button type="button" className="cajapos-funcion" onClick={() => abrirMovimientoCaja('salida')}>
+          <i className="bi bi-box-arrow-up" aria-hidden="true" />Salida<kbd>F8</kbd>
+        </button>
+        <BotonAccion className="cajapos-funcion" onClick={abrirVentasDelDia} cargando={cargandoLista === 'ventas_dia'} textoCargando="Cargando...">
+          <i className="bi bi-receipt" aria-hidden="true" />Ventas del día
+        </BotonAccion>
+        {turno && (
+          <div className="cajapos-ventas-turno">
+            <strong>Turno {numeroTurno(turno)}</strong>
+            <span>abierto a las {new Date(turno.fecha_apertura).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
         )}
       </div>
 
-      {/* Barra Inferior Total y Cobrar */}
-      <div className="row g-3 mt-1 align-items-stretch">
-        <div className="col-lg-8">
-          <div className="card shadow-sm h-100 justify-content-center px-4 py-2">
-            <div className="d-flex flex-wrap justify-content-between align-items-center">
-              <div className="d-flex align-items-center gap-3">
-                <div>
-                  <div className="small text-muted fw-bold text-uppercase">Artículos en la venta</div>
-                  <div className="fs-2 fw-bold">{carrito.reduce((a, b) => a + b.cantidad, 0)}</div>
-                </div>
-                {carrito.length > 0 && (
+      <div className="cajapos-ventas-cuerpo">
+        <section className="cajapos-ventas-centro" aria-label="Venta en curso">
+          <div className="position-relative">
+            <form onSubmit={handleScanSubmit} className="cajapos-buscador">
+              <i className="bi bi-upc-scan" aria-hidden="true" />
+              <input
+                ref={inputScanRef}
+                type="text"
+                placeholder="Escanee o escriba el nombre del producto"
+                aria-label="Código o nombre del producto"
+                value={busqueda}
+                onChange={(e) => {
+                  setBusqueda(e.target.value);
+                  setIndiceSugerencia(-1);
+                }}
+                onKeyDown={navegarSugerencias}
+                autoComplete="off"
+                // Sin autoFocus: le robaba el foco a la pantalla de ingreso (lo escrito iba al buscador
+                // oculto). Se enfoca por código solo cuando no hay ventanas abiertas.
+              />
+              <button type="submit" className="cajapos-buscador-enter" title="Agregar producto">
+                <kbd>Enter</kbd>
+              </button>
+            </form>
+
+            {sugerenciasBusqueda.length > 0 && (
+              <div className="list-group position-absolute w-100 shadow z-3 mt-1">
+                {sugerenciasBusqueda.map((p, idx) => (
                   <button
-                    className="btn btn-outline-danger btn-sm fw-bold"
+                    key={p.id}
+                    type="button"
+                    className={`list-group-item list-group-item-action d-flex justify-content-between align-items-center${
+                      idx === indiceSugerencia ? ' active' : ''
+                    }`}
+                    onMouseEnter={() => setIndiceSugerencia(idx)}
                     onClick={() => {
-                      limpiarCarrito();
-                      setVentaEnEsperaId(null);
-                      setClienteId('');
+                      agregarProducto(p, 1);
+                      setBusqueda('');
+                      setIndiceSugerencia(-1);
                       inputScanRef.current?.focus();
                     }}
                   >
-                    <i className="bi bi-trash me-1" />Vaciar Ticket
+                    <div>
+                      <strong>{p.nombre}</strong>
+                      <span className="small ms-2 opacity-75">Código {p.codigo_barras}</span>
+                    </div>
+                    <span className="fw-bold num">₡{Number(p.precio_venta).toLocaleString('es-CR')}</span>
                   </button>
-                )}
+                ))}
               </div>
-
-              <div className="text-end">
-                <div className="small text-muted fw-bold text-uppercase">Total a Cobrar</div>
-                <div className="display-5 fw-bolder text-body mb-0">
-                  ₡{totalVenta.toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                </div>
-              </div>
-            </div>
+            )}
           </div>
-        </div>
 
-        <div className="col-lg-4">
-          <button
-            className="btn btn-success w-100 h-100 py-3 fs-3 fw-bold shadow d-flex align-items-center justify-content-center gap-2"
-            disabled={carrito.length === 0}
-            onClick={abrirModalCobro}
-          >
-            <span><i className="bi bi-cart-check-fill me-1" />F12 - Cobrar</span>
+          <div className="cajapos-tiquete">
+            <table className="table table-hover align-middle mb-0">
+              <thead className="table-dark">
+                <tr>
+                  <th>Producto</th>
+                  <th className="text-center" style={{ width: '150px' }}>Cantidad</th>
+                  <th className="text-end">Precio</th>
+                  <th className="text-end">Importe</th>
+                  <th style={{ width: '56px' }} />
+                </tr>
+              </thead>
+              <tbody>
+                {carrito.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="text-center text-muted py-5">
+                      <div className="fs-5">Escanee un producto, búsquelo por nombre o toque un botón rápido.</div>
+                    </td>
+                  </tr>
+                ) : (
+                  carrito.map((item) => (
+                    <tr key={item.uid}>
+                      <td>
+                        <div className="fw-bold fs-6">{item.descripcion_producto}</div>
+                        <div className="cajapos-linea-detalle">
+                          <span>Código {item.codigo_barras}</span>
+                          <span>{item.controlar_stock ? `Quedan ${item.stock_actual}` : 'Existencia ilimitada'}</span>
+                        </div>
+                      </td>
+                      <td className="text-center">
+                        <div className="input-group input-group-sm justify-content-center cajapos-cantidad">
+                          <button
+                            className="btn btn-outline-secondary fw-bold px-2"
+                            aria-label={`Quitar uno de ${item.descripcion_producto}`}
+                            onClick={() => {
+                              cambiarCantidadCarrito(item.uid, item.cantidad - 1);
+                              inputScanRef.current?.focus();
+                            }}
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min={0}
+                            max={item.controlar_stock ? item.stock_actual : undefined}
+                            className="form-control text-center fw-bold"
+                            style={{ maxWidth: '60px' }}
+                            aria-label={`Cantidad de ${item.descripcion_producto}`}
+                            value={item.cantidad}
+                            onKeyDown={(e) => {
+                              if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                            }}
+                            onChange={(e) => {
+                              // Campo vacío mientras se escribe otra cantidad: no se borra la línea
+                              if (e.target.value === '') return;
+                              const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                              const err = cambiarCantidadCarrito(item.uid, val);
+                              if (err) setMensaje({ tipo: 'warning', texto: err });
+                            }}
+                          />
+                          <button
+                            className="btn btn-outline-secondary fw-bold px-2"
+                            aria-label={`Agregar uno de ${item.descripcion_producto}`}
+                            onClick={() => {
+                              const err = cambiarCantidadCarrito(item.uid, item.cantidad + 1);
+                              if (err) setMensaje({ tipo: 'warning', texto: err });
+                              inputScanRef.current?.focus();
+                            }}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+                      <td className="text-end">₡{item.precio_unitario.toLocaleString('es-CR')}</td>
+                      <td className="text-end fw-bold fs-6">₡{item.subtotal.toLocaleString('es-CR')}</td>
+                      <td className="text-end">
+                        <button
+                          className="cajapos-quitar"
+                          aria-label={`Quitar ${item.descripcion_producto} del tiquete`}
+                          onClick={() => {
+                            eliminarDelCarrito(item.uid);
+                            inputScanRef.current?.focus();
+                          }}
+                        >
+                          <i className="bi bi-x-lg" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="cajapos-atajos">
+            <span><kbd>3*</kbd> cantidad antes del código</span>
+            <span><kbd>↑</kbd> <kbd>↓</kbd> elegir producto</span>
+            <span><kbd>Esc</kbd> cerrar ventana</span>
+            {carrito.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger ms-auto"
+                onClick={() => {
+                  limpiarCarrito();
+                  setVentaEnEsperaId(null);
+                  setClienteId('');
+                  inputScanRef.current?.focus();
+                }}
+              >
+                <i className="bi bi-trash me-1" />Vaciar tiquete
+              </button>
+            )}
+          </div>
+        </section>
+
+        <aside className="cajapos-ventas-caja" aria-label="Botones rápidos y cobro">
+          {mostrarRapidos && (
+            <>
+              <h2 className="cajapos-rapidos-titulo">Botones rápidos</h2>
+              {botonesRapidos.length > 0 ? (
+                <div className="cajapos-rapidos">
+                  {botonesRapidos.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="btn-producto-rapido"
+                      onClick={(e) => {
+                        inputScanRef.current?.focus();
+                        // Un mouse gastado o un doble clic mandan 2 clics seguidos: el repetido en < 250 ms no suma
+                        const previo = ultimoToqueRapido.current;
+                        if (previo.id === p.id && e.timeStamp - previo.t < 250) return;
+                        ultimoToqueRapido.current = { id: p.id, t: e.timeStamp };
+                        agregarProducto(p, 1);
+                      }}
+                    >
+                      <span className="lh-sm">{p.nombre}</span>
+                      <span className="cajapos-precio-rapido num">₡{Number(p.precio_venta).toLocaleString('es-CR')}</span>
+                      {p.controlar_stock && Number(p.stock_actual) <= 5 && (
+                        <span className={`badge ${Number(p.stock_actual) <= 0 ? 'bg-danger' : 'bg-warning text-dark'}`}>
+                          {Number(p.stock_actual) <= 0 ? 'Agotado' : `Quedan ${p.stock_actual}`}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="small text-muted mb-0">Marque productos como botón rápido en Productos (F3) para tenerlos a un toque.</p>
+              )}
+            </>
+          )}
+
+          <div className="cajapos-total">
+            <div className="d-flex justify-content-between align-items-baseline">
+              <span>Total a cobrar</span>
+              <span className="small">{articulosEnVenta} {articulosEnVenta === 1 ? 'artículo' : 'artículos'}</span>
+            </div>
+            <div className="cajapos-total-monto num">₡{totalVenta.toLocaleString('es-CR', { minimumFractionDigits: 2 })}</div>
+          </div>
+          <button type="button" className="btn btn-primary cajapos-cobrar" disabled={carrito.length === 0} onClick={abrirModalCobro}>
+            Cobrar<kbd>F12</kbd>
           </button>
-        </div>
-      </div>
-
-      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-        <div className="cajapos-atajos small text-muted">
-          <span><kbd>F12</kbd> Cobrar</span>
-          <span><kbd>F6</kbd> Recuperar</span>
-          <span><kbd>F7</kbd> Entrada</span>
-          <span><kbd>F8</kbd> Salida</span>
-          <span><kbd>3*</kbd><kbd>código</kbd> Cantidad</span>
-          <span><kbd>↑</kbd><kbd>↓</kbd> Elegir producto</span>
-          <span><kbd>Esc</kbd> Cerrar</span>
-        </div>
-        <BotonAccion
-          className="btn btn-accion-suave px-4 py-2 fw-bold"
-          onClick={abrirVentasDelDia}
-          cargando={cargandoLista === 'ventas_dia'}
-          textoCargando="Cargando ventas..."
-        >
-          <i className="bi bi-receipt me-1" />Ventas del Día
-        </BotonAccion>
+        </aside>
       </div>
 
       {/* Modal Ventas del Día (Ver tickets y eliminar/anular) */}
