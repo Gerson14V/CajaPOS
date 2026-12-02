@@ -99,6 +99,20 @@ const MainLayout: React.FC = () => {
     return () => window.removeEventListener('keydown', handleNavKeys);
   }, [clientesVisible, modalSalir, cerrandoCaja]);
 
+  // Se aplica al instante y se guarda en segundo plano; si el servidor falla se revierte
+  const alternarModo = async () => {
+    if (!usuario) return;
+    const anterior = usuario;
+    const tema_preferido = usuario.tema_preferido === 'dark' ? 'light' : 'dark';
+    setUsuario({ ...usuario, tema_preferido });
+    try {
+      await api.put('/auth/preferencias', { tema_preferido });
+    } catch (err) {
+      setUsuario(anterior);
+      alert(mensajeError(err, 'No se pudo guardar el modo de color.'));
+    }
+  };
+
   const abrirModalSalir = async () => {
     if (abriendoSalir) return;
     if (!turno) {
@@ -234,6 +248,15 @@ const MainLayout: React.FC = () => {
                   {usuario.nombre}
                   <span className="cajapos-nav-extra"> ({usuario.rol.toUpperCase()})</span>
                 </span>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-light px-2 py-1"
+                  onClick={alternarModo}
+                  title={usuario.tema_preferido === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                  aria-label={usuario.tema_preferido === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+                >
+                  <i className={`bi ${usuario.tema_preferido === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'}`} />
+                </button>
                 <BotonAccion
                   className="btn btn-sm btn-danger fw-bold px-3 py-1"
                   onClick={abrirModalSalir}

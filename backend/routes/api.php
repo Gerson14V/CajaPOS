@@ -18,6 +18,7 @@ Route::post('auth/login', [UsuarioConfigController::class, 'login'])->middleware
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [UsuarioConfigController::class, 'me']);
     Route::post('auth/logout', [UsuarioConfigController::class, 'logout']);
+    Route::put('auth/preferencias', [UsuarioConfigController::class, 'actualizarPreferencias']);
     Route::get('configuracion', [UsuarioConfigController::class, 'obtenerConfiguracion']);
     Route::post('sistema/respaldo-diario', [UsuarioConfigController::class, 'respaldoDiario']);
 

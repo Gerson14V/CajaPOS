@@ -52,6 +52,24 @@ class PersonalizacionTest extends TestCase
         $this->assertNull(ConfiguracionSistema::where('clave', 'nombre_negocio')->value('valor'));
     }
 
+    public function test_cada_usuario_guarda_su_modo_claro_u_oscuro(): void
+    {
+        $cajero = $this->crearUsuario('cajero');
+        $admin = $this->crearUsuario('admin');
+        Sanctum::actingAs($cajero);
+
+        $this->putJson('/api/auth/preferencias', ['tema_preferido' => 'dark'])
+            ->assertStatus(200)
+            ->assertJsonPath('usuario.tema_preferido', 'dark');
+
+        $this->getJson('/api/auth/me')->assertJsonPath('usuario.tema_preferido', 'dark');
+        $this->assertSame('light', $admin->fresh()->tema_preferido);
+
+        $this->putJson('/api/auth/preferencias', ['tema_preferido' => 'sepia'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tema_preferido');
+    }
+
     public function test_cajero_no_puede_cambiar_el_tema(): void
     {
         Sanctum::actingAs($this->crearUsuario('cajero'));

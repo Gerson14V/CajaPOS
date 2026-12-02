@@ -174,9 +174,11 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (temaColor) aplicarTema(temaColor);
   }, [temaColor]);
 
+  // Modo claro u oscuro de quien está en sesión; la pantalla de ingreso usa el claro
+  const modoUsuario = usuario?.tema_preferido;
   useEffect(() => {
-    aplicarModo('light');
-  }, []);
+    aplicarModo(modoUsuario);
+  }, [modoUsuario]);
 
   // Si el servidor rechaza el token, volver a la pantalla de ingreso (el carrito se conserva)
   useEffect(() => {

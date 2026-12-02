@@ -136,6 +136,21 @@ class UsuarioConfigController extends Controller
         return response()->json(['usuario' => $request->user()]);
     }
 
+    /** Preferencias propias de cada usuario (cualquier rol), como el modo claro u oscuro. */
+    public function actualizarPreferencias(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'tema_preferido' => 'required|in:light,dark',
+        ], [], [
+            'tema_preferido' => 'modo de color',
+        ]);
+
+        $usuario = $request->user();
+        $usuario->update($datos);
+
+        return response()->json(['usuario' => $usuario]);
+    }
+
     public function logout(Request $request): JsonResponse
     {
         $request->user()?->currentAccessToken()?->delete();
