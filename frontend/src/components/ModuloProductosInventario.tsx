@@ -291,7 +291,7 @@ export const ModuloProductosInventario: React.FC = () => {
                   onChange={(e) => setControlarStock(e.target.checked)}
                 />
                 <label className="form-check-label fw-semibold" htmlFor="switchStock">
-                  Controlar Existencia de Inventario (Desactivar para Pan Infinito ∞)
+                  Controlar Existencia de Inventario (desactivar para existencia ilimitada ∞)
                 </label>
               </div>
 

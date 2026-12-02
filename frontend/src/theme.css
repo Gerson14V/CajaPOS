@@ -281,20 +281,20 @@ body {
   border-color: var(--color-primario-claro) !important;
 }
 
-/* Botones de Acción Superiores en Crema Suave */
-.btn-accion-artesanal {
+/* Botones de acción secundarios de Ventas (artículo común, en espera, recuperar) */
+.btn-accion-suave {
   background-color: var(--color-suave) !important;
   border: 1px solid var(--color-borde-fuerte) !important;
   color: var(--color-texto) !important;
 }
 
-.btn-accion-artesanal:hover {
+.btn-accion-suave:hover {
   background-color: var(--color-suave-hover) !important;
   border-color: var(--color-borde-fuerte) !important;
 }
 
-/* Botones Rápidos de Productos en Color Crema Suave */
-.btn-pan-rapido {
+/* Botones rápidos de productos (panel lateral de Ventas) */
+.btn-producto-rapido {
   background-color: var(--color-suave) !important;
   border: 1px solid var(--color-borde-fuerte) !important;
   border-radius: 10px !important;
@@ -302,13 +302,13 @@ body {
   box-shadow: 0 2px 4px color-mix(in srgb, var(--color-texto) 6%, transparent) !important;
 }
 
-.btn-pan-rapido:hover {
+.btn-producto-rapido:hover {
   background-color: var(--color-suave-hover) !important;
   border-color: var(--color-acento) !important;
   transform: translateY(-1px);
 }
 
-.btn-pan-rapido:active {
+.btn-producto-rapido:active {
   transform: translateY(1px);
 }
 

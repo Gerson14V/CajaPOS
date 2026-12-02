@@ -603,11 +603,11 @@ export const ModuloVentas: React.FC = () => {
 
         <div className="col-lg-6 col-xxl-7 d-flex flex-wrap gap-2 justify-content-lg-end cajapos-acciones-venta">
           
-          <button className="btn btn-accion-artesanal" onClick={() => setModalComun(true)}>
+          <button className="btn btn-accion-suave" onClick={() => setModalComun(true)}>
             + Artículo Común
           </button>
           <BotonAccion
-            className="btn btn-accion-artesanal"
+            className="btn btn-accion-suave"
             onClick={() => confirmarVenta('en_espera')}
             disabled={carrito.length === 0}
             cargando={procesandoVenta && !modalCobro}
@@ -616,7 +616,7 @@ export const ModuloVentas: React.FC = () => {
             <i className="bi bi-pause-circle me-1" />En Espera
           </BotonAccion>
           <BotonAccion
-            className="btn btn-accion-artesanal"
+            className="btn btn-accion-suave"
             onClick={abrirTicketsEspera}
             cargando={cargandoLista === 'espera'}
             textoCargando="F6 Recuperar"
@@ -745,7 +745,7 @@ export const ModuloVentas: React.FC = () => {
                   {botonesRapidos.map((p) => (
                     <div className="col-6 col-xl-4" key={p.id}>
                       <button
-                        className="btn btn-pan-rapido w-100 h-100 p-3 text-center d-flex align-items-center justify-content-center"
+                        className="btn btn-producto-rapido w-100 h-100 p-3 text-center d-flex align-items-center justify-content-center"
                         style={{ minHeight: '85px' }}
                         onClick={(e) => {
                           inputScanRef.current?.focus();
@@ -832,7 +832,7 @@ export const ModuloVentas: React.FC = () => {
           <span><kbd>Esc</kbd> Cerrar</span>
         </div>
         <BotonAccion
-          className="btn btn-accion-artesanal px-4 py-2 fw-bold"
+          className="btn btn-accion-suave px-4 py-2 fw-bold"
           onClick={abrirVentasDelDia}
           cargando={cargandoLista === 'ventas_dia'}
           textoCargando="Cargando ventas..."

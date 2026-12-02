@@ -450,7 +450,7 @@ export const ModuloCorteReportes: React.FC = () => {
             </div>
           )}
 
-          {/* Hoja Limpia de Corte Estilo Eleventa */}
+          {/* Hoja limpia del corte, lista para imprimir */}
           {resumen && !resumen.sin_datos && (
             <div className={`card shadow-sm mb-3 cajapos-corte-hoja${cargandoCorte ? ' is-actualizando' : ''}`}>
               <div className="card-header bg-body-tertiary py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">

@@ -264,7 +264,7 @@ export const ModuloConfiguracion: React.FC = () => {
 
   return (
     <div className="container-fluid py-2">
-      {/* Franja superior azul estilo eleventa */}
+      {/* Franja superior con el color del tema */}
       <div className="bg-primary text-white px-3 py-2 rounded-top d-flex justify-content-between align-items-center shadow-sm">
         <div className="d-flex align-items-center gap-2">
           <h5 className="mb-0 fw-bold text-uppercase tracking-wide">CONFIGURACIÓN</h5>
@@ -287,7 +287,7 @@ export const ModuloConfiguracion: React.FC = () => {
           </div>
         )}
 
-        {/* VISTA PRINCIPAL: PANEL DE ICONOS POR CATEGORÍAS ESTILO ELEVENTA */}
+        {/* VISTA PRINCIPAL: PANEL DE ICONOS POR CATEGORÍAS */}
         {seccionActiva === 'menu' && (
           <div className="px-2">
             {/* 1. General */}
@@ -587,7 +587,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 <h5 className="fw-bold mb-3"><i className="bi bi-file-text me-1" />Diseño de Encabezado y Pie de Ticket</h5>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Lema / Encabezado del Ticket</label>
-                  <input className="form-control" value={formConfig['encabezado_ticket'] || 'Pan Fresco Recién Horneado'} onChange={(e) => setFormConfig({ ...formConfig, encabezado_ticket: e.target.value })} />
+                  <input className="form-control" value={formConfig['encabezado_ticket'] || ''} placeholder="Ej: Calidad y buen precio" onChange={(e) => setFormConfig({ ...formConfig, encabezado_ticket: e.target.value })} />
                 </div>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Mensaje de Agradecimiento (Pie de Ticket)</label>
@@ -692,7 +692,7 @@ export const ModuloConfiguracion: React.FC = () => {
                         created_at: new Date().toISOString(),
                         usuario: { nombre: usuarioActual?.nombre || 'Cajero' },
                         detalles: [
-                          { cantidad: 2, descripcion_producto: 'Pan de prueba', precio_unitario: 500, subtotal: 1000 },
+                          { cantidad: 2, descripcion_producto: 'Artículo de prueba', precio_unitario: 500, subtotal: 1000 },
                           { cantidad: 1, descripcion_producto: 'Café de prueba', precio_unitario: 500, subtotal: 500 },
                         ],
                         pagos: [{ metodo_pago: 'efectivo', monto: 1500, monto_recibido: 2000, vuelto_entregado: 500 }],

@@ -126,7 +126,7 @@ export const ModuloProveedores: React.FC = () => {
                 <label className="form-label fw-semibold">Nombre del Proveedor</label>
                 <input
                   className="form-control form-control-lg"
-                  placeholder="Ej: Dos Pinos, Coca-Cola, Bimbo..."
+                  placeholder="Ej: Distribuidora Central"
                   value={nombreNuevo}
                   onChange={(e) => setNombreNuevo(e.target.value)}
                   required

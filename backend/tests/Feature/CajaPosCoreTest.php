@@ -439,7 +439,7 @@ class CajaPosCoreTest extends TestCase
         $creado = $this->postJson('/api/productos', [
             'departamento_id' => $prod->departamento_id,
             'codigo_barras' => '09',
-            'nombre' => 'Pan Integral',
+            'nombre' => 'Frijoles 900 g',
             'precio_compra' => 400,
             'precio_venta' => 900,
             'controlar_stock' => true,
