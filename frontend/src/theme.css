@@ -420,31 +420,6 @@ body {
   border-width: 0.15em;
 }
 
-/* Indicadores rápidos del corte */
-.cajapos-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  height: 100%;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--color-borde);
-  border-radius: 10px;
-  background-color: var(--color-suave);
-}
-
-.cajapos-kpi-label {
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--color-acento);
-}
-
-.cajapos-kpi-valor {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: var(--color-texto);
-}
-
 /* El corte anterior se atenúa mientras llega el nuevo, sin parpadear */
 .cajapos-corte-hoja {
   transition: opacity 0.15s ease;
@@ -1551,4 +1526,115 @@ kbd {
 
 .cajapos-kpis.is-tres {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ===================== Corte y reportes ===================== */
+.cajapos-pagina-desplazable {
+  overflow-y: auto;
+}
+
+.cajapos-corte-cab {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cajapos-corte-cab h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.cajapos-corte-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--color-texto-suave);
+  text-align: right;
+}
+
+.cajapos-corte-total b {
+  color: var(--color-texto);
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.cajapos-dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cajapos-libro {
+  padding: 12px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background-color: var(--color-tarjeta);
+}
+
+.cajapos-libro h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.cajapos-libro-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--color-borde);
+}
+
+.cajapos-libro-fila.is-resultado {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 2px solid var(--color-texto);
+  border-bottom: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cajapos-forma-pago {
+  display: grid;
+  grid-template-columns: 130px 1fr 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.cajapos-conteo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+}
+
+.cajapos-denominacion {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+@media print {
+  .cajapos-pagina-cuerpo {
+    display: block;
+  }
+
+  .cajapos-pagina-desplazable {
+    overflow: visible;
+  }
+}
+
+/* En el panel lateral (380 px) los montos del cuadre van más pequeños */
+.cajapos-panel .cajapos-cuadre-caja b,
+.cajapos-panel .cajapos-cuadre-caja input {
+  font-size: 1.35rem;
+}
+
+.cajapos-panel form {
+  overflow-y: auto;
 }

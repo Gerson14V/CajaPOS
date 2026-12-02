@@ -266,11 +266,6 @@ export const ModuloCorteReportes: React.FC = () => {
     (m) => m.metodo_pago === 'efectivo' && (m.tipo === 'salida' || m.tipo === 'prestamo_cliente')
   );
 
-  const ingresosContadoTotal =
-    Number(corte?.desglose_pagos.efectivo || 0) +
-    Number(corte?.desglose_pagos.sinpe || 0) +
-    Number(corte?.desglose_pagos.tarjeta || 0);
-
   const datosGrafico = useMemo(() => {
     if (!reporte) return [];
     const esUnSoloDia = reporte.desde === reporte.hasta;
@@ -292,1021 +287,613 @@ export const ModuloCorteReportes: React.FC = () => {
 
   const maxMontoGrafico = Math.max(...datosGrafico.map((d) => d.monto), 1);
 
+  const verGanancia = usuario?.rol === 'admin';
+  const formasDePago = corte
+    ? [
+        { nombre: 'Efectivo', valor: Number(corte.desglose_pagos.efectivo) },
+        { nombre: 'SINPE Móvil', valor: Number(corte.desglose_pagos.sinpe) },
+        { nombre: 'Tarjeta', valor: Number(corte.desglose_pagos.tarjeta) },
+        { nombre: 'Crédito (fiados)', valor: Number(corte.desglose_pagos.credito) },
+      ]
+    : [];
+  const estadoCorte = corte
+    ? corte.es_corte_dia
+      ? corte.turno.estado === 'abierto'
+        ? 'Día en curso'
+        : corte.turno.estado === 'sin_cierre'
+        ? 'Día sin cierre: el turno siguió'
+        : 'Día cerrado'
+      : corte.turno.estado === 'abierto'
+      ? 'Turno en curso'
+      : 'Turno cerrado'
+    : '';
+
   return (
-    <div className="container-fluid py-3">
-      {mensaje && (
-        <div className={`alert alert-${mensaje.tipo} alert-dismissible fade show py-2`}>
-          {mensaje.texto}
-          <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} />
-        </div>
-      )}
-
-      {/* Franja de Navegación Superior del Módulo */}
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
-        <div className="btn-group">
-          <button
-            className={`btn fw-bold ${vista === 'corte' ? 'btn-primary' : 'btn-outline-primary'}`}
-            onClick={() => setVista('corte')}
-          >
-            <i className="bi bi-scissors me-1" />Corte de Caja
+    <div className="cajapos-pagina">
+      <div className="cajapos-pagina-barra no-print">
+        <h1>Corte</h1>
+        <div className="cajapos-segmento" role="group" aria-label="Vista">
+          <button type="button" className={vista === 'corte' ? 'is-activo' : ''} aria-pressed={vista === 'corte'} onClick={() => setVista('corte')}>
+            Corte de caja
           </button>
-          <button
-            className={`btn fw-bold ${vista === 'reportes' ? 'btn-primary' : 'btn-outline-primary'}`}
-            onClick={() => setVista('reportes')}
-          >
-            <i className="bi bi-graph-up me-1" />Reportes y Gráficos
+          <button type="button" className={vista === 'reportes' ? 'is-activo' : ''} aria-pressed={vista === 'reportes'} onClick={() => setVista('reportes')}>
+            Reportes
           </button>
         </div>
 
-        {vista === 'corte' && (
-          <div className="d-flex flex-wrap gap-2">
-            <BotonAccion
-              className="btn btn-outline-primary fw-bold"
-              onClick={recargarCorteActual}
-              cargando={cargandoCorte}
-              textoCargando="Actualizando..."
+        {vista === 'corte' ? (
+          <>
+            <div className="cajapos-segmento" role="group" aria-label="Qué corte ver">
+              {turno && (
+                <button type="button" className={modoCorte === 'cajero' ? 'is-activo' : ''} aria-pressed={modoCorte === 'cajero'} onClick={() => setModoCorte('cajero')}>
+                  Mi turno
+                </button>
+              )}
+              <button
+                type="button"
+                className={modoCorte === 'dia' && fechaCorteDia === hoyStr ? 'is-activo' : ''}
+                aria-pressed={modoCorte === 'dia' && fechaCorteDia === hoyStr}
+                onClick={() => {
+                  setFechaCorteDia(fechaLocalISO());
+                  setModoCorte('dia');
+                  setMostrarConteo(false);
+                }}
+              >
+                Día completo
+              </button>
+            </div>
+            <select
+              className="form-select cajapos-pagina-select"
+              aria-label="Ver el corte de otro día"
+              value={modoCorte === 'dia' && fechaCorteDia !== hoyStr ? fechaCorteDia : ''}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setFechaCorteDia(e.target.value);
+                setModoCorte('dia');
+                setMostrarConteo(false);
+              }}
             >
-              <i className="bi bi-arrow-clockwise me-1" />Actualizar
+              <option value="">Otro día</option>
+              {fechasDisponibles.map((f) => (
+                <option key={f.fecha} value={f.fecha}>
+                  {formatearFechaCorta(f.fecha)}, {f.cantidad_tickets} {f.cantidad_tickets === 1 ? 'tiquete' : 'tiquetes'} ({(ETIQUETA_ESTADO_DIA[f.estado] || f.estado).toLowerCase()})
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              className="form-control cajapos-pagina-fecha"
+              aria-label="Elegir fecha del corte"
+              value={fechaCorteDia}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setFechaCorteDia(e.target.value);
+                setModoCorte('dia');
+                setMostrarConteo(false);
+              }}
+            />
+            <BotonAccion className="cajapos-funcion ms-auto" onClick={recargarCorteActual} cargando={cargandoCorte} textoCargando="Actualizando...">
+              <i className="bi bi-arrow-clockwise" aria-hidden="true" />Actualizar
             </BotonAccion>
-            <button className="btn btn-outline-secondary fw-bold" onClick={() => window.print()} title="Imprimir en hoja carta">
-              <i className="bi bi-printer me-1" />Imprimir Corte
+            <button type="button" className="cajapos-funcion" onClick={() => window.print()} title="Imprimir en hoja carta">
+              <i className="bi bi-printer" aria-hidden="true" />Hoja
             </button>
             <button
-              className="btn btn-outline-secondary fw-bold"
+              type="button"
+              className="cajapos-funcion"
               disabled={!corte}
               onClick={() => corte && imprimirCorte(corte, configuracion)}
-              title="Imprimir en la impresora térmica de tiquetes"
+              title="Imprimir en la impresora de tiquetes"
             >
-              <i className="bi bi-receipt-cutoff me-1" />Tiquete de Corte
+              <i className="bi bi-receipt-cutoff" aria-hidden="true" />Tiquete
             </button>
-          </div>
+          </>
+        ) : (
+          <>
+            <div className="cajapos-segmento" role="group" aria-label="Período">
+              {([
+                ['un_dia', 'Un día'],
+                ['semana', '7 días'],
+                ['mes', 'Este mes'],
+                ['intervalo', 'Rango'],
+              ] as const).map(([id, texto]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={tipoPeriodo === id ? 'is-activo' : ''}
+                  aria-pressed={tipoPeriodo === id}
+                  onClick={() => (id === 'intervalo' ? setTipoPeriodo('intervalo') : seleccionarModoPeriodo(id))}
+                >
+                  {texto}
+                </button>
+              ))}
+            </div>
+            {tipoPeriodo === 'un_dia' ? (
+              <input
+                type="date"
+                className="form-control cajapos-pagina-fecha"
+                aria-label="Día del reporte"
+                value={diaUnico}
+                onChange={(e) => cambiarDiaUnico(e.target.value)}
+              />
+            ) : (
+              <>
+                <input
+                  type="date"
+                  className="form-control cajapos-pagina-fecha"
+                  aria-label="Desde"
+                  value={desde}
+                  onChange={(e) => {
+                    setTipoPeriodo('intervalo');
+                    setDesde(e.target.value);
+                  }}
+                />
+                <span className="text-muted">al</span>
+                <input
+                  type="date"
+                  className="form-control cajapos-pagina-fecha"
+                  aria-label="Hasta"
+                  value={hasta}
+                  onChange={(e) => {
+                    setTipoPeriodo('intervalo');
+                    setHasta(e.target.value);
+                  }}
+                />
+                <button type="button" className="cajapos-funcion" onClick={() => cargarReportePeriodo(desde, hasta)}>
+                  <i className="bi bi-search" aria-hidden="true" />Consultar
+                </button>
+              </>
+            )}
+          </>
         )}
       </div>
 
-      {/* ===================================================================== */}
-      {/* VISTA 1: CORTE DE CAJERO (TURNO) + CORTE DEL DÍA (TODOS LOS TURNOS)   */}
-      {/* ===================================================================== */}
-      {vista === 'corte' && (
-        <>
-          <div className="card shadow-sm mb-3 no-print">
-            <div className="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                {turno && (
-                  <button
-                    className={`btn btn-sm fw-bold ${modoCorte === 'cajero' ? 'btn-primary' : 'btn-outline-primary'}`}
-                    onClick={() => {
-                      setModoCorte('cajero');
-                    }}
-                  >
-                    <i className="bi bi-person-fill me-1" />Corte de Cajero (Turno #{numeroTurno(turno)})
-                  </button>
-                )}
-
-                <button
-                  className={`btn btn-sm fw-bold ${
-                    modoCorte === 'dia' && fechaCorteDia === hoyStr ? 'btn-primary' : 'btn-outline-primary'
-                  }`}
-                  onClick={() => {
-                    setFechaCorteDia(fechaLocalISO());
-                    setModoCorte('dia');
-                    setMostrarConteo(false);
-                  }}
-                >
-                  <i className="bi bi-calendar-day me-1" />Corte del Día (Hoy)
-                </button>
-
-                <span className="small fw-bold text-muted ms-2">Ver corte de otro día:</span>
-                <input
-                  type="date"
-                  className="form-control form-control-sm fw-semibold"
-                  style={{ width: '155px' }}
-                  value={fechaCorteDia}
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    setFechaCorteDia(e.target.value);
-                    setModoCorte('dia');
-                    setMostrarConteo(false);
-                  }}
-                />
-
-                <select
-                  className="form-select form-select-sm fw-semibold"
-                  style={{ width: '280px' }}
-                  value={modoCorte === 'dia' ? fechaCorteDia : ''}
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    setFechaCorteDia(e.target.value);
-                    setModoCorte('dia');
-                    setMostrarConteo(false);
-                  }}
-                >
-                  <option value="">-- Días con ventas --</option>
-                  {fechasDisponibles.map((f) => (
-                    <option key={f.fecha} value={f.fecha}>
-                      {formatearFechaCorta(f.fecha)} — {f.cantidad_tickets} {f.cantidad_tickets === 1 ? 'ticket' : 'tickets'} (
-                      {ETIQUETA_ESTADO_DIA[f.estado] || f.estado})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {resumen && !resumen.sin_datos && (
-                <span
-                  className={`badge fs-6 ${
-                    resumen.turno.estado === 'abierto'
-                      ? 'bg-success'
-                      : resumen.turno.estado === 'sin_cierre'
-                      ? 'bg-warning text-dark'
-                      : 'bg-secondary'
-                  }`}
-                >
-                  {resumen.es_corte_dia
-                    ? resumen.turno.estado === 'abierto'
-                      ? 'DÍA EN CURSO'
-                      : resumen.turno.estado === 'sin_cierre'
-                      ? 'DÍA SIN CIERRE (EL TURNO SIGUIÓ)'
-                      : 'DÍA CERRADO'
-                    : resumen.turno.estado === 'abierto'
-                    ? 'TURNO EN CURSO'
-                    : 'TURNO CERRADO'}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Indicador de carga mientras llega el corte (primera carga) */}
-          {cargandoCorte && !resumen && (
-            <div className="card shadow-sm p-5 text-center text-muted mb-3">
-              <div className="spinner-border text-primary mx-auto mb-2" role="status" aria-hidden="true" />
-              <span className="fw-semibold">Calculando corte...</span>
+      <div className={`cajapos-pagina-cuerpo${vista === 'corte' && mostrarCierreDeCajero ? '' : ' is-sin-panel'}`}>
+        <div className="cajapos-pagina-centro cajapos-pagina-desplazable">
+          {mensaje && (
+            <div className={`alert alert-${mensaje.tipo} alert-dismissible py-2 mb-0 no-print`}>
+              {mensaje.texto}
+              <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} aria-label="Cerrar aviso" />
             </div>
           )}
 
-          {/* Mensaje si se eligió una fecha sin turnos */}
-          {resumen?.sin_datos && (
-            <div className="card shadow-sm p-5 text-center text-muted mb-3">
-              <h5 className="fw-bold mb-1">Sin movimientos el {formatearFechaCorta(resumen.fecha)}</h5>
-              <p className="mb-0 small">No hubo ventas ni turnos abiertos en esta fecha.</p>
-            </div>
-          )}
-
-          {/* Hoja limpia del corte, lista para imprimir */}
-          {resumen && !resumen.sin_datos && (
-            <div className={`card shadow-sm mb-3 cajapos-corte-hoja${cargandoCorte ? ' is-actualizando' : ''}`}>
-              <div className="card-header bg-body-tertiary py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div>
-                  {resumen.es_corte_dia ? (
-                    <>
-                      <h5 className="fw-bold mb-0 text-primary">
-                        Corte del Día — {formatearFechaCorta(resumen.fecha)}
-                      </h5>
-                      <small className="text-muted">
-                        Ventas y movimientos de este día ({resumen.cantidad_turnos}{' '}
-                        {resumen.cantidad_turnos === 1 ? 'turno' : 'turnos'}) • Cajeros:{' '}
-                        <strong>{resumen.cajeros.join(', ') || 'N/A'}</strong> • De{' '}
-                        {new Date(resumen.turno.fecha_apertura).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
-                        a{' '}
-                        {resumen.turno.fecha_cierre
-                          ? new Date(resumen.turno.fecha_cierre).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                          : 'la hora actual'}
-                      </small>
-                    </>
-                  ) : (
-                    <>
-                      <h5 className="fw-bold mb-0 text-primary">
-                        Corte de Cajero: {resumen.turno.usuario?.nombre} — Turno #{numeroTurno(resumen.turno)}
-                      </h5>
-                      <small className="text-muted">
-                        Desde el{' '}
-                        {new Date(resumen.turno.fecha_apertura).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })}{' '}
-                        a las {horaCorta(resumen.turno.fecha_apertura)} hasta{' '}
-                        {resumen.turno.fecha_cierre ? momento(resumen.turno.fecha_cierre) : 'la hora actual (turno en curso)'}
-                      </small>
-                      {!resumen.turno.fecha_cierre && diasAbierto(resumen.turno.fecha_apertura) > 0 && (
-                        <div className="alert alert-warning py-2 px-3 mt-2 mb-0 small fw-semibold no-print">
-                          <i className="bi bi-exclamation-triangle-fill me-1" />
-                          Este turno lleva {diasAbierto(resumen.turno.fecha_apertura) + 1} días abierto: el corte de cajero suma
-                          todos esos días. Para ver solo un día use <strong>Corte del Día</strong>. Cierre el turno al terminar la
-                          jornada con el botón de abajo.
-                        </div>
-                      )}
-                    </>
-                  )}
+          {vista === 'corte' && (
+            <>
+              {cargandoCorte && !resumen && (
+                <div className="text-center text-muted py-5">
+                  <div className="spinner-border text-primary mb-2" role="status" aria-hidden="true" />
+                  <div className="fw-semibold">Calculando corte...</div>
                 </div>
+              )}
 
-                {resumen.turno.estado === 'cerrado' && resumen.turno.total_efectivo_contado !== null && (
-                  <div className="text-end">
-                    <div className="small text-muted">
-                      Efectivo Contado al Cierre: <strong>₡{Number(resumen.turno.total_efectivo_contado).toLocaleString()}</strong>
-                    </div>
-                    <span
-                      className={`badge ${
-                        Number(resumen.turno.diferencia_arqueo) === 0
-                          ? 'bg-warning text-dark'
-                          : Number(resumen.turno.diferencia_arqueo) > 0
-                          ? 'bg-success'
-                          : 'bg-danger'
-                      }`}
-                    >
-                      {Number(resumen.turno.diferencia_arqueo) === 0
-                        ? 'Caja Exacta (₡0)'
-                        : Number(resumen.turno.diferencia_arqueo) > 0
-                        ? `Sobrante: +₡${Number(resumen.turno.diferencia_arqueo).toLocaleString()}`
-                        : `Faltante: ₡${Number(resumen.turno.diferencia_arqueo).toLocaleString()}`}
-                    </span>
-                  </div>
-                )}
-              </div>
+              {resumen?.sin_datos && (
+                <div className="text-center text-muted py-5">
+                  <h2 className="fs-5 fw-bold mb-1">Sin movimientos el {formatearFechaCorta(resumen.fecha)}</h2>
+                  <p className="mb-0">No hubo ventas ni turnos abiertos en esta fecha.</p>
+                </div>
+              )}
 
-              <div className="card-body p-4">
-                {/* Indicadores rápidos del turno / día */}
-                {resumen.estadisticas && (
-                  <div className="row g-2 mb-4 cajapos-corte-kpis">
-                    <div className="col-6 col-md-3">
-                      <div className="cajapos-kpi">
-                        <span className="cajapos-kpi-label"><i className="bi bi-receipt me-1" />Tickets</span>
-                        <span className="cajapos-kpi-valor">{resumen.estadisticas.cantidad_tickets}</span>
+              {corte && (
+                <div className={`d-flex flex-column gap-3 cajapos-corte-hoja${cargandoCorte ? ' is-actualizando' : ''}`}>
+                  <div className="cajapos-corte-cab">
+                    <div>
+                      <h2>
+                        {corte.es_corte_dia
+                          ? `Corte del día ${formatearFechaCorta(corte.fecha)}`
+                          : `Turno ${numeroTurno(corte.turno)} de ${corte.turno.usuario?.nombre ?? 'cajero'}`}
+                      </h2>
+                      <div className="text-muted">
+                        {corte.es_corte_dia
+                          ? `${corte.cantidad_turnos} ${corte.cantidad_turnos === 1 ? 'turno' : 'turnos'}, cajeros: ${corte.cajeros.join(', ') || 'ninguno'}. De ${horaCorta(corte.turno.fecha_apertura)} a ${corte.turno.fecha_cierre ? horaCorta(corte.turno.fecha_cierre) : 'ahora'}`
+                          : `Desde ${momento(corte.turno.fecha_apertura)} hasta ${corte.turno.fecha_cierre ? momento(corte.turno.fecha_cierre) : 'ahora'}`}
                       </div>
-                    </div>
-                    <div className="col-6 col-md-3">
-                      <div className="cajapos-kpi">
-                        <span className="cajapos-kpi-label"><i className="bi bi-calculator me-1" />Ticket promedio</span>
-                        <span className="cajapos-kpi-valor">{colones(resumen.estadisticas.ticket_promedio)}</span>
-                      </div>
-                    </div>
-                    <div className="col-6 col-md-3">
-                      <div className="cajapos-kpi">
-                        <span className="cajapos-kpi-label"><i className="bi bi-basket2-fill me-1" />Artículos vendidos</span>
-                        <span className="cajapos-kpi-valor">{resumen.estadisticas.articulos_vendidos}</span>
-                      </div>
-                    </div>
-                    <div className="col-6 col-md-3">
-                      <div className="cajapos-kpi">
-                        <span className="cajapos-kpi-label"><i className="bi bi-clock me-1" />Primera / última venta</span>
-                        <span className="cajapos-kpi-valor">
-                          {momento(resumen.estadisticas.primera_venta)} – {momento(resumen.estadisticas.ultima_venta)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div className="row g-5">
-                  <div className="col-lg-6">
-                    <div className="d-flex justify-content-between align-items-baseline border-bottom pb-2 mb-4">
-                      <span className="fs-4 fw-bold text-primary"><i className="bi bi-cash-coin me-1" />Ventas Totales</span>
-                      <span className="fs-3 fw-bolder text-primary">
-                        ₡{Number(resumen.ventas_totales).toLocaleString('es-CR', { minimumFractionDigits: 2 })}
+                      <span className={`cajapos-pastilla mt-1 d-inline-block${corte.turno.estado === 'abierto' ? ' is-abierta' : corte.turno.estado === 'sin_cierre' ? ' is-alerta' : ''}`}>
+                        {estadoCorte}
                       </span>
                     </div>
-
-                    <h5 className="fw-bold text-secondary mb-3"><i className="bi bi-database me-1" />Dinero en Caja</h5>
-                    <table className="table table-sm table-borderless mb-4">
-                      <tbody>
-                        <tr>
-                          <td className="ps-3">{resumen.es_corte_dia ? 'Efectivo al iniciar el día' : 'Fondo de caja'}</td>
-                          <td className="text-end fw-semibold">₡{Number(resumen.gaveta_efectivo.monto_inicial).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-success">
-                          <td className="ps-3">Ventas en Efectivo</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.gaveta_efectivo.ventas_efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-success">
-                          <td className="ps-3">Abonos en Efectivo</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.gaveta_efectivo.abonos_efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-success">
-                          <td className="ps-3">Entradas (F7)</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.gaveta_efectivo.entradas_efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-danger">
-                          <td className="ps-3">Salidas (F8)</td>
-                          <td className="text-end fw-semibold">- ₡{Number(resumen.gaveta_efectivo.salidas_efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-danger">
-                          <td className="ps-3">Préstamos en Efectivo</td>
-                          <td className="text-end fw-semibold">- ₡{Number(resumen.gaveta_efectivo.prestamos_efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="border-top">
-                          <td className="ps-3 pt-2 fw-bold fs-5">Efectivo Esperado en Caja</td>
-                          <td className="text-end pt-2 fw-bolder fs-5 text-primary">
-                            ₡{esperado.toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-
-                    <h5 className="fw-bold text-secondary mb-2"><i className="bi bi-arrow-down-circle me-1" />Entradas de Efectivo y Abonos</h5>
-                    {entradasLista.length === 0 ? (
-                      <p className="text-muted small ps-3 fst-italic">- No hubo Entradas en Efectivo -</p>
-                    ) : (
-                      <table className="table table-sm mb-0">
-                        <tbody>
-                          {entradasLista.map((m) => (
-                            <tr key={m.id}>
-                              <td className="small text-muted" style={{ width: '80px' }}>
-                                {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </td>
-                              <td className="small">
-                                {m.concepto} {m.cliente ? `(${m.cliente.nombre})` : ''}
-                              </td>
-                              <td className="text-end fw-bold text-success">
-                                +₡{Number(m.monto).toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
+                    <div className="cajapos-corte-total">
+                      <span>{corte.es_corte_dia ? 'Vendido en el día' : 'Vendido en el turno'}</span>
+                      <b className="num">{colones(corte.ventas_totales)}</b>
+                      {corte.turno.estado === 'cerrado' && corte.turno.total_efectivo_contado != null && (
+                        <span>
+                          Contado al cierre {colones(corte.turno.total_efectivo_contado)},{' '}
+                          {Number(corte.turno.diferencia_arqueo) === 0
+                            ? 'cuadró'
+                            : Number(corte.turno.diferencia_arqueo) > 0
+                            ? `sobraron ${colones(corte.turno.diferencia_arqueo)}`
+                            : `faltaron ${colones(Math.abs(Number(corte.turno.diferencia_arqueo)))}`}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="col-lg-6">
-                    {usuario?.rol === 'admin' && (
-                      <div className="d-flex justify-content-between align-items-baseline border-bottom pb-2 mb-4">
-                        <span className="fs-4 fw-bold text-success"><i className="bi bi-bar-chart-fill me-1" />Ganancia</span>
-                        <span className="fs-3 fw-bolder text-success">
-                          ₡{Number(resumen.ganancia_bruta_total).toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                        </span>
+                  {!corte.es_corte_dia && !corte.turno.fecha_cierre && diasAbierto(corte.turno.fecha_apertura) > 0 && (
+                    <div className="alert alert-warning py-2 mb-0 small fw-semibold no-print">
+                      Este turno lleva {diasAbierto(corte.turno.fecha_apertura) + 1} días abierto y el corte suma todos esos días. Para ver solo un
+                      día use Día completo.
+                    </div>
+                  )}
+
+                  <div className="cajapos-kpis">
+                    <div><span>Tiquetes</span><b className="num">{corte.estadisticas.cantidad_tickets}</b></div>
+                    <div><span>Tiquete promedio</span><b className="num">{colones(corte.estadisticas.ticket_promedio)}</b></div>
+                    <div><span>Artículos</span><b className="num">{corte.estadisticas.articulos_vendidos}</b></div>
+                    {verGanancia ? (
+                      <div><span>Ganancia</span><b className="num">{colones(corte.ganancia_bruta_total)}</b></div>
+                    ) : (
+                      <div>
+                        <span>Primera y última venta</span>
+                        <b className="num fs-6">{momento(corte.estadisticas.primera_venta)} a {momento(corte.estadisticas.ultima_venta)}</b>
                       </div>
                     )}
-
-                    <h5 className="fw-bold text-secondary mb-3"><i className="bi bi-cart-check-fill me-1" />Ventas</h5>
-                    <table className="table table-sm table-borderless mb-4">
-                      <tbody>
-                        <tr className="text-success">
-                          <td className="ps-3">En Efectivo</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.desglose_pagos.efectivo).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-info">
-                          <td className="ps-3">Con SINPE Móvil</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.desglose_pagos.sinpe).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-primary">
-                          <td className="ps-3">Con Tarjeta</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.desglose_pagos.tarjeta).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-warning-emphasis">
-                          <td className="ps-3">A Crédito (Fiados)</td>
-                          <td className="text-end fw-semibold">+ ₡{Number(resumen.desglose_pagos.credito).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="text-danger">
-                          <td className="ps-3">Tickets Anulados ({resumen.anulaciones.cantidad})</td>
-                          <td className="text-end fw-semibold">₡{Number(resumen.anulaciones.monto_total_anulado).toLocaleString('es-CR', { minimumFractionDigits: 2 })}</td>
-                        </tr>
-                        <tr className="border-top">
-                          <td className="ps-3 pt-2 fw-bold fs-5">Total Ventas Sumado</td>
-                          <td className="text-end pt-2 fw-bolder fs-5">
-                            ₡{Number(resumen.ventas_totales).toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-
-                    <h5 className="fw-bold text-secondary mb-2"><i className="bi bi-cash-stack me-1" />Ingresos de Contado</h5>
-                    <table className="table table-sm table-borderless mb-4">
-                      <tbody>
-                        <tr>
-                          <td className="ps-3">Efectivo + SINPE + Tarjeta</td>
-                          <td className="text-end fw-bold text-success">
-                            + ₡{ingresosContadoTotal.toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-
-                    <h5 className="fw-bold text-secondary mb-2"><i className="bi bi-arrow-up-circle me-1" />Salidas de Efectivo y Préstamos</h5>
-                    {salidasLista.length === 0 ? (
-                      <p className="text-muted small ps-3 fst-italic">- No hubo Salidas de Efectivo -</p>
-                    ) : (
-                      <table className="table table-sm mb-0">
-                        <tbody>
-                          {salidasLista.map((m) => (
-                            <tr key={m.id}>
-                              <td className="small text-muted" style={{ width: '80px' }}>
-                                {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </td>
-                              <td className="small">
-                                {m.concepto} {m.cliente ? `(${m.cliente.nombre})` : ''}
-                              </td>
-                              <td className="text-end fw-bold text-danger">
-                                -₡{Number(m.monto).toLocaleString('es-CR', { minimumFractionDigits: 2 })}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Detalle adicional del corte: turnos, departamentos, productos y anulaciones */}
-          {resumen && !resumen.sin_datos && (
-            <div className="row g-3 mb-3">
-              {resumen.es_corte_dia && resumen.turnos_del_dia.length > 0 && (
-                <div className="col-12">
-                  <div className="card shadow-sm">
-                    <div className="card-header fw-bold bg-body-tertiary">
-                      <i className="bi bi-people-fill me-1" />Turnos del día
-                    </div>
-                    <div className="table-responsive">
+                  <div className="cajapos-dos-columnas">
+                    <section className="cajapos-libro">
+                      <h3>Dinero en la gaveta</h3>
+                      <div className="cajapos-libro-fila"><span>{corte.es_corte_dia ? 'Efectivo al iniciar el día' : 'Fondo inicial'}</span><span className="num">{colones(corte.gaveta_efectivo.monto_inicial)}</span></div>
+                      <div className="cajapos-libro-fila"><span>Ventas en efectivo</span><span className="num cajapos-monto-resta">+ {colones(corte.gaveta_efectivo.ventas_efectivo)}</span></div>
+                      <div className="cajapos-libro-fila"><span>Abonos de clientes</span><span className="num cajapos-monto-resta">+ {colones(corte.gaveta_efectivo.abonos_efectivo)}</span></div>
+                      <div className="cajapos-libro-fila"><span>Entradas (F7)</span><span className="num cajapos-monto-resta">+ {colones(corte.gaveta_efectivo.entradas_efectivo)}</span></div>
+                      <div className="cajapos-libro-fila"><span>Salidas (F8)</span><span className="num cajapos-monto-suma">− {colones(corte.gaveta_efectivo.salidas_efectivo)}</span></div>
+                      <div className="cajapos-libro-fila"><span>Préstamos a clientes</span><span className="num cajapos-monto-suma">− {colones(corte.gaveta_efectivo.prestamos_efectivo)}</span></div>
+                      <div className="cajapos-libro-fila is-resultado"><span>Debería haber</span><span className="num">{colones(esperado)}</span></div>
+                    </section>
+
+                    <section className="cajapos-libro">
+                      <h3>Ventas por forma de pago</h3>
+                      {formasDePago.map((f) => (
+                        <div key={f.nombre} className="cajapos-forma-pago">
+                          <span>{f.nombre}</span>
+                          <div className="cajapos-barrita w-100">
+                            <i style={{ width: `${corte.ventas_totales > 0 ? (f.valor / corte.ventas_totales) * 100 : 0}%` }} />
+                          </div>
+                          <span className="num text-end">{colones(f.valor)}</span>
+                        </div>
+                      ))}
+                      {corte.anulaciones.cantidad > 0 && (
+                        <div className="cajapos-libro-fila text-muted">
+                          <span>Tiquetes anulados ({corte.anulaciones.cantidad}), no se suman</span>
+                          <span className="num">{colones(corte.anulaciones.monto_total_anulado)}</span>
+                        </div>
+                      )}
+                      <div className="cajapos-libro-fila is-resultado"><span>Total vendido</span><span className="num">{colones(corte.ventas_totales)}</span></div>
+                    </section>
+                  </div>
+
+                  {corte.es_corte_dia && corte.turnos_del_dia.length > 0 && (
+                    <section className="cajapos-lista">
                       <table className="table table-sm align-middle mb-0">
-                        <thead>
+                        <thead className="table-dark">
                           <tr>
-                            <th className="ps-3">Turno</th>
+                            <th>Turnos del día</th>
                             <th>Cajero</th>
                             <th>Horario</th>
                             <th className="text-end">Fondo</th>
-                            <th className="text-end">Esperado</th>
+                            <th className="text-end">Debería haber</th>
                             <th className="text-end">Contado</th>
-                            <th className="text-end pe-3">Diferencia</th>
+                            <th className="text-end">Diferencia</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {resumen.turnos_del_dia.map((t) => (
+                          {corte.turnos_del_dia.map((t) => (
                             <tr key={t.id}>
-                              <td className="ps-3 fw-bold">#{numeroTurno(t)}</td>
+                              <td className="fw-bold">Turno {numeroTurno(t)}</td>
                               <td>{t.cajero || '—'}</td>
-                              <td className="small">
-                                {momento(t.fecha_apertura)} – {t.estado === 'abierto' ? 'en curso' : momento(t.fecha_cierre)}
-                              </td>
+                              <td>{momento(t.fecha_apertura)} a {t.estado === 'abierto' ? 'ahora' : momento(t.fecha_cierre)}</td>
                               <td className="text-end">{colones(t.monto_inicial)}</td>
                               <td className="text-end">{t.total_efectivo_esperado === null ? '—' : colones(t.total_efectivo_esperado)}</td>
                               <td className="text-end">{t.total_efectivo_contado === null ? '—' : colones(t.total_efectivo_contado)}</td>
-                              <td className="text-end pe-3">
+                              <td className="text-end">
                                 {t.diferencia_arqueo === null ? (
-                                  <span className="badge bg-success">EN CURSO</span>
+                                  <span className="cajapos-pastilla is-abierta">En curso</span>
                                 ) : (
-                                  <span
-                                    className={`fw-bold ${
-                                      t.diferencia_arqueo === 0 ? 'text-warning-emphasis' : t.diferencia_arqueo > 0 ? 'text-success' : 'text-danger'
-                                    }`}
-                                  >
+                                  <b className={t.diferencia_arqueo < 0 ? 'cajapos-monto-suma' : t.diferencia_arqueo > 0 ? 'cajapos-monto-resta' : ''}>
                                     {t.diferencia_arqueo > 0 ? '+' : ''}
                                     {colones(t.diferencia_arqueo)}
-                                  </span>
+                                  </b>
                                 )}
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                    </div>
-                  </div>
-                </div>
-              )}
+                    </section>
+                  )}
 
-              <div className="col-lg-7">
-                <div className="card shadow-sm h-100">
-                  <div className="card-header fw-bold bg-body-tertiary">
-                    <i className="bi bi-diagram-3-fill me-1" />Ventas por departamento
-                  </div>
-                  <div className="table-responsive">
+                  <section className="cajapos-lista">
                     <table className="table table-sm align-middle mb-0">
-                      <thead>
+                      <thead className="table-dark">
                         <tr>
-                          <th className="ps-3">Departamento</th>
-                          <th className="text-end">Unidades</th>
-                          <th className="text-end">Ventas</th>
-                          {usuario?.rol === 'admin' && <th className="text-end pe-3">Ganancia</th>}
+                          <th colSpan={3}>Entradas, salidas y anulaciones</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {(resumen.ventas_por_departamento || []).length === 0 ? (
+                        {entradasLista.length + salidasLista.length + corte.anulaciones.lista.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="text-center text-muted small py-3">Sin ventas registradas.</td>
+                            <td colSpan={3} className="text-muted">No hubo entradas, salidas ni anulaciones.</td>
                           </tr>
                         ) : (
-                          resumen.ventas_por_departamento.map((d) => (
-                            <tr key={d.departamento}>
-                              <td className="ps-3 fw-semibold">{d.departamento}</td>
-                              <td className="text-end">{Number(d.unidades_vendidas || 0)}</td>
-                              <td className="text-end fw-bold">{colones(d.total_ventas)}</td>
-                              {usuario?.rol === 'admin' && (
-                                <td className="text-end pe-3 text-success fw-semibold">{colones(d.ganancia_bruta)}</td>
-                              )}
-                            </tr>
-                          ))
+                          <>
+                            {[...entradasLista.map((m) => ({ m, entra: true })), ...salidasLista.map((m) => ({ m, entra: false }))]
+                              .sort((a, b) => a.m.created_at.localeCompare(b.m.created_at))
+                              .map(({ m, entra }) => (
+                                <tr key={`m${m.id}`}>
+                                  <td className="text-muted" style={{ width: '90px' }}>{horaCorta(m.created_at)}</td>
+                                  <td>
+                                    {m.concepto}
+                                    {m.cliente ? `, ${m.cliente.nombre}` : ''}
+                                  </td>
+                                  <td className={`text-end fw-bold ${entra ? 'cajapos-monto-resta' : 'cajapos-monto-suma'}`}>
+                                    {entra ? '+' : '−'} {colones(m.monto)}
+                                  </td>
+                                </tr>
+                              ))}
+                            {corte.anulaciones.lista.map((v) => (
+                              <tr key={`a${v.id}`}>
+                                <td className="text-muted">{horaCorta(v.fecha_anulacion || v.updated_at)}</td>
+                                <td>
+                                  Tiquete {numeroTicket(v)} anulado{v.anulada_por?.nombre ? ` por ${v.anulada_por.nombre}` : ''}
+                                  {v.motivo_anulacion ? `: ${v.motivo_anulacion}` : ''}
+                                </td>
+                                <td className="text-end text-muted">{colones(v.total)}</td>
+                              </tr>
+                            ))}
+                          </>
                         )}
                       </tbody>
                     </table>
-                  </div>
-                </div>
-              </div>
-
-              <div className="col-lg-5">
-                <div className="card shadow-sm h-100">
-                  <div className="card-header fw-bold bg-body-tertiary">
-                    <i className="bi bi-trophy-fill me-1" />Productos más vendidos
-                  </div>
-                  <ul className="list-group list-group-flush">
-                    {(resumen.top_productos || []).length === 0 ? (
-                      <li className="list-group-item text-center text-muted small py-3">Sin ventas registradas.</li>
-                    ) : (
-                      resumen.top_productos.map((p, idx) => (
-                        <li key={p.nombre} className="list-group-item d-flex justify-content-between align-items-center py-2">
-                          <span>
-                            <span className="badge bg-secondary me-2">{idx + 1}</span>
-                            <span className="fw-semibold">{p.nombre}</span>
-                          </span>
-                          <span className="text-end small">
-                            <strong>{Number(p.unidades)}</strong> u. · {colones(p.total)}
-                          </span>
-                        </li>
-                      ))
-                    )}
-                  </ul>
-                </div>
-              </div>
-
-              {resumen.anulaciones?.cantidad > 0 && (
-                <div className="col-12">
-                  <div className="card shadow-sm border-danger-subtle">
-                    <div className="card-header fw-bold bg-body-tertiary text-danger">
-                      <i className="bi bi-x-octagon-fill me-1" />Tickets anulados ({resumen.anulaciones.cantidad}) — {colones(resumen.anulaciones.monto_total_anulado)}
-                    </div>
-                    <div className="table-responsive">
-                      <table className="table table-sm align-middle mb-0">
-                        <tbody>
-                          {resumen.anulaciones.lista.map((v) => (
-                            <tr key={v.id}>
-                              <td className="ps-3 fw-bold" style={{ width: '90px' }}>#{numeroTicket(v)}</td>
-                              <td className="small text-muted" style={{ width: '80px' }}>{horaCorta(v.fecha_anulacion || v.updated_at)}</td>
-                              <td className="small">
-                                {v.motivo_anulacion || 'Sin motivo'}
-                                {v.anulada_por?.nombre && <span className="text-muted"> — {v.anulada_por.nombre}</span>}
-                              </td>
-                              <td className="text-end pe-3 fw-bold text-danger">{colones(v.total)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  </section>
                 </div>
               )}
-            </div>
+            </>
           )}
 
-          {/* Botón Contar Billetes y Cerrar Turno centrado abajo (en Corte de Cajero) */}
-          {mostrarCierreDeCajero && (
-            <div className="d-flex justify-content-center my-3 no-print">
+          {vista === 'reportes' && reporte && (
+            <>
+              <div className="cajapos-kpis">
+                <div><span>Vendido</span><b className="num">{colones(reporte.ventas_totales)}</b></div>
+                {verGanancia ? (
+                  <div><span>Ganancia</span><b className="num">{colones(reporte.ganancia_total)}</b></div>
+                ) : (
+                  <div><span>Tiquete promedio</span><b className="num">{colones(reporte.venta_promedio)}</b></div>
+                )}
+                <div><span>Tiquetes</span><b className="num">{reporte.numero_ventas}</b></div>
+                <div>
+                  <span>Anulados</span>
+                  <b className="num">
+                    {reporte.anulaciones?.cantidad || 0}, {colones(reporte.anulaciones?.monto || 0)}
+                  </b>
+                </div>
+              </div>
+
+              <section className="cajapos-libro">
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <h3 className="mb-0">
+                    {reporte.desde === reporte.hasta ? `Ventas por hora, ${formatearFechaCorta(reporte.desde)}` : 'Ventas por día'}
+                  </h3>
+                  {barraHover && (
+                    <span className="cajapos-pastilla">
+                      {barraHover.etiqueta}: ₡{barraHover.monto.toLocaleString('es-CR')}, {barraHover.cantidad} tiquetes
+                    </span>
+                  )}
+                </div>
+                {datosGrafico.length === 0 ? (
+                  <div className="text-center text-muted py-5">No hay ventas en este período.</div>
+                ) : (
+                  <div style={{ width: '100%', overflowX: 'auto' }}>
+                    <svg
+                      viewBox={`0 0 ${Math.max(680, datosGrafico.length * 64)} 260`}
+                      style={{ width: '100%', height: '260px', minWidth: '500px' }}
+                      role="img"
+                      aria-label="Gráfico de ventas del período"
+                    >
+                      {[0.25, 0.5, 0.75, 1].map((pct) => {
+                        const y = 210 - pct * 170;
+                        return (
+                          <g key={pct}>
+                            <line x1="55" y1={y} x2="98%" y2={y} style={{ stroke: 'var(--color-borde)' }} strokeDasharray="4" />
+                            <text x="50" y={y + 4} textAnchor="end" fontSize="11" style={{ fill: 'var(--color-texto-suave)' }}>
+                              ₡{Math.round(maxMontoGrafico * pct).toLocaleString('es-CR')}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      {datosGrafico.map((item, idx) => {
+                        const anchoZona = (Math.max(680, datosGrafico.length * 64) - 80) / datosGrafico.length;
+                        const anchoBarra = Math.min(44, anchoZona * 0.65);
+                        const altura = (item.monto / maxMontoGrafico) * 170;
+                        const x = 65 + idx * anchoZona + (anchoZona - anchoBarra) / 2;
+                        const y = 210 - altura;
+                        const activa = barraHover?.etiqueta === item.etiqueta;
+                        return (
+                          <g key={idx} style={{ cursor: 'pointer' }} onMouseEnter={() => setBarraHover(item)} onMouseLeave={() => setBarraHover(null)}>
+                            <rect
+                              x={x}
+                              y={y}
+                              width={anchoBarra}
+                              height={Math.max(4, altura)}
+                              rx="6"
+                              style={{ fill: activa ? 'var(--color-primario-claro)' : 'var(--color-primario)' }}
+                            />
+                            <text x={x + anchoBarra / 2} y={y - 6} textAnchor="middle" fontSize="10" fontWeight="bold" style={{ fill: 'var(--color-texto)' }}>
+                              {item.monto >= 1000 ? `₡${(item.monto / 1000).toFixed(1)}k` : `₡${item.monto}`}
+                            </text>
+                            <text x={x + anchoBarra / 2} y="232" textAnchor="middle" fontSize="11" style={{ fill: 'var(--color-texto-suave)' }}>
+                              {item.etiqueta}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                )}
+              </section>
+
+              <div className="cajapos-dos-columnas">
+                <section className="cajapos-libro">
+                  <h3>Ventas por forma de pago</h3>
+                  {[
+                    { nombre: 'Efectivo', valor: reporte.desglose_pagos.efectivo },
+                    { nombre: 'SINPE Móvil', valor: reporte.desglose_pagos.sinpe },
+                    { nombre: 'Tarjeta', valor: reporte.desglose_pagos.tarjeta },
+                    { nombre: 'Crédito (fiados)', valor: reporte.desglose_pagos.credito },
+                  ].map((f) => (
+                    <div key={f.nombre} className="cajapos-forma-pago">
+                      <span>{f.nombre}</span>
+                      <div className="cajapos-barrita w-100">
+                        <i style={{ width: `${reporte.ventas_totales > 0 ? (f.valor / reporte.ventas_totales) * 100 : 0}%` }} />
+                      </div>
+                      <span className="num text-end">{colones(f.valor)}</span>
+                    </div>
+                  ))}
+                </section>
+                <section className="cajapos-lista">
+                  <table className="table table-sm align-middle mb-0">
+                    <thead className="table-dark">
+                      <tr>
+                        <th>Más vendidos</th>
+                        <th className="text-end">Unidades</th>
+                        <th className="text-end">Vendido</th>
+                        {verGanancia && <th className="text-end">Ganancia</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(reporte.top_productos || []).length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="text-muted">Sin productos vendidos en el período.</td>
+                        </tr>
+                      ) : (
+                        reporte.top_productos.map((p, idx) => (
+                          <tr key={idx}>
+                            <td className="fw-semibold">{p.producto}</td>
+                            <td className="text-end">{p.unidades}</td>
+                            <td className="text-end fw-bold">{colones(p.total_ventas)}</td>
+                            {verGanancia && <td className="text-end">{colones(p.ganancia)}</td>}
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </section>
+              </div>
+            </>
+          )}
+        </div>
+
+        {vista === 'corte' && mostrarCierreDeCajero && turno && (
+          <aside className="cajapos-panel no-print" aria-label="Cerrar turno">
+            <form className="d-flex flex-column gap-3 h-100" onSubmit={cerrarTurnoDefinitivo}>
+              <h2 className="cajapos-panel-titulo">Cerrar turno {numeroTurno(turno)}</h2>
+
               <button
-                className={`btn btn-lg px-5 fw-bold shadow-sm ${mostrarConteo ? 'btn-secondary' : 'btn-danger'}`}
+                type="button"
+                className={`cajapos-funcion justify-content-between${mostrarConteo ? ' is-activo' : ''}`}
+                aria-expanded={mostrarConteo}
                 onClick={() => {
                   // Al abrir el conteo se recalcula el efectivo esperado con las últimas ventas
                   if (!mostrarConteo) recargarCorteActual();
                   setMostrarConteo(!mostrarConteo);
                 }}
               >
-                {mostrarConteo ? <><i className="bi bi-chevron-up me-1" />Ocultar Billetes y Monedas</> : <><i className="bi bi-cash-stack me-1" />Contar Billetes y Monedas / Cerrar Turno</>}
+                <span>
+                  <i className="bi bi-cash-stack me-2" aria-hidden="true" />Contar billetes y monedas
+                </span>
+                <i className={`bi ${mostrarConteo ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
               </button>
-            </div>
-          )}
 
-          {/* Panel Desplegable de Conteo de Billetes y Monedas */}
-          {mostrarCierreDeCajero && mostrarConteo && (
-            <div className="card shadow-sm mb-3 border-primary no-print">
-              <div className="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <span className="fw-bold"><i className="bi bi-cash-stack me-1" />Conteo de Billetes y Monedas (Costa Rica) y Cierre de Turno</span>
-                <div className="d-flex gap-2">
+              {mostrarConteo && (
+                <div className="cajapos-conteo">
+                  {DENOMINACIONES_CR.map((d) => {
+                    return (
+                      <label key={d.valor} className="cajapos-denominacion">
+                        <span>{d.label}</span>
+                        <input
+                          type="number"
+                          min="0"
+                          className="form-control form-control-sm text-center fw-bold"
+                          placeholder="0"
+                          aria-label={`Cantidad de ${d.tipo.toLowerCase()}s de ${d.label}`}
+                          value={conteoDenominaciones[d.valor] || ''}
+                          onKeyDown={(e) => {
+                            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                          }}
+                          onChange={(e) => setConteoDenominaciones({ ...conteoDenominaciones, [d.valor]: e.target.value })}
+                        />
+                      </label>
+                    );
+                  })}
                   <button
                     type="button"
-                    className="btn btn-sm btn-outline-light"
+                    className="btn btn-sm btn-link p-0 text-start"
                     onClick={() => {
                       setConteoDenominaciones({});
                       setEfectivoContadoManual('');
                     }}
                   >
-                    Limpiar Conteo
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-light text-dark fw-bold"
-                    onClick={() => setMostrarConteo(false)}
-                  >
-                    Cerrar Panel <i className="bi bi-x-lg ms-1" />
-                  </button>
-                </div>
-              </div>
-              <form className="card-body" onSubmit={cerrarTurnoDefinitivo}>
-                <div className="row g-3">
-                  <div className="col-lg-8">
-                    <div className="row g-2">
-                      {DENOMINACIONES_CR.map((d) => {
-                        const cant = Math.max(0, Number(conteoDenominaciones[d.valor]) || 0);
-                        return (
-                          <div className="col-6 col-sm-4 col-md-3" key={d.valor}>
-                            <div className="border rounded p-2 bg-body-tertiary">
-                              <div className="d-flex justify-content-between align-items-center mb-1">
-                                <span className="fw-bold small">{d.label}</span>
-                                <span className="badge bg-secondary" style={{ fontSize: '0.65rem' }}>
-                                  {d.tipo}
-                                </span>
-                              </div>
-                              <input
-                                type="number"
-                                min="0"
-                                className="form-control form-control-sm fw-bold text-center"
-                                placeholder="0"
-                                value={conteoDenominaciones[d.valor] || ''}
-                                onKeyDown={(e) => {
-                                  if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                                }}
-                                onChange={(e) =>
-                                  setConteoDenominaciones({
-                                    ...conteoDenominaciones,
-                                    [d.valor]: e.target.value,
-                                  })
-                                }
-                              />
-                              <div className="text-end small text-muted mt-1">
-                                ₡{(cant * d.valor).toLocaleString()}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="col-lg-4 d-flex flex-column justify-content-between border-start ps-lg-4">
-                    <div>
-                      <div className="mb-3">
-                        <label className="form-label small fw-bold text-muted">
-                          O digite el total contado directo (₡):
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          disabled={hayDenominacionesLlenas}
-                          className="form-control form-control-lg fw-bold"
-                          placeholder={hayDenominacionesLlenas ? `Calculado: ₡${totalPorDenominaciones.toLocaleString()}` : 'Monto físico contado'}
-                          value={hayDenominacionesLlenas ? String(totalPorDenominaciones) : efectivoContadoManual}
-                          onKeyDown={(e) => {
-                            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                          }}
-                          onChange={(e) => setEfectivoContadoManual(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="p-3 rounded bg-body-secondary mb-3">
-                        <div className="d-flex justify-content-between small">
-                          <span>Esperado en caja:</span>
-                          <strong>₡{esperado.toLocaleString()}</strong>
-                        </div>
-                        <div className="d-flex justify-content-between small mt-1">
-                          <span>Contado físico:</span>
-                          <strong className="text-primary">
-                            {efectivoContadoFinal !== null ? `₡${efectivoContadoFinal.toLocaleString()}` : 'Pendiente'}
-                          </strong>
-                        </div>
-                      </div>
-
-                      {diferenciaVista !== null && (
-                        <div
-                          className={`alert py-2 fw-bold text-center ${
-                            diferenciaVista === 0
-                              ? 'alert-warning'
-                              : diferenciaVista > 0
-                              ? 'alert-success'
-                              : 'alert-danger'
-                          }`}
-                        >
-                          {diferenciaVista === 0
-                            ? 'Caja Exacta (₡0 diferencia)'
-                            : diferenciaVista > 0
-                            ? `Sobrante: +₡${diferenciaVista.toLocaleString()}`
-                            : `Faltante: ₡${diferenciaVista.toLocaleString()}`}
-                        </div>
-                      )}
-
-                      <div className="mb-3">
-                        <label className="form-label small fw-semibold">Observaciones del Cierre</label>
-                        <input
-                          className="form-control form-control-sm"
-                          placeholder="Notas opcionales..."
-                          value={observaciones}
-                          onChange={(e) => setObservaciones(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    <BotonAccion
-                      type="submit"
-                      className="btn btn-danger btn-lg w-100 fw-bold"
-                      disabled={efectivoContadoFinal === null}
-                      cargando={cerrando}
-                      textoCargando="Cerrando y respaldando..."
-                      textoLento="Generando respaldo, no cierre la ventana..."
-                    >
-                      <i className="bi bi-lock-fill me-1" />Cerrar Turno y Respaldar BD
-                    </BotonAccion>
-                  </div>
-                </div>
-              </form>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* ===================================================================== */}
-      {/* VISTA 2: REPORTES Y GRÁFICOS (UN DÍA / SEMANA / MES / INTERVALO)      */}
-      {/* ===================================================================== */}
-      {vista === 'reportes' && (
-        <div>
-          <div className="card shadow-sm mb-3">
-            <div className="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-              <div className="btn-group">
-                <button
-                  className={`btn fw-bold ${tipoPeriodo === 'un_dia' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => seleccionarModoPeriodo('un_dia')}
-                >
-                  <i className="bi bi-calendar-day me-1" />Un Día
-                </button>
-                <button
-                  className={`btn fw-bold ${tipoPeriodo === 'semana' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => seleccionarModoPeriodo('semana')}
-                >
-                  Semana (7 Días)
-                </button>
-                <button
-                  className={`btn fw-bold ${tipoPeriodo === 'mes' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => seleccionarModoPeriodo('mes')}
-                >
-                  Mes Actual
-                </button>
-                <button
-                  className={`btn fw-bold ${tipoPeriodo === 'intervalo' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => setTipoPeriodo('intervalo')}
-                >
-                  <i className="bi bi-calendar-range me-1" />Varios Días (Intervalo)
-                </button>
-              </div>
-
-              {tipoPeriodo === 'un_dia' ? (
-                <div className="d-flex align-items-center gap-2">
-                  <span className="small fw-bold text-muted">Elegir día:</span>
-                  <input
-                    type="date"
-                    className="form-control form-control-sm fw-bold"
-                    style={{ width: '165px' }}
-                    value={diaUnico}
-                    onChange={(e) => cambiarDiaUnico(e.target.value)}
-                  />
-                  <button
-                    className="btn btn-sm btn-outline-secondary fw-semibold"
-                    onClick={() => cambiarDiaUnico(fechaLocalISO())}
-                  >
-                    Hoy
-                  </button>
-                </div>
-              ) : (
-                <div className="d-flex flex-wrap align-items-center gap-2">
-                  <span className="small fw-bold text-muted">Desde:</span>
-                  <input
-                    type="date"
-                    className="form-control form-control-sm"
-                    style={{ width: '150px' }}
-                    value={desde}
-                    onChange={(e) => {
-                      setTipoPeriodo('intervalo');
-                      setDesde(e.target.value);
-                    }}
-                  />
-                  <span className="small fw-bold text-muted">Hasta:</span>
-                  <input
-                    type="date"
-                    className="form-control form-control-sm"
-                    style={{ width: '150px' }}
-                    value={hasta}
-                    onChange={(e) => {
-                      setTipoPeriodo('intervalo');
-                      setHasta(e.target.value);
-                    }}
-                  />
-                  <button
-                    className="btn btn-sm btn-primary fw-bold px-3"
-                    onClick={() => cargarReportePeriodo(desde, hasta)}
-                  >
-                    <i className="bi bi-search me-1" />Consultar
+                    Borrar conteo
                   </button>
                 </div>
               )}
-            </div>
-          </div>
 
-          {reporte && (
-            <>
-              <div className="row g-3 mb-3">
-                <div className="col-md-3 col-6">
-                  <div className="card shadow-sm p-3 h-100">
-                    <div className="small text-muted fw-bold text-uppercase">Ventas Totales</div>
-                    <div className="fs-3 fw-bolder text-primary">
-                      ₡{Number(reporte.ventas_totales).toLocaleString()}
-                    </div>
-                    <small className="text-muted">
-                      {reporte.desde === reporte.hasta ? `Solo día: ${reporte.desde}` : `${reporte.desde} al ${reporte.hasta}`}
-                    </small>
-                  </div>
+              <div className="cajapos-cuadre mb-0">
+                <div className="cajapos-cuadre-caja">
+                  <span>Debería haber</span>
+                  <b className="num">{colones(esperado)}</b>
                 </div>
-                {usuario?.rol === 'admin' && (
-                  <div className="col-md-3 col-6">
-                    <div className="card shadow-sm p-3 h-100">
-                      <div className="small text-muted fw-bold text-uppercase">Ganancia Bruta</div>
-                      <div className="fs-3 fw-bolder text-success">
-                        ₡{Number(reporte.ganancia_total).toLocaleString()}
-                      </div>
-                      <small className="text-muted">Margen sobre costo</small>
-                    </div>
+                {hayDenominacionesLlenas ? (
+                  <div className="cajapos-cuadre-caja is-entrada">
+                    <span>Contado</span>
+                    <b className="num">{colones(totalPorDenominaciones)}</b>
                   </div>
+                ) : (
+                  <label className="cajapos-cuadre-caja is-entrada">
+                    <span>Contado</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      className="num"
+                      placeholder="₡0"
+                      value={efectivoContadoManual}
+                      onKeyDown={(e) => {
+                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                      }}
+                      onChange={(e) => setEfectivoContadoManual(e.target.value)}
+                    />
+                  </label>
                 )}
-                <div className="col-md-3 col-6">
-                  <div className="card shadow-sm p-3 h-100">
-                    <div className="small text-muted fw-bold text-uppercase">Tickets Cobrados</div>
-                    <div className="fs-3 fw-bolder">{reporte.numero_ventas}</div>
-                    <small className="text-danger">
-                      Anulados: {reporte.anulaciones?.cantidad || 0} (₡{Number(reporte.anulaciones?.monto || 0).toLocaleString()})
-                    </small>
-                  </div>
-                </div>
-                <div className="col-md-3 col-6">
-                  <div className="card shadow-sm p-3 h-100">
-                    <div className="small text-muted fw-bold text-uppercase">Ticket Promedio</div>
-                    <div className="fs-3 fw-bolder text-secondary">
-                      ₡{Number(reporte.venta_promedio).toLocaleString()}
-                    </div>
-                    <small className="text-muted">Promedio por cliente</small>
-                  </div>
-                </div>
               </div>
 
-              <div className="card shadow-sm mb-3">
-                <div className="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                  <span className="fw-bold">
-                    <i className="bi bi-bar-chart-fill me-1" />Gráfico de Ventas {reporte.desde === reporte.hasta ? `por Hora (${reporte.desde})` : `por Día (${reporte.desde} a ${reporte.hasta})`}
-                  </span>
-                  {barraHover && (
-                    <span className="badge bg-light text-dark fs-6">
-                      {barraHover.etiqueta}: ₡{barraHover.monto.toLocaleString()} ({barraHover.cantidad} tickets)
-                    </span>
-                  )}
+              {diferenciaVista !== null && (
+                <div className={`cajapos-diferencia mb-0 ${diferenciaVista === 0 ? 'is-cuadra' : diferenciaVista > 0 ? 'is-sobra' : 'is-falta'}`} role="status">
+                  <span>{diferenciaVista === 0 ? 'La caja cuadra' : diferenciaVista > 0 ? 'Sobran' : 'Faltan'}</span>
+                  {diferenciaVista !== 0 && <b className="num">₡{Math.abs(diferenciaVista).toLocaleString('es-CR')}</b>}
                 </div>
-                <div className="card-body">
-                  {datosGrafico.length === 0 ? (
-                    <div className="text-center text-muted py-5">
-                      No hay ventas registradas en este período para graficar.
-                    </div>
-                  ) : (
-                    <div style={{ width: '100%', overflowX: 'auto' }}>
-                      <svg
-                        viewBox={`0 0 ${Math.max(680, datosGrafico.length * 64)} 260`}
-                        style={{ width: '100%', height: '260px', minWidth: '500px' }}
-                      >
-                        {[0.25, 0.5, 0.75, 1].map((pct) => {
-                          const y = 210 - pct * 170;
-                          return (
-                            <g key={pct}>
-                              <line x1="55" y1={y} x2="98%" y2={y} style={{ stroke: 'var(--color-borde)' }} strokeDasharray="4" />
-                              <text x="50" y={y + 4} textAnchor="end" fontSize="11" style={{ fill: 'var(--color-texto-suave)' }}>
-                                ₡{Math.round(maxMontoGrafico * pct).toLocaleString()}
-                              </text>
-                            </g>
-                          );
-                        })}
+              )}
 
-                        {datosGrafico.map((item, idx) => {
-                          const anchoZona = (Math.max(680, datosGrafico.length * 64) - 80) / datosGrafico.length;
-                          const anchoBarra = Math.min(44, anchoZona * 0.65);
-                          const altura = (item.monto / maxMontoGrafico) * 170;
-                          const x = 65 + idx * anchoZona + (anchoZona - anchoBarra) / 2;
-                          const y = 210 - altura;
-                          const activa = barraHover?.etiqueta === item.etiqueta;
+              <input
+                className="form-control"
+                placeholder="Observaciones (opcional)"
+                aria-label="Observaciones del cierre"
+                value={observaciones}
+                onChange={(e) => setObservaciones(e.target.value)}
+              />
 
-                          return (
-                            <g
-                              key={idx}
-                              style={{ cursor: 'pointer' }}
-                              onMouseEnter={() => setBarraHover(item)}
-                              onMouseLeave={() => setBarraHover(null)}
-                            >
-                              <rect
-                                x={x}
-                                y={y}
-                                width={anchoBarra}
-                                height={Math.max(4, altura)}
-                                rx="6"
-                                style={{ fill: activa ? 'var(--color-exito)' : 'var(--color-primario)' }}
-                              />
-                              <text
-                                x={x + anchoBarra / 2}
-                                y={y - 6}
-                                textAnchor="middle"
-                                fontSize="10"
-                                fontWeight="bold"
-                                style={{ fill: 'var(--color-texto)' }}
-                              >
-                                {item.monto >= 1000 ? `₡${(item.monto / 1000).toFixed(1)}k` : `₡${item.monto}`}
-                              </text>
-                              <text
-                                x={x + anchoBarra / 2}
-                                y="232"
-                                textAnchor="middle"
-                                fontSize="11"
-                                style={{ fill: 'var(--color-acento)' }}
-                              >
-                                {item.etiqueta}
-                              </text>
-                            </g>
-                          );
-                        })}
-                      </svg>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="row g-3">
-                <div className="col-lg-5">
-                  <div className="card shadow-sm h-100">
-                    <div className="card-header fw-bold bg-body-tertiary"><i className="bi bi-credit-card me-1" />Ventas por Método de Pago</div>
-                    <div className="card-body">
-                      {[
-                        { label: 'Efectivo', valor: reporte.desglose_pagos.efectivo, color: 'bg-success' },
-                        { label: 'SINPE Móvil', valor: reporte.desglose_pagos.sinpe, color: 'bg-info' },
-                        { label: 'Tarjeta', valor: reporte.desglose_pagos.tarjeta, color: 'bg-primary' },
-                        { label: 'Crédito (Fiados)', valor: reporte.desglose_pagos.credito, color: 'bg-warning' },
-                      ].map((m) => {
-                        const pct = reporte.ventas_totales > 0 ? Math.round((m.valor / reporte.ventas_totales) * 100) : 0;
-                        return (
-                          <div className="mb-3" key={m.label}>
-                            <div className="d-flex justify-content-between small fw-bold mb-1">
-                              <span>{m.label}</span>
-                              <span>
-                                ₡{Number(m.valor).toLocaleString()} ({pct}%)
-                              </span>
-                            </div>
-                            <div className="progress" style={{ height: '10px' }}>
-                              <div className={`progress-bar ${m.color}`} style={{ width: `${pct}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="col-lg-7">
-                  <div className="card shadow-sm h-100">
-                    <div className="card-header fw-bold bg-body-tertiary"><i className="bi bi-trophy-fill me-1" />Top 10 Productos Más Vendidos</div>
-                    <div className="table-responsive">
-                      <table className="table table-sm table-hover align-middle mb-0">
-                        <thead className="table-light">
-                          <tr>
-                            <th>Producto</th>
-                            <th className="text-center">Unidades</th>
-                            <th className="text-end">Total Vendido</th>
-                            {usuario?.rol === 'admin' && <th className="text-end">Ganancia</th>}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(reporte.top_productos || []).length === 0 ? (
-                            <tr>
-                              <td colSpan={4} className="text-center text-muted py-4">
-                                Sin productos vendidos en el período.
-                              </td>
-                            </tr>
-                          ) : (
-                            reporte.top_productos.map((p, idx) => (
-                              <tr key={idx}>
-                                <td className="fw-semibold">{p.producto}</td>
-                                <td className="text-center">
-                                  <span className="badge bg-secondary">{p.unidades}</span>
-                                </td>
-                                <td className="text-end fw-bold text-primary">
-                                  ₡{Number(p.total_ventas).toLocaleString()}
-                                </td>
-                                {usuario?.rol === 'admin' && (
-                                  <td className="text-end fw-bold text-success">
-                                    ₡{Number(p.ganancia).toLocaleString()}
-                                  </td>
-                                )}
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      )}
+              <BotonAccion
+                type="submit"
+                className="btn btn-primary cajapos-btn-grande mt-auto"
+                disabled={efectivoContadoFinal === null}
+                cargando={cerrando}
+                textoCargando="Cerrando y respaldando..."
+                textoLento="Generando respaldo, no cierre la ventana..."
+              >
+                Cerrar turno y salir<kbd>Enter</kbd>
+              </BotonAccion>
+            </form>
+          </aside>
+        )}
+      </div>
     </div>
   );
 };
