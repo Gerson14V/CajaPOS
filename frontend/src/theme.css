@@ -1,28 +1,28 @@
 :root,
 [data-bs-theme="light"] {
-  --bakery-cream-bg: #f6f3ec;
-  --bakery-card-bg: #ffffff;
-  --bakery-espresso: #4e3629;
-  --bakery-espresso-light: #694b3a;
-  --bakery-soft-cream: #fbf7f0;
-  --bakery-soft-cream-hover: #f2eadc;
-  --bakery-soft-border: #dfd3c3;
-  --bakery-green: #4d9b60;
-  --bakery-green-hover: #3f8450;
-  --bakery-text: #36261c;
+  --color-fondo: #f6f3ec;
+  --color-tarjeta: #ffffff;
+  --color-primario: #4e3629;
+  --color-primario-claro: #694b3a;
+  --color-suave: #fbf7f0;
+  --color-suave-hover: #f2eadc;
+  --color-borde: #dfd3c3;
+  --color-exito: #4d9b60;
+  --color-exito-hover: #3f8450;
+  --color-texto: #36261c;
 
-  --bs-body-bg: var(--bakery-cream-bg);
-  --bs-body-color: var(--bakery-text);
+  --bs-body-bg: var(--color-fondo);
+  --bs-body-color: var(--color-texto);
   --bs-primary: #5c4033;
   --bs-primary-rgb: 92, 64, 51;
   --bs-success: #4d9b60;
   --bs-success-rgb: 77, 155, 96;
-  --bs-border-color: var(--bakery-soft-border);
+  --bs-border-color: var(--color-borde);
 }
 
 body {
-  background-color: var(--bakery-cream-bg) !important;
-  color: var(--bakery-text);
+  background-color: var(--color-fondo) !important;
+  color: var(--color-texto);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
@@ -36,8 +36,8 @@ body {
 
 /* Barra Superior Suave */
 .navbar.bg-primary {
-  background-color: var(--bakery-espresso) !important;
-  border-bottom: 2px solid var(--bakery-soft-border);
+  background-color: var(--color-primario) !important;
+  border-bottom: 2px solid var(--color-borde);
   padding-bottom: 0 !important;
 }
 
@@ -49,9 +49,9 @@ body {
 }
 
 .navbar .btn-light.text-primary {
-  background-color: var(--bakery-cream-bg) !important;
-  color: var(--bakery-espresso) !important;
-  border: 1px solid var(--bakery-soft-border) !important;
+  background-color: var(--color-fondo) !important;
+  color: var(--color-primario) !important;
+  border: 1px solid var(--color-borde) !important;
   border-bottom: none !important;
   font-weight: 700 !important;
 }
@@ -63,7 +63,7 @@ body {
 }
 
 .navbar .btn-outline-light:hover {
-  background-color: var(--bakery-espresso-light) !important;
+  background-color: var(--color-primario-claro) !important;
   color: #ffffff !important;
 }
 
@@ -134,20 +134,20 @@ body {
 
 /* Tarjetas y contenedores */
 .card {
-  background-color: var(--bakery-card-bg) !important;
-  border: 1px solid var(--bakery-soft-border) !important;
+  background-color: var(--color-tarjeta) !important;
+  border: 1px solid var(--color-borde) !important;
   border-radius: 10px !important;
 }
 
 .card-header {
-  border-bottom: 1px solid var(--bakery-soft-border) !important;
+  border-bottom: 1px solid var(--color-borde) !important;
   border-radius: 9px 9px 0 0 !important;
 }
 
 .card-header.bg-primary,
 .card-header.bg-dark,
 .modal-header.bg-primary {
-  background-color: var(--bakery-espresso) !important;
+  background-color: var(--color-primario) !important;
   color: #fbf7f0 !important;
 }
 
@@ -159,45 +159,45 @@ body {
 
 /* Barra de Escaneo */
 .input-group-text.bg-primary {
-  background-color: var(--bakery-espresso) !important;
-  border-color: var(--bakery-espresso) !important;
+  background-color: var(--color-primario) !important;
+  border-color: var(--color-primario) !important;
   color: #fbf7f0 !important;
 }
 
 .btn-primary {
-  background-color: var(--bakery-espresso) !important;
-  border-color: var(--bakery-espresso) !important;
+  background-color: var(--color-primario) !important;
+  border-color: var(--color-primario) !important;
   color: #ffffff !important;
 }
 
 .btn-primary:hover {
-  background-color: var(--bakery-espresso-light) !important;
-  border-color: var(--bakery-espresso-light) !important;
+  background-color: var(--color-primario-claro) !important;
+  border-color: var(--color-primario-claro) !important;
 }
 
 /* Botones de Acción Superiores en Crema Suave */
 .btn-accion-artesanal {
-  background-color: var(--bakery-soft-cream) !important;
+  background-color: var(--color-suave) !important;
   border: 1px solid #d5c5b0 !important;
-  color: var(--bakery-text) !important;
+  color: var(--color-texto) !important;
 }
 
 .btn-accion-artesanal:hover {
-  background-color: var(--bakery-soft-cream-hover) !important;
+  background-color: var(--color-suave-hover) !important;
   border-color: #bfa98e !important;
 }
 
 /* Botones Rápidos de Productos en Color Crema Suave */
 .btn-pan-rapido {
-  background-color: var(--bakery-soft-cream) !important;
+  background-color: var(--color-suave) !important;
   border: 1px solid #d8c8b4 !important;
   border-radius: 10px !important;
-  color: var(--bakery-text) !important;
+  color: var(--color-texto) !important;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04) !important;
 }
 
 .btn-pan-rapido:hover {
-  background-color: var(--bakery-soft-cream-hover) !important;
+  background-color: var(--color-suave-hover) !important;
   border-color: #bca58a !important;
   transform: translateY(-1px);
 }
@@ -208,25 +208,25 @@ body {
 
 /* Tarjetas de iconos de Configuración */
 .btn-config-tile {
-  background-color: var(--bakery-soft-cream) !important;
-  border: 1px solid var(--bakery-soft-border) !important;
-  color: var(--bakery-text) !important;
+  background-color: var(--color-suave) !important;
+  border: 1px solid var(--color-borde) !important;
+  color: var(--color-texto) !important;
   border-radius: 10px !important;
 }
 
 .btn-config-tile:hover {
-  background-color: var(--bakery-soft-cream-hover) !important;
+  background-color: var(--color-suave-hover) !important;
   transform: translateY(-2px);
 }
 
 /* Botones de éxito / F12 Cobrar suavizados */
 .btn-success {
-  background-color: var(--bakery-green) !important;
+  background-color: var(--color-exito) !important;
   border: 1px solid #3d804d !important;
 }
 
 .btn-success:hover {
-  background-color: var(--bakery-green-hover) !important;
+  background-color: var(--color-exito-hover) !important;
 }
 
 .btn-outline-success {
@@ -239,41 +239,6 @@ body {
   color: #b84a4a !important;
   border-color: #e0b4b4 !important;
   background-color: #fdf5f5 !important;
-}
-
-/* Marca de agua de baguettes artesanales fusionadas con el fondo blanco */
-.card-watermark-panes {
-  position: relative;
-  overflow: hidden;
-}
-
-.card-watermark-panes::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url('/baguettes.png');
-  background-repeat: no-repeat;
-  background-position: center 78%;
-  background-size: 460px auto;
-  opacity: 0.22;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.card-watermark-panes .table-responsive {
-  position: relative;
-  z-index: 1;
-}
-
-.card-watermark-panes .table,
-.card-watermark-panes .table tbody,
-.card-watermark-panes .table tbody tr,
-.card-watermark-panes .table tbody td {
-  background-color: transparent !important;
-}
-
-.card-watermark-panes .table-hover tbody tr:hover td {
-  background-color: rgba(140, 98, 57, 0.06) !important;
 }
 
 
@@ -301,22 +266,22 @@ body {
   gap: 0.15rem;
   height: 100%;
   padding: 0.6rem 0.85rem;
-  border: 1px solid var(--bakery-soft-border);
+  border: 1px solid var(--color-borde);
   border-radius: 10px;
-  background-color: var(--bakery-soft-cream);
+  background-color: var(--color-suave);
 }
 
 .cajapos-kpi-label {
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--bakery-espresso-light);
+  color: var(--color-primario-claro);
 }
 
 .cajapos-kpi-valor {
   font-size: 1.3rem;
   font-weight: 800;
-  color: var(--bakery-text);
+  color: var(--color-texto);
 }
 
 /* El corte anterior se atenúa mientras llega el nuevo, sin parpadear */
@@ -329,16 +294,16 @@ body {
 }
 
 /* ===================== Colores de marca en componentes Bootstrap ===================== */
-/* Bootstrap fija el azul al compilar: se reemplaza por el café de la panadería */
+/* Bootstrap fija el azul al compilar: se reemplaza por el color primario del tema */
 .btn-outline-primary {
-  --bs-btn-color: var(--bakery-espresso);
+  --bs-btn-color: var(--color-primario);
   --bs-btn-border-color: #b9a08a;
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--bakery-espresso);
-  --bs-btn-hover-border-color: var(--bakery-espresso);
+  --bs-btn-hover-bg: var(--color-primario);
+  --bs-btn-hover-border-color: var(--color-primario);
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--bakery-espresso-light);
-  --bs-btn-active-border-color: var(--bakery-espresso-light);
+  --bs-btn-active-bg: var(--color-primario-claro);
+  --bs-btn-active-border-color: var(--color-primario-claro);
   --bs-btn-disabled-color: #a38b78;
   --bs-btn-disabled-border-color: #d6c8ba;
   --bs-btn-focus-shadow-rgb: 92, 64, 51;
@@ -357,8 +322,8 @@ body {
 }
 
 .form-check-input:checked {
-  background-color: var(--bakery-espresso);
-  border-color: var(--bakery-espresso);
+  background-color: var(--color-primario);
+  border-color: var(--color-primario);
 }
 
 .form-check-input:focus {
@@ -367,16 +332,16 @@ body {
 }
 
 .list-group-item.active {
-  background-color: var(--bakery-espresso);
-  border-color: var(--bakery-espresso);
+  background-color: var(--color-primario);
+  border-color: var(--color-primario);
 }
 
 .badge.bg-primary {
-  background-color: var(--bakery-espresso) !important;
+  background-color: var(--color-primario) !important;
 }
 
 kbd {
-  background-color: var(--bakery-espresso);
+  background-color: var(--color-primario);
   font-size: 0.75em;
   padding: 0.1rem 0.35rem;
 }
@@ -388,7 +353,7 @@ kbd {
 }
 
 .modal-header.bg-success {
-  background-color: var(--bakery-green) !important;
+  background-color: var(--color-exito) !important;
 }
 
 /* Barras de desplazamiento discretas (tablas largas en corte y ventas del día) */
@@ -400,7 +365,7 @@ kbd {
 ::-webkit-scrollbar-thumb {
   background-color: #cdbba6;
   border-radius: 8px;
-  border: 2px solid var(--bakery-cream-bg);
+  border: 2px solid var(--color-fondo);
 }
 
 ::-webkit-scrollbar-track {
@@ -441,7 +406,7 @@ kbd {
   padding: 0.05rem 0.55rem;
   border-radius: 999px;
   background-color: #ece2d4;
-  color: var(--bakery-espresso);
+  color: var(--color-primario);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -468,11 +433,11 @@ kbd {
 }
 
 /* Tabla del ticket: encabezado fijo y filas cómodas de leer */
-.card-watermark-panes .table-responsive {
+.cajapos-tabla-ticket .table-responsive {
   max-height: 58vh;
 }
 
-.card-watermark-panes thead th {
+.cajapos-tabla-ticket thead th {
   position: sticky;
   top: 0;
   z-index: 2;

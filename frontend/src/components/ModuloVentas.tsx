@@ -635,7 +635,7 @@ export const ModuloVentas: React.FC = () => {
       {/* Área Principal: Tabla de Venta + Botones Rápidos */}
       <div className="row g-3">
         <div className={mostrarRapidos && botonesRapidos.length > 0 ? 'col-lg-8' : 'col-12'}>
-          <div className="card shadow-sm card-watermark-panes" style={{ minHeight: '58vh' }}>
+          <div className="card shadow-sm cajapos-tabla-ticket" style={{ minHeight: '58vh' }}>
             <div className="table-responsive">
               <table className="table table-hover align-middle mb-0">
                 <thead className="table-dark">

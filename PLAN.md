@@ -32,7 +32,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 
 ## Fase 3 — Temas y personalización
 
-- [ ] Pasar `theme-bakery.css` a `theme.css` con variables neutras (`--color-primario`, `--color-fondo`, …).
+- [x] Pasar `theme-bakery.css` a `theme.css` con variables neutras (`--color-primario`, `--color-fondo`, …).
 - [ ] Definir 8 temas predefinidos (azul neutro por defecto) y selector en Configuración; se aplican al iniciar.
 - [ ] Mantener el modo claro/oscuro por usuario funcionando con los 8 temas.
 - [ ] Subida de logo en Configuración (guardado en `storage`, validar tipo y tamaño); mostrar en barra superior. **No** en el tiquete.
