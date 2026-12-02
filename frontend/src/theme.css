@@ -8,24 +8,25 @@
 :root,
 [data-tema="azul"] { --tema-h: 212; --tema-s: 42%; }
 [data-tema="verde"] { --tema-h: 150; --tema-s: 38%; }
-[data-tema="turquesa"] { --tema-h: 186; --tema-s: 55%; }
+[data-tema="turquesa"] { --tema-h: 186; --tema-s: 40%; }
 [data-tema="morado"] { --tema-h: 265; --tema-s: 35%; }
 [data-tema="vino"] { --tema-h: 350; --tema-s: 48%; }
 [data-tema="terracota"] { --tema-h: 16; --tema-s: 55%; }
 [data-tema="cafe"] { --tema-h: 24; --tema-s: 30%; }
 [data-tema="grafito"] { --tema-h: 215; --tema-s: 10%; }
 
-/* Luminosidad del color del tema según el modo */
+/* Luminosidad del color del tema según el modo. Medido: con estos valores todo
+   texto sobre color del tema (y viceversa) pasa 4.5:1 en los 8 temas y ambos modos */
 :root {
-  --l-primario: 34%;
-  --l-primario-claro: 42%;
+  --l-primario: 32%;
+  --l-primario-claro: 37%;
   --l-primario-oscuro: 22%;
-  --l-acento: 34%;
+  --l-acento: 32%;
 }
 
 [data-bs-theme="dark"] {
-  --l-primario: 34%;
-  --l-primario-claro: 42%;
+  --l-primario: 32%;
+  --l-primario-claro: 37%;
   --l-primario-oscuro: 16%;
   --l-acento: 72%;
 }
