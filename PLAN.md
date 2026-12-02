@@ -80,8 +80,8 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 
 ## Fase 7 — Rendimiento
 
-- [ ] Revisar todas las peticiones que dispara la pantalla de ventas; ninguna debe tardar más de ~100 ms.
-- [ ] Confirmar que ninguna tarea pesada quede en el flujo de cobro.
+- [x] Revisar todas las peticiones que dispara la pantalla de ventas; ninguna debe tardar más de ~100 ms.
+- [x] Confirmar que ninguna tarea pesada quede en el flujo de cobro.
 
 ## Fase 8 — Pruebas finales y entrega
 

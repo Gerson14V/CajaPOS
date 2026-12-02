@@ -2,8 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Cliente;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ClienteService
@@ -14,7 +13,10 @@ class ClienteService
      */
     public function listarConUltimoMovimiento(bool $soloConDeuda): Collection
     {
-        $clientes = Cliente::where('activo', true)
+        // Sin modelos Eloquent: la caja carga a todos los clientes y armar cada modelo era lo más lento
+        $clientes = DB::table('clientes')
+            ->select(['id', 'nombre', 'telefono', 'notas', 'saldo_deudor', 'activo'])
+            ->where('activo', true)
             ->when($soloConDeuda, fn ($q) => $q->where('saldo_deudor', '>', 0))
             ->orderBy('nombre')
             ->get();
@@ -40,16 +42,24 @@ class ClienteService
             'm'
         )->where('n', 1)->get()->keyBy('cliente_id');
 
-        return $clientes->each(function (Cliente $cliente) use ($fiados, $movimientos) {
+        return $clientes->map(function ($cliente) use ($fiados, $movimientos) {
             $candidatos = array_filter([$fiados->get($cliente->id), $movimientos->get($cliente->id)]);
             usort($candidatos, fn ($a, $b) => strcmp($b->fecha, $a->fecha));
             $ultimo = $candidatos[0] ?? null;
 
-            $cliente->setAttribute('ultimo_movimiento', $ultimo ? [
-                'tipo' => $ultimo->tipo,
-                'monto' => (float) $ultimo->monto,
-                'fecha' => $ultimo->fecha,
-            ] : null);
+            return [
+                'id' => (int) $cliente->id,
+                'nombre' => $cliente->nombre,
+                'telefono' => $cliente->telefono,
+                'notas' => $cliente->notas,
+                'saldo_deudor' => (float) $cliente->saldo_deudor,
+                'activo' => (bool) $cliente->activo,
+                'ultimo_movimiento' => $ultimo ? [
+                    'tipo' => $ultimo->tipo,
+                    'monto' => (float) $ultimo->monto,
+                    'fecha' => $ultimo->fecha,
+                ] : null,
+            ];
         });
     }
 }
