@@ -1113,6 +1113,7 @@ kbd {
   display: flex !important;
   align-items: center;
   justify-content: space-between;
+  gap: 14px;
   min-height: 54px;
   padding: 0 18px !important;
   border-radius: 10px !important;
@@ -1714,4 +1715,78 @@ kbd {
   padding: 12px 34px;
   border-top: 1px solid var(--color-borde);
   background-color: var(--color-tarjeta);
+}
+
+/* ===================== Modal de cobro ===================== */
+.cajapos-modal-cobro {
+  max-width: 860px;
+}
+
+.cajapos-cobro {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 360px;
+}
+
+.cajapos-metodos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-right: 1px solid var(--color-borde);
+  background-color: var(--color-suave);
+}
+
+.cajapos-metodo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-texto);
+  font-weight: 700;
+  text-align: left;
+}
+
+.cajapos-metodo i {
+  color: var(--color-acento);
+  font-size: 1.2rem;
+}
+
+.cajapos-metodo:hover {
+  background-color: var(--color-suave-hover);
+}
+
+.cajapos-metodo.is-activo {
+  border-color: var(--color-primario);
+  background-color: var(--color-tarjeta);
+  box-shadow: inset 4px 0 0 var(--color-primario);
+}
+
+.cajapos-cobro-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+.cajapos-cuadre-caja.cajapos-vuelto {
+  border-color: transparent;
+  background-color: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.cajapos-cuadre-caja.cajapos-vuelto b {
+  color: var(--color-exito-texto);
+}
+
+.cajapos-modal-pie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--color-borde);
+  background-color: var(--color-suave);
 }

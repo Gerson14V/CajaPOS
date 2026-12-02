@@ -949,39 +949,57 @@ export const ModuloVentas: React.FC = () => {
       {/* Modal F12 Cobrar */}
       {modalCobro && (
         <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
-          <div className="modal-dialog modal-lg modal-dialog-centered">
+          <div className="modal-dialog modal-dialog-centered cajapos-modal-cobro">
             <form
-              className="modal-content"
+              className="modal-content cajapos-modal"
               onSubmit={(e) => {
                 e.preventDefault();
                 confirmarVenta('completada');
               }}
             >
-              <div className="modal-header bg-success text-white">
-                <h5 className="modal-title fw-bold">Confirmar Cobro — Total: ₡{totalVenta.toLocaleString()}</h5>
-                <button type="button" className="btn-close btn-close-white" disabled={procesandoVenta} onClick={() => setModalCobro(false)} />
+              <div className="cajapos-modal-cab">
+                <h2>Cobrar</h2>
+                <button type="button" className="cajapos-modal-cerrar" disabled={procesandoVenta} onClick={() => setModalCobro(false)} aria-label="Cancelar cobro">
+                  <kbd>Esc</kbd>
+                </button>
               </div>
-              <div className="modal-body">
-                <div className="btn-group w-100 mb-3">
+              <div className="cajapos-cobro">
+                <div className="cajapos-metodos" role="radiogroup" aria-label="Forma de pago">
                   {(
                     [
                       ['efectivo', 'bi-cash-stack', 'Efectivo'],
-                      ['sinpe', 'bi-phone', 'SINPE'],
+                      ['sinpe', 'bi-phone', 'SINPE Móvil'],
                       ['tarjeta', 'bi-credit-card', 'Tarjeta'],
-                      ['credito', 'bi-journal-text', 'Crédito'],
+                      ['credito', 'bi-journal-text', 'Crédito (fiado)'],
                       ['mixto', 'bi-shuffle', 'Mixto'],
                     ] as const
                   ).map(([m, icono, etiqueta]) => (
                     <button
                       key={m}
                       type="button"
-                      className={`btn btn-lg fw-bold ${metodoPrincipal === m ? 'btn-primary' : 'btn-outline-primary'}`}
+                      role="radio"
+                      aria-checked={metodoPrincipal === m}
+                      className={`cajapos-metodo${metodoPrincipal === m ? ' is-activo' : ''}`}
                       onClick={() => setMetodoPrincipal(m)}
                     >
-                      <i className={`bi ${icono} me-1`} />
+                      <i className={`bi ${icono}`} aria-hidden="true" />
                       {etiqueta}
                     </button>
                   ))}
+                </div>
+
+                <div className="cajapos-cobro-detalle">
+                <div className="cajapos-cuadre mb-0">
+                  <div className="cajapos-cuadre-caja">
+                    <span>Total a cobrar</span>
+                    <b className="num">₡{totalVenta.toLocaleString('es-CR')}</b>
+                  </div>
+                  {metodoPrincipal === 'efectivo' && (
+                    <div className="cajapos-cuadre-caja cajapos-vuelto">
+                      <span>Vuelto</span>
+                      <b className="num">₡{Math.max(0, (Number(pagaCon) || 0) - totalVenta).toLocaleString('es-CR')}</b>
+                    </div>
+                  )}
                 </div>
 
                 {(metodoPrincipal === 'credito' || metodoPrincipal === 'mixto') && (
@@ -1013,56 +1031,41 @@ export const ModuloVentas: React.FC = () => {
                 )}
 
                 {metodoPrincipal === 'efectivo' && (
-                  <div className="bg-body-secondary p-3 rounded">
-                    <div className="d-flex flex-wrap gap-2 mb-3">
-                      <span className="small fw-bold text-muted align-self-center me-1">Billetes Rápidos:</span>
+                  <div>
+                    <label className="form-label fw-bold" htmlFor="paga-con">Paga con</label>
+                    <div className="cajapos-campo is-grande mb-2">
+                      <span aria-hidden="true">₡</span>
+                      <input
+                        id="paga-con"
+                        type="number"
+                        min="0"
+                        step="any"
+                        className="num"
+                        value={pagaCon}
+                        onKeyDown={(e) => {
+                          if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                        }}
+                        onChange={(e) => setPagaCon(e.target.value)}
+                        // El monto sugerido queda seleccionado: lo que se escriba lo reemplaza
+                        onFocus={(e) => e.target.select()}
+                        autoFocus
+                      />
+                    </div>
+                    <div className="cajapos-chips">
+                      <button type="button" onClick={() => setPagaCon(String(totalVenta))}>
+                        Pago exacto
+                      </button>
                       {[1000, 2000, 5000, 10000, 20000].map((billete) => (
-                        <button
-                          key={billete}
-                          type="button"
-                          className="btn btn-outline-success fw-bold"
-                          onClick={() => setPagaCon(String(billete))}
-                        >
-                          ₡{billete.toLocaleString()}
+                        <button key={billete} type="button" onClick={() => setPagaCon(String(billete))}>
+                          ₡{billete.toLocaleString('es-CR')}
                         </button>
                       ))}
-                      <button
-                        type="button"
-                        className="btn btn-outline-primary fw-bold"
-                        onClick={() => setPagaCon(String(totalVenta))}
-                      >
-                        Pago Exacto
-                      </button>
-                    </div>
-
-                    <div className="row g-3 align-items-center">
-                      <div className="col-md-6">
-                        <label className="form-label fw-bold">Paga con (₡):</label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          className="form-control form-control-lg fs-3 fw-bold"
-                          value={pagaCon}
-                          onKeyDown={(e) => {
-                            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                          }}
-                          onChange={(e) => setPagaCon(e.target.value)}
-                          autoFocus
-                        />
-                      </div>
-                      <div className="col-md-6 text-end">
-                        <div className="text-muted fw-semibold">Su Vuelto / Cambio:</div>
-                        <div className="display-6 fw-bold text-success">
-                          ₡{Math.max(0, (Number(pagaCon) || 0) - totalVenta).toLocaleString()}
-                        </div>
-                      </div>
                     </div>
                   </div>
                 )}
 
                 {metodoPrincipal === 'mixto' && (
-                  <div className="row g-2 bg-body-secondary p-3 rounded">
+                  <div className="row g-2">
                     <div className="col-6">
                       <label className="form-label fw-semibold">Monto en Efectivo (₡)</label>
                       <input type="number" min="0" step="any" className="form-control" value={montoEfectivoMixto} onKeyDown={(e) => { if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault(); }} onChange={(e) => setMontoEfectivoMixto(e.target.value)} />
@@ -1103,8 +1106,9 @@ export const ModuloVentas: React.FC = () => {
                     <i className="bi bi-exclamation-triangle-fill me-1" />El monto recibido en efectivo es menor al total a cobrar.
                   </div>
                 )}
+                </div>
               </div>
-              <div className="modal-footer">
+              <div className="cajapos-modal-pie">
                 <div className="form-check form-switch me-auto">
                   <input
                     id="imprimir-al-cobrar"
@@ -1117,18 +1121,18 @@ export const ModuloVentas: React.FC = () => {
                     <i className="bi bi-printer me-1" />Imprimir tiquete
                   </label>
                 </div>
-                <button type="button" className="btn btn-secondary btn-lg" disabled={procesandoVenta} onClick={() => setModalCobro(false)}>
-                  Cancelar (ESC)
+                <button type="button" className="btn btn-outline-secondary" disabled={procesandoVenta} onClick={() => setModalCobro(false)}>
+                  Cancelar <kbd className="ms-1">Esc</kbd>
                 </button>
                 <BotonAccion
                   type="submit"
-                  className="btn btn-success btn-lg px-5 fw-bold"
+                  className="btn btn-primary cajapos-btn-grande"
                   disabled={!cobroValido}
                   cargando={procesandoVenta}
                   textoCargando="Registrando venta..."
                   textoLento="El servidor está ocupado, reintentando..."
                 >
-                  Confirmar y Registrar Venta
+                  Confirmar cobro<kbd>Enter</kbd>
                 </BotonAccion>
               </div>
             </form>
