@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePos } from '../context/PosContext';
-import { api, setAuthToken, mensajeError } from '../api/client';
+import { api, setAuthToken, mensajeError, urlLogo } from '../api/client';
 import { BotonAccion } from './BotonAccion';
 import { fechaLocalISO } from '../utils/fechaLocal';
 import { numeroTurno } from '../utils/ticket';
@@ -185,6 +185,9 @@ export const LoginTurnoModal: React.FC = () => {
                 <div className="small text-uppercase fw-bold opacity-75 mb-1" style={{ letterSpacing: '1px' }}>
                   Sistema de Punto de Venta
                 </div>
+                {configuracion['logo_archivo'] && (
+                  <img src={urlLogo(configuracion['logo_archivo'])} alt="Logo" className="cajapos-logo cajapos-logo-ingreso mb-3" />
+                )}
                 <h3 className="fw-bold mb-3">{nombreNegocio}</h3>
                 <p className="small opacity-75 lh-base">
                   Control transaccional de caja, inventario y proveedores con protección local ante cortes de energía.

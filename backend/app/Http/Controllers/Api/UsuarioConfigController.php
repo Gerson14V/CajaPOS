@@ -7,12 +7,14 @@ use App\Models\ConfiguracionSistema;
 use App\Models\TurnoCaja;
 use App\Models\Usuario;
 use App\Services\BackupService;
+use App\Services\LogoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class UsuarioConfigController extends Controller
 {
@@ -58,6 +60,7 @@ class UsuarioConfigController extends Controller
             'nombre_negocio',
             'fondo_inicial_sugerido',
             'tema_color',
+            'logo_archivo',
         ])->pluck('valor', 'clave');
 
         $turno = TurnoCaja::select('id', 'numero_dia', 'fecha_apertura', 'estado')
@@ -134,6 +137,38 @@ class UsuarioConfigController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json(['usuario' => $request->user()]);
+    }
+
+    public function subirLogo(Request $request, LogoService $logoService): JsonResponse
+    {
+        $request->validate([
+            // Sin SVG: puede llevar scripts. 1 MB alcanza para un logo de barra superior.
+            'logo' => 'required|file|mimes:png,jpg,jpeg,webp|max:1024',
+        ], [
+            'logo.mimes' => 'El logo debe ser una imagen PNG, JPG o WEBP.',
+            'logo.max' => 'El logo no puede pesar más de 1 MB.',
+        ], [
+            'logo' => 'logo',
+        ]);
+
+        return response()->json(['logo_archivo' => $logoService->guardar($request->file('logo'))], 201);
+    }
+
+    public function eliminarLogo(LogoService $logoService): JsonResponse
+    {
+        $logoService->eliminar();
+
+        return response()->json(['logo_archivo' => null]);
+    }
+
+    /** Público: la pantalla de ingreso también muestra el logo. */
+    public function verLogo(LogoService $logoService): BinaryFileResponse
+    {
+        $ruta = $logoService->rutaActual();
+        abort_if($ruta === null, 404);
+
+        // La URL lleva el nombre del archivo, que cambia en cada subida: se puede guardar en caché
+        return response()->file($ruta, ['Cache-Control' => 'public, max-age=31536000, immutable']);
     }
 
     /** Preferencias propias de cada usuario (cualquier rol), como el modo claro u oscuro. */

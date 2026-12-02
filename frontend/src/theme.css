@@ -636,3 +636,47 @@ kbd {
   right: 0.9rem;
   color: var(--color-sobre-primario);
 }
+
+/* ===================== Logo del negocio ===================== */
+/* Fondo blanco fijo en ambos modos: la mayoría de logos están hechos para fondo claro */
+:root {
+  --color-fondo-logo: hsl(0 0% 100%);
+}
+
+.cajapos-logo {
+  display: inline-block;
+  object-fit: contain;
+  background-color: var(--color-fondo-logo);
+  border-radius: 6px;
+}
+
+.cajapos-logo-barra {
+  height: 34px;
+  max-width: 120px;
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+.cajapos-logo-ingreso {
+  display: block;
+  max-height: 72px;
+  max-width: 100%;
+  padding: 6px 10px;
+}
+
+.cajapos-logo-vista {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 80px;
+  border: 1px dashed var(--color-borde-fuerte);
+  border-radius: 8px;
+  background-color: var(--color-suave);
+}
+
+.cajapos-logo-vista .cajapos-logo {
+  max-width: 150px;
+  max-height: 70px;
+  padding: 4px;
+}

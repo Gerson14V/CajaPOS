@@ -3,6 +3,9 @@ import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 const baseURL = import.meta.env.DEV ? 'http://127.0.0.1:8000/api' : '/api';
 export const TOKEN_STORAGE_KEY = 'cajapos_auth_token';
 
+/** URL del logo del negocio; el nombre del archivo cambia en cada subida y evita la caché vieja. */
+export const urlLogo = (archivo: string): string => `${baseURL}/sistema/logo?v=${encodeURIComponent(archivo)}`;
+
 // La sesión se guarda en localStorage para sobrevivir a cerrar la ventana durante un turno
 // (al volver se pregunta si continuar). Se borra al cerrar turno o salir.
 export const setAuthToken = (token: string | null) => {

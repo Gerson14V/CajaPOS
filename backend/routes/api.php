@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 
 // Rutas públicas mínimas (pantalla de login)
 Route::get('sistema/publico', [UsuarioConfigController::class, 'estadoPublico']);
+Route::get('sistema/logo', [UsuarioConfigController::class, 'verLogo']);
 Route::post('auth/login', [UsuarioConfigController::class, 'login'])->middleware('throttle:10,1');
 
 // Rutas protegidas para operadores autenticados (Admin y Cajero)
@@ -61,6 +62,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('usuarios/{usuario}', [UsuarioConfigController::class, 'actualizarUsuario']);
         Route::delete('usuarios/{usuario}', [UsuarioConfigController::class, 'eliminarUsuario']);
         Route::put('configuracion', [UsuarioConfigController::class, 'actualizarConfiguracion']);
+        Route::post('configuracion/logo', [UsuarioConfigController::class, 'subirLogo']);
+        Route::delete('configuracion/logo', [UsuarioConfigController::class, 'eliminarLogo']);
         Route::get('inventario/movimientos', [ProductoController::class, 'historialMovimientos']);
         Route::post('sistema/backup', [ReporteBackupController::class, 'ejecutarBackupManual']);
     });

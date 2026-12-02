@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { usePos } from '../context/PosContext';
-import { api, mensajeError } from '../api/client';
+import { api, mensajeError, urlLogo } from '../api/client';
 import { Usuario } from '../types/models';
 import { imprimirTicket } from '../utils/ticket';
 import { sonidos } from '../utils/sonidos';
@@ -58,6 +58,7 @@ export const ModuloConfiguracion: React.FC = () => {
   const [creandoUsuario, setCreandoUsuario] = useState(false);
   const [procesandoUsuarioId, setProcesandoUsuarioId] = useState<number | null>(null);
   const [respaldando, setRespaldando] = useState(false);
+  const [subiendoLogo, setSubiendoLogo] = useState(false);
   const [editandoUsuario, setEditandoUsuario] = useState<Usuario | null>(null);
   const [editNombre, setEditNombre] = useState('');
   const [editUsername, setEditUsername] = useState('');
@@ -104,6 +105,44 @@ export const ModuloConfiguracion: React.FC = () => {
     aplicarTema(temaEnVista);
     return () => aplicarTema(temaGuardado);
   }, [temaEnVista, temaGuardado]);
+
+  // El logo se sube apenas se elige el archivo (no espera a "Guardar Cambios")
+  const subirLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo || subiendoLogo) return;
+    if (archivo.size > 1024 * 1024) {
+      setMensaje({ tipo: 'danger', texto: 'El logo no puede pesar más de 1 MB.' });
+      return;
+    }
+    setSubiendoLogo(true);
+    try {
+      const datos = new FormData();
+      datos.append('logo', archivo);
+      // Sin este encabezado axios convertiría el FormData a JSON y el archivo no llegaría
+      await api.post('/configuracion/logo', datos, { headers: { 'Content-Type': 'multipart/form-data' } });
+      await recargarCatalogos();
+      setMensaje({ tipo: 'success', texto: 'Logo actualizado.' });
+    } catch (err) {
+      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo subir el logo.') });
+    } finally {
+      setSubiendoLogo(false);
+    }
+  };
+
+  const quitarLogo = async () => {
+    if (subiendoLogo) return;
+    setSubiendoLogo(true);
+    try {
+      await api.delete('/configuracion/logo');
+      await recargarCatalogos();
+      setMensaje({ tipo: 'success', texto: 'Logo quitado.' });
+    } catch (err) {
+      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo quitar el logo.') });
+    } finally {
+      setSubiendoLogo(false);
+    }
+  };
 
   const guardarConfiguracion = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -485,6 +524,31 @@ export const ModuloConfiguracion: React.FC = () => {
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Dirección</label>
                     <input className="form-control" value={formConfig['direccion_negocio'] || ''} onChange={(e) => setFormConfig({ ...formConfig, direccion_negocio: e.target.value })} />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label fw-semibold d-block">Logo del negocio</label>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                      <div className="cajapos-logo-vista">
+                        {configuracion['logo_archivo'] ? (
+                          <img src={urlLogo(configuracion['logo_archivo'])} alt="Logo actual" className="cajapos-logo" />
+                        ) : (
+                          <span className="text-muted small">Sin logo</span>
+                        )}
+                      </div>
+                      <label className={`btn btn-outline-primary mb-0${subiendoLogo ? ' disabled' : ''}`}>
+                        <i className="bi bi-upload me-1" />
+                        {subiendoLogo ? 'Procesando...' : configuracion['logo_archivo'] ? 'Cambiar logo' : 'Subir logo'}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={subirLogo} disabled={subiendoLogo} />
+                      </label>
+                      {configuracion['logo_archivo'] && (
+                        <button type="button" className="btn btn-outline-danger" onClick={quitarLogo} disabled={subiendoLogo}>
+                          <i className="bi bi-trash me-1" />Quitar logo
+                        </button>
+                      )}
+                    </div>
+                    <div className="form-text">
+                      PNG, JPG o WEBP de hasta 1 MB. Se muestra en la barra superior y en la pantalla de ingreso; nunca en el tiquete.
+                    </div>
                   </div>
                 </div>
               </div>

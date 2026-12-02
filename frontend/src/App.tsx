@@ -7,7 +7,7 @@ import { ModuloProductosInventario } from './components/ModuloProductosInventari
 import { ModuloProveedores } from './components/ModuloProveedores';
 import { ModuloCorteReportes } from './components/ModuloCorteReportes';
 import { ModuloConfiguracion } from './components/ModuloConfiguracion';
-import { api, mensajeError } from './api/client';
+import { api, mensajeError, urlLogo } from './api/client';
 import { BotonAccion } from './components/BotonAccion';
 import { fechaLocalISO } from './utils/fechaLocal';
 import { numeroTurno } from './utils/ticket';
@@ -182,7 +182,11 @@ const MainLayout: React.FC = () => {
             className="navbar-brand fw-bold fs-4 me-4 cajapos-brand"
             title={configuracion['nombre_negocio'] || 'CajaPOS'}
           >
-            <i className="bi bi-basket2-fill me-1" />
+            {configuracion['logo_archivo'] ? (
+              <img src={urlLogo(configuracion['logo_archivo'])} alt="Logo" className="cajapos-logo cajapos-logo-barra me-2" />
+            ) : (
+              <i className="bi bi-basket2-fill me-1" />
+            )}
             <span className="cajapos-brand-texto">{configuracion['nombre_negocio'] || 'CajaPOS'}</span>
           </span>
 
