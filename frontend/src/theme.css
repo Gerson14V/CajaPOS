@@ -152,102 +152,145 @@ body {
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease !important;
 }
 
-/* Barra Superior Suave */
-.navbar.bg-primary {
-  background-color: var(--color-primario) !important;
-  border-bottom: 2px solid var(--color-borde);
-  padding-bottom: 0 !important;
+/* ===================== Barra lateral de módulos ===================== */
+:root {
+  --ancho-riel: 92px;
+  --color-riel-texto: hsl(var(--tema-h) 30% 88%);
 }
 
-.navbar .btn {
-  border-radius: 8px 8px 0 0 !important;
-  border-bottom: none !important;
-  padding: 0.5rem 1rem !important;
-  margin-bottom: -2px;
+.cajapos-app {
+  display: flex;
+  min-height: 100vh;
 }
 
-.navbar .btn-light.text-primary {
-  background-color: var(--color-fondo) !important;
-  color: var(--color-acento) !important;
-  border: 1px solid var(--color-borde) !important;
-  border-bottom: none !important;
-  font-weight: 700 !important;
-}
-
-.navbar .btn-outline-light {
-  color: var(--color-sobre-primario) !important;
-  border-color: color-mix(in srgb, var(--color-sobre-primario) 15%, transparent) !important;
-  background-color: var(--color-velo-claro);
-}
-
-.navbar .btn-outline-light:hover {
-  background-color: var(--color-primario-claro) !important;
-  color: var(--color-sobre-primario) !important;
-}
-
-/* Navbar en una sola fila: los botones nunca se parten en dos líneas */
-.cajapos-navbar .btn,
-.cajapos-usuario {
-  white-space: nowrap;
-}
-
-.cajapos-brand {
+.cajapos-contenido {
+  flex: 1;
   min-width: 0;
+}
+
+.cajapos-riel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex: 0 0 var(--ancho-riel);
+  flex-direction: column;
+  gap: 4px;
+  height: 100vh;
+  padding: 12px 8px;
+  overflow-y: auto;
+  background-color: var(--color-primario-oscuro);
+  color: var(--color-riel-texto);
+}
+
+.cajapos-riel-marca {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 10px;
+  background-color: var(--color-fondo-logo);
+  color: hsl(var(--tema-h) var(--tema-s) 34%);
+  font-size: 1.7rem;
+  overflow: hidden;
+}
+
+.cajapos-riel-marca .cajapos-logo {
+  max-width: 48px;
+  max-height: 48px;
+}
+
+.cajapos-riel-item {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 9px 2px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.cajapos-riel-item i {
+  font-size: 1.4rem;
+}
+
+.cajapos-riel-item kbd {
+  border-color: color-mix(in srgb, var(--color-riel-texto) 40%, transparent);
+  background: transparent;
+  color: inherit;
+  font-size: 0.7rem;
+}
+
+.cajapos-riel-item:hover {
+  background-color: var(--color-primario);
+}
+
+.cajapos-riel-item.is-activo {
+  background-color: var(--color-fondo);
+  color: var(--color-acento);
+  font-weight: 700;
+}
+
+.cajapos-riel-item.is-activo kbd {
+  border-color: var(--color-borde-fuerte);
+}
+
+.cajapos-riel-item:focus-visible,
+.cajapos-riel-modo:focus-visible {
+  outline: 2px solid var(--color-riel-texto);
+  outline-offset: 1px;
+}
+
+.cajapos-riel-pie {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 0.8rem;
+}
+
+.cajapos-riel-modo {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+}
+
+.cajapos-riel-modo:hover {
+  background-color: var(--color-primario);
+}
+
+.cajapos-avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--color-primario-claro);
+  color: var(--color-sobre-primario);
+  font-weight: 700;
+}
+
+.cajapos-riel-usuario {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Monitores de caja 1366x768 (o 1920 con escalado DPI 125-150 %) */
-@media (max-width: 1440px) {
-  .cajapos-navbar .navbar-brand {
-    font-size: 1.1rem !important;
-    margin-right: 0.75rem !important;
-  }
-
-  .cajapos-navbar .cajapos-nav-modulos {
-    gap: 0.35rem !important;
-  }
-
-  .cajapos-navbar .btn {
-    padding: 0.4rem 0.55rem !important;
-    font-size: 0.9rem;
-  }
-
-  .cajapos-usuario {
-    font-size: 0.85rem !important;
-    padding: 0.4rem 0.6rem !important;
-  }
-
-  .cajapos-usuario .cajapos-nav-extra {
-    display: none;
-  }
-
-  .cajapos-acciones-venta .btn {
-    padding: 0.375rem 0.65rem;
-    font-size: 0.92rem;
-  }
+.cajapos-riel-salir {
+  border: 1px solid color-mix(in srgb, var(--color-riel-texto) 40%, transparent) !important;
+  color: var(--color-riel-texto) !important;
 }
 
-/* Pantallas aún más angostas (menos de 1280 px útiles, p. ej. 1366 con escalado 125 % ≈ 1093 px) */
-@media (max-width: 1279.98px) {
-  .cajapos-nav-extra,
-  .cajapos-brand-texto {
-    display: none;
-  }
-
-  .cajapos-navbar .navbar-brand {
-    margin-right: 0.5rem !important;
-  }
-
-  .cajapos-acciones-venta {
-    gap: 0.35rem !important;
-  }
-
-  .cajapos-acciones-venta .btn {
-    padding: 0.35rem 0.5rem;
-    font-size: 0.85rem;
-  }
+.cajapos-riel-salir:hover {
+  background-color: var(--color-primario) !important;
 }
 
 /* Tarjetas y contenedores */
@@ -608,7 +651,6 @@ kbd {
     opacity: 1;
   }
 
-  .navbar,
   .no-print,
   .btn,
   .alert {
@@ -686,13 +728,6 @@ kbd {
   object-fit: contain;
   background-color: var(--color-fondo-logo);
   border-radius: 6px;
-}
-
-.cajapos-logo-barra {
-  height: 34px;
-  max-width: 120px;
-  padding: 2px 4px;
-  vertical-align: middle;
 }
 
 .cajapos-logo-ingreso {

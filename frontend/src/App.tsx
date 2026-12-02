@@ -172,133 +172,100 @@ const MainLayout: React.FC = () => {
   const diferenciaSalir =
     efectivoContadoSalir !== '' ? Number(efectivoContadoSalir) - efectivoEsperadoSalir : 0;
 
+  const modulos = [
+    { id: 'ventas', nombre: 'Ventas', titulo: 'Ventas', icono: 'bi-cart3', tecla: 'F1', visible: true },
+    { id: 'clientes', nombre: 'Clientes', titulo: 'Clientes y fiados', icono: 'bi-people', tecla: 'F2', visible: clientesVisible },
+    { id: 'productos_inventario', nombre: 'Productos', titulo: 'Productos e inventario', icono: 'bi-box-seam', tecla: 'F3', visible: true },
+    { id: 'proveedores', nombre: 'Proveedores', titulo: 'Proveedores', icono: 'bi-truck', tecla: 'F4', visible: true },
+    { id: 'corte', nombre: 'Corte', titulo: 'Corte y reportes', icono: 'bi-cash-coin', tecla: null, visible: true },
+    { id: 'config', nombre: 'Ajustes', titulo: 'Configuración', icono: 'bi-sliders', tecla: null, visible: usuario?.rol === 'admin' },
+  ] as const;
+
+  const iniciales = (usuario?.nombre ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+
   return (
-    <div className="min-vh-100 bg-body">
+    <div className="cajapos-app">
       <LoginTurnoModal />
 
-      <nav className="navbar navbar-expand-lg bg-primary navbar-dark shadow-sm px-3 py-2 cajapos-navbar">
-        <div className="container-fluid px-0 flex-nowrap">
-          <span
-            className="navbar-brand fw-bold fs-4 me-4 cajapos-brand"
-            title={configuracion['nombre_negocio'] || 'CajaPOS'}
-          >
-            {configuracion['logo_archivo'] ? (
-              <img src={urlLogo(configuracion['logo_archivo'])} alt="Logo" className="cajapos-logo cajapos-logo-barra me-2" />
-            ) : (
-              <i className="bi bi-basket2-fill me-1" />
-            )}
-            <span className="cajapos-brand-texto">{configuracion['nombre_negocio'] || 'CajaPOS'}</span>
-          </span>
-
-          <div className="d-flex flex-nowrap gap-2 me-auto cajapos-nav-modulos">
-            <button
-              className={`btn fw-bold ${moduloActivo === 'ventas' ? 'btn-light text-primary' : 'btn-outline-light'}`}
-              onClick={() => setModuloActivo('ventas')}
-            >
-              F1 Ventas
-            </button>
-
-            {clientesVisible && (
-              <button
-                className={`btn fw-bold ${moduloActivo === 'clientes' ? 'btn-light text-primary' : 'btn-outline-light'}`}
-                onClick={() => setModuloActivo('clientes')}
-              >
-                F2 Clientes<span className="cajapos-nav-extra"> / Fiados</span>
-              </button>
-            )}
-
-            <button
-              className={`btn fw-bold ${moduloActivo === 'productos_inventario' ? 'btn-light text-primary' : 'btn-outline-light'}`}
-              onClick={() => setModuloActivo('productos_inventario')}
-            >
-              F3 Productos<span className="cajapos-nav-extra">/Inventario</span>
-            </button>
-
-            <button
-              className={`btn fw-bold ${moduloActivo === 'proveedores' ? 'btn-light text-primary' : 'btn-outline-light'}`}
-              onClick={() => setModuloActivo('proveedores')}
-            >
-              F4 Proveedores
-            </button>
-
-            <button
-              className={`btn fw-bold ${moduloActivo === 'corte' ? 'btn-light text-primary' : 'btn-outline-light'}`}
-              onClick={() => setModuloActivo('corte')}
-            >
-              Corte<span className="cajapos-nav-extra"> y Reportes</span>
-            </button>
-
-            {usuario?.rol === 'admin' && (
-              <button
-                className={`btn fw-bold ${moduloActivo === 'config' ? 'btn-light text-primary' : 'btn-outline-light'}`}
-                onClick={() => setModuloActivo('config')}
-                title="Configuración"
-              >
-                <i className="bi bi-gear-fill" />
-                <span className="cajapos-nav-extra ms-1">Configuración</span>
-              </button>
-            )}
-          </div>
-
-          <div className="d-flex align-items-center flex-shrink-0 gap-2 text-white pb-1 ms-2">
-            
-            {usuario && (
-              <>
-                <span
-                  className="badge bg-light text-dark fs-6 px-3 py-2 cajapos-usuario"
-                  title={`${usuario.nombre} (${usuario.rol.toUpperCase()})`}
-                >
-                  <i className="bi bi-person-fill me-1" />
-                  {usuario.nombre}
-                  <span className="cajapos-nav-extra"> ({usuario.rol.toUpperCase()})</span>
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-light px-2 py-1"
-                  onClick={alternarModo}
-                  title={usuario.tema_preferido === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                  aria-label={usuario.tema_preferido === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-                >
-                  <i className={`bi ${usuario.tema_preferido === 'dark' ? 'bi-sun-fill' : 'bi-moon-stars-fill'}`} />
-                </button>
-                <BotonAccion
-                  className="btn btn-sm btn-danger fw-bold px-3 py-1"
-                  onClick={abrirModalSalir}
-                  cargando={abriendoSalir}
-                  textoCargando="Salir"
-                >
-                  Salir
-                </BotonAccion>
-              </>
-            )}
-          </div>
+      <nav className="cajapos-riel no-print" aria-label="Módulos">
+        <div className="cajapos-riel-marca" title={configuracion['nombre_negocio'] || 'CajaPOS'}>
+          {configuracion['logo_archivo'] ? (
+            <img src={urlLogo(configuracion['logo_archivo'])} alt={configuracion['nombre_negocio'] || 'Logo'} className="cajapos-logo" />
+          ) : (
+            <i className="bi bi-shop" aria-hidden="true" />
+          )}
         </div>
+
+        {modulos
+          .filter((m) => m.visible)
+          .map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`cajapos-riel-item${moduloVisible === m.id ? ' is-activo' : ''}`}
+              aria-current={moduloVisible === m.id ? 'page' : undefined}
+              title={m.tecla ? `${m.titulo} (${m.tecla})` : m.titulo}
+              onClick={() => setModuloActivo(m.id)}
+            >
+              <i className={`bi ${m.icono}`} aria-hidden="true" />
+              <span>{m.nombre}</span>
+              {m.tecla && <kbd>{m.tecla}</kbd>}
+            </button>
+          ))}
+
+        {usuario && (
+          <div className="cajapos-riel-pie">
+            <button
+              type="button"
+              className="cajapos-riel-modo"
+              onClick={alternarModo}
+              title={usuario.tema_preferido === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              aria-label={usuario.tema_preferido === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            >
+              <i className={`bi ${usuario.tema_preferido === 'dark' ? 'bi-sun' : 'bi-moon-stars'}`} />
+            </button>
+            <div className="cajapos-avatar" title={`${usuario.nombre} (${usuario.rol})`} aria-hidden="true">
+              {iniciales}
+            </div>
+            <span className="cajapos-riel-usuario">{usuario.nombre.split(' ')[0]}</span>
+            <BotonAccion className="btn btn-sm cajapos-riel-salir" onClick={abrirModalSalir} cargando={abriendoSalir} textoCargando="Salir">
+              Salir
+            </BotonAccion>
+          </div>
+        )}
       </nav>
 
-      {usuario && turnoDeOtroDia && moduloActivo !== 'corte' && (
-        <div className="cajapos-franja-turno no-print">
-          <i className="bi bi-clock-history fs-5" />
-          <span>
-            El turno #{numeroTurno(turno!)} está abierto desde el{' '}
-            <strong>
-              {new Date(turno!.fecha_apertura).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })}
-            </strong>{' '}
-            ({diasTurnoAbierto === 1 ? 'ayer' : `hace ${diasTurnoAbierto} días`}). Se recomienda cerrar el turno al final de cada día.
-          </span>
-          <button className="btn btn-sm btn-warning fw-bold ms-auto" onClick={() => setModuloActivo('corte')}>
-            <i className="bi bi-scissors me-1" />Ir al corte
-          </button>
-        </div>
-      )}
+      <div className="cajapos-contenido">
+        {usuario && turnoDeOtroDia && moduloActivo !== 'corte' && (
+          <div className="cajapos-franja-turno no-print">
+            <i className="bi bi-clock-history fs-5" />
+            <span>
+              El turno #{numeroTurno(turno!)} está abierto desde el{' '}
+              <strong>
+                {new Date(turno!.fecha_apertura).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })}
+              </strong>{' '}
+              ({diasTurnoAbierto === 1 ? 'ayer' : `hace ${diasTurnoAbierto} días`}). Se recomienda cerrar el turno al final de cada día.
+            </span>
+            <button className="btn btn-sm btn-warning fw-bold ms-auto" onClick={() => setModuloActivo('corte')}>
+              <i className="bi bi-scissors me-1" />Ir al corte
+            </button>
+          </div>
+        )}
 
-      <main>
-        {moduloVisible === 'ventas' && <ModuloVentas />}
-        {moduloVisible === 'clientes' && <ModuloClientes />}
-        {moduloVisible === 'productos_inventario' && <ModuloProductosInventario />}
-        {moduloVisible === 'proveedores' && <ModuloProveedores />}
-        {moduloVisible === 'corte' && <ModuloCorteReportes />}
-        {moduloVisible === 'config' && <ModuloConfiguracion />}
-      </main>
+        <main>
+          {moduloVisible === 'ventas' && <ModuloVentas />}
+          {moduloVisible === 'clientes' && <ModuloClientes />}
+          {moduloVisible === 'productos_inventario' && <ModuloProductosInventario />}
+          {moduloVisible === 'proveedores' && <ModuloProveedores />}
+          {moduloVisible === 'corte' && <ModuloCorteReportes />}
+          {moduloVisible === 'config' && <ModuloConfiguracion />}
+        </main>
+      </div>
 
       {/* Modal del botón "Salir" (Pregunta cuánto dinero hay en caja y cierra el turno) */}
       {modalSalir && (
