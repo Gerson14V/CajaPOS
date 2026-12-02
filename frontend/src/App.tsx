@@ -165,17 +165,17 @@ const MainLayout: React.FC = () => {
     <div className="min-vh-100 bg-body">
       <LoginTurnoModal />
 
-      <nav className="navbar navbar-expand-lg bg-primary navbar-dark shadow-sm px-3 py-2 panpos-navbar">
+      <nav className="navbar navbar-expand-lg bg-primary navbar-dark shadow-sm px-3 py-2 cajapos-navbar">
         <div className="container-fluid px-0 flex-nowrap">
           <span
-            className="navbar-brand fw-bold fs-4 me-4 panpos-brand"
+            className="navbar-brand fw-bold fs-4 me-4 cajapos-brand"
             title={configuracion['nombre_negocio'] || 'PanPOS'}
           >
             <i className="bi bi-basket2-fill me-1" />
-            <span className="panpos-brand-texto">{configuracion['nombre_negocio'] || 'PanPOS'}</span>
+            <span className="cajapos-brand-texto">{configuracion['nombre_negocio'] || 'PanPOS'}</span>
           </span>
 
-          <div className="d-flex flex-nowrap gap-2 me-auto panpos-nav-modulos">
+          <div className="d-flex flex-nowrap gap-2 me-auto cajapos-nav-modulos">
             <button
               className={`btn fw-bold ${moduloActivo === 'ventas' ? 'btn-light text-primary' : 'btn-outline-light'}`}
               onClick={() => setModuloActivo('ventas')}
@@ -188,7 +188,7 @@ const MainLayout: React.FC = () => {
                 className={`btn fw-bold ${moduloActivo === 'clientes' ? 'btn-light text-primary' : 'btn-outline-light'}`}
                 onClick={() => setModuloActivo('clientes')}
               >
-                F2 Clientes<span className="panpos-nav-extra"> / Fiados</span>
+                F2 Clientes<span className="cajapos-nav-extra"> / Fiados</span>
               </button>
             )}
 
@@ -196,7 +196,7 @@ const MainLayout: React.FC = () => {
               className={`btn fw-bold ${moduloActivo === 'productos_inventario' ? 'btn-light text-primary' : 'btn-outline-light'}`}
               onClick={() => setModuloActivo('productos_inventario')}
             >
-              F3 Productos<span className="panpos-nav-extra">/Inventario</span>
+              F3 Productos<span className="cajapos-nav-extra">/Inventario</span>
             </button>
 
             <button
@@ -210,7 +210,7 @@ const MainLayout: React.FC = () => {
               className={`btn fw-bold ${moduloActivo === 'corte' ? 'btn-light text-primary' : 'btn-outline-light'}`}
               onClick={() => setModuloActivo('corte')}
             >
-              Corte<span className="panpos-nav-extra"> y Reportes</span>
+              Corte<span className="cajapos-nav-extra"> y Reportes</span>
             </button>
 
             {usuario?.rol === 'admin' && (
@@ -220,7 +220,7 @@ const MainLayout: React.FC = () => {
                 title="Configuración"
               >
                 <i className="bi bi-gear-fill" />
-                <span className="panpos-nav-extra ms-1">Configuración</span>
+                <span className="cajapos-nav-extra ms-1">Configuración</span>
               </button>
             )}
           </div>
@@ -230,12 +230,12 @@ const MainLayout: React.FC = () => {
             {usuario && (
               <>
                 <span
-                  className="badge bg-light text-dark fs-6 px-3 py-2 panpos-usuario"
+                  className="badge bg-light text-dark fs-6 px-3 py-2 cajapos-usuario"
                   title={`${usuario.nombre} (${usuario.rol.toUpperCase()})`}
                 >
                   <i className="bi bi-person-fill me-1" />
                   {usuario.nombre}
-                  <span className="panpos-nav-extra"> ({usuario.rol.toUpperCase()})</span>
+                  <span className="cajapos-nav-extra"> ({usuario.rol.toUpperCase()})</span>
                 </span>
                 <BotonAccion
                   className="btn btn-sm btn-danger fw-bold px-3 py-1"
@@ -252,7 +252,7 @@ const MainLayout: React.FC = () => {
       </nav>
 
       {usuario && turnoDeOtroDia && moduloActivo !== 'corte' && (
-        <div className="panpos-franja-turno no-print">
+        <div className="cajapos-franja-turno no-print">
           <i className="bi bi-clock-history fs-5" />
           <span>
             El turno #{numeroTurno(turno!)} está abierto desde el{' '}

@@ -337,7 +337,7 @@ export const LoginTurnoModal: React.FC = () => {
                     </label>
                     <input
                       type="text"
-                      name="panpos-usuario"
+                      name="cajapos-usuario"
                       className="form-control form-control-lg"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
@@ -361,8 +361,8 @@ export const LoginTurnoModal: React.FC = () => {
                     <input
                       ref={passwordRef}
                       type="text"
-                      name="panpos-clave"
-                      className="form-control form-control-lg panpos-clave"
+                      name="cajapos-clave"
+                      className="form-control form-control-lg cajapos-clave"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       onKeyDown={revisarTeclado}

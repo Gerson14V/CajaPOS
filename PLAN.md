@@ -19,7 +19,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 - [x] Instalador: `CajaPOS_Setup.iss` con **AppId nuevo**, nombre "CajaPOS", publicador genérico, carpeta `C:\CajaPOS`, versión 1.0.0.
 - [x] Reemplazar `assets/panpos.ico` y `assets/logo.jpg` por el logo genérico (`assets/cajapos.ico`, `assets/cajapos-logo.svg`) y los íconos de `frontend/public/`.
 - [x] `index.html`: título "CajaPOS - Punto de venta" (el lanzador busca la ventana por ese título exacto).
-- [ ] Renombrar clases `panpos-*` → `cajapos-*` y el plugin de Vite `panpos-iconos-incrustados`.
+- [x] Renombrar clases `panpos-*` → `cajapos-*` y el plugin de Vite `panpos-iconos-incrustados`.
 - [ ] Renombrar `PanPosCoreTest` → `CajaPosCoreTest`.
 - [ ] Textos de interfaz: "Botones rápidos de panadería" → "Botones rápidos"; quitar cualquier otra mención a panadería.
 - [ ] Buscar al final: `grep -rniE "panader|don paco|bakery|panpos|reposter"` debe salir vacío (excepto `node_modules`/`vendor`).

@@ -36,7 +36,7 @@ export const AvisoFlotante: React.FC<{ aviso: Aviso | null; alCerrar: () => void
   if (!aviso) return null;
 
   return (
-    <div className="panpos-aviso-flotante no-print" role={aviso.tipo === 'danger' ? 'alert' : 'status'} aria-live="polite">
+    <div className="cajapos-aviso-flotante no-print" role={aviso.tipo === 'danger' ? 'alert' : 'status'} aria-live="polite">
       <div className={`alert alert-${aviso.tipo} shadow d-flex align-items-center gap-2 py-2 px-3 mb-0`}>
         <i className={`bi ${ICONOS[aviso.tipo]} fs-5 flex-shrink-0`} />
         <span className="fw-semibold flex-grow-1">{aviso.texto}</span>

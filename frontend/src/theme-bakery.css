@@ -68,12 +68,12 @@ body {
 }
 
 /* Navbar en una sola fila: los botones nunca se parten en dos líneas */
-.panpos-navbar .btn,
-.panpos-usuario {
+.cajapos-navbar .btn,
+.cajapos-usuario {
   white-space: nowrap;
 }
 
-.panpos-brand {
+.cajapos-brand {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -82,30 +82,30 @@ body {
 
 /* Monitores de caja 1366x768 (o 1920 con escalado DPI 125-150 %) */
 @media (max-width: 1440px) {
-  .panpos-navbar .navbar-brand {
+  .cajapos-navbar .navbar-brand {
     font-size: 1.1rem !important;
     margin-right: 0.75rem !important;
   }
 
-  .panpos-navbar .panpos-nav-modulos {
+  .cajapos-navbar .cajapos-nav-modulos {
     gap: 0.35rem !important;
   }
 
-  .panpos-navbar .btn {
+  .cajapos-navbar .btn {
     padding: 0.4rem 0.55rem !important;
     font-size: 0.9rem;
   }
 
-  .panpos-usuario {
+  .cajapos-usuario {
     font-size: 0.85rem !important;
     padding: 0.4rem 0.6rem !important;
   }
 
-  .panpos-usuario .panpos-nav-extra {
+  .cajapos-usuario .cajapos-nav-extra {
     display: none;
   }
 
-  .panpos-acciones-venta .btn {
+  .cajapos-acciones-venta .btn {
     padding: 0.375rem 0.65rem;
     font-size: 0.92rem;
   }
@@ -113,20 +113,20 @@ body {
 
 /* Pantallas aún más angostas (menos de 1280 px útiles, p. ej. 1366 con escalado 125 % ≈ 1093 px) */
 @media (max-width: 1279.98px) {
-  .panpos-nav-extra,
-  .panpos-brand-texto {
+  .cajapos-nav-extra,
+  .cajapos-brand-texto {
     display: none;
   }
 
-  .panpos-navbar .navbar-brand {
+  .cajapos-navbar .navbar-brand {
     margin-right: 0.5rem !important;
   }
 
-  .panpos-acciones-venta {
+  .cajapos-acciones-venta {
     gap: 0.35rem !important;
   }
 
-  .panpos-acciones-venta .btn {
+  .cajapos-acciones-venta .btn {
     padding: 0.35rem 0.5rem;
     font-size: 0.85rem;
   }
@@ -295,7 +295,7 @@ body {
 }
 
 /* Indicadores rápidos del corte */
-.panpos-kpi {
+.cajapos-kpi {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
@@ -306,25 +306,25 @@ body {
   background-color: var(--bakery-soft-cream);
 }
 
-.panpos-kpi-label {
+.cajapos-kpi-label {
   font-size: 0.78rem;
   font-weight: 700;
   text-transform: uppercase;
   color: var(--bakery-espresso-light);
 }
 
-.panpos-kpi-valor {
+.cajapos-kpi-valor {
   font-size: 1.3rem;
   font-weight: 800;
   color: var(--bakery-text);
 }
 
 /* El corte anterior se atenúa mientras llega el nuevo, sin parpadear */
-.panpos-corte-hoja {
+.cajapos-corte-hoja {
   transition: opacity 0.15s ease;
 }
 
-.panpos-corte-hoja.is-actualizando {
+.cajapos-corte-hoja.is-actualizando {
   opacity: 0.55;
 }
 
@@ -408,7 +408,7 @@ kbd {
 }
 
 /* Contraseña enmascarada sin type="password" (evita el autocompletado de Edge) */
-.panpos-clave {
+.cajapos-clave {
   -webkit-text-security: disc;
   font-family: monospace;
   letter-spacing: 0.15em;
@@ -416,17 +416,17 @@ kbd {
 
 /* ===================== Caja (F1 Ventas) ===================== */
 /* Aviso flotante: no empuja la tabla de venta hacia abajo */
-.panpos-aviso-flotante {
+.cajapos-aviso-flotante {
   position: fixed;
   bottom: 10px;
   left: 50%;
   z-index: 1090;
   width: min(760px, calc(100vw - 32px));
   transform: translateX(-50%);
-  animation: panpos-aparecer 0.18s ease-out;
+  animation: cajapos-aparecer 0.18s ease-out;
 }
 
-@keyframes panpos-aparecer {
+@keyframes cajapos-aparecer {
   from {
     opacity: 0;
     transform: translate(-50%, 8px);
@@ -437,7 +437,7 @@ kbd {
   }
 }
 
-.panpos-precio-rapido {
+.cajapos-precio-rapido {
   padding: 0.05rem 0.55rem;
   border-radius: 999px;
   background-color: #ece2d4;
@@ -446,7 +446,7 @@ kbd {
   font-weight: 700;
 }
 
-.panpos-sinpe-info {
+.cajapos-sinpe-info {
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -457,13 +457,13 @@ kbd {
   color: #1d4f7a;
 }
 
-.panpos-atajos {
+.cajapos-atajos {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 0.9rem;
 }
 
-.panpos-atajos kbd + kbd {
+.cajapos-atajos kbd + kbd {
   margin-left: 2px;
 }
 
@@ -479,7 +479,7 @@ kbd {
 }
 
 /* Franja de turno abierto desde otro día */
-.panpos-franja-turno {
+.cajapos-franja-turno {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -492,7 +492,7 @@ kbd {
 
 /* Impresión limpia para Corte de Caja */
 @media print {
-  .panpos-corte-hoja.is-actualizando {
+  .cajapos-corte-hoja.is-actualizando {
     opacity: 1;
   }
 

@@ -10,7 +10,7 @@ import { defineConfig, type Plugin } from 'vite'
  */
 function iconosIncrustados(): Plugin {
   return {
-    name: 'panpos-iconos-incrustados',
+    name: 'cajapos-iconos-incrustados',
     enforce: 'pre',
     transform(code, id) {
       if (!id.includes('bootstrap-icons') || !id.endsWith('.css')) return null

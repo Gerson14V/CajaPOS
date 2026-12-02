@@ -480,7 +480,7 @@ export const ModuloCorteReportes: React.FC = () => {
 
           {/* Hoja Limpia de Corte Estilo Eleventa */}
           {resumen && !resumen.sin_datos && (
-            <div className={`card shadow-sm mb-3 panpos-corte-hoja${cargandoCorte ? ' is-actualizando' : ''}`}>
+            <div className={`card shadow-sm mb-3 cajapos-corte-hoja${cargandoCorte ? ' is-actualizando' : ''}`}>
               <div className="card-header bg-body-tertiary py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                   {resumen.es_corte_dia ? (
@@ -549,29 +549,29 @@ export const ModuloCorteReportes: React.FC = () => {
               <div className="card-body p-4">
                 {/* Indicadores rápidos del turno / día */}
                 {resumen.estadisticas && (
-                  <div className="row g-2 mb-4 panpos-corte-kpis">
+                  <div className="row g-2 mb-4 cajapos-corte-kpis">
                     <div className="col-6 col-md-3">
-                      <div className="panpos-kpi">
-                        <span className="panpos-kpi-label"><i className="bi bi-receipt me-1" />Tickets</span>
-                        <span className="panpos-kpi-valor">{resumen.estadisticas.cantidad_tickets}</span>
+                      <div className="cajapos-kpi">
+                        <span className="cajapos-kpi-label"><i className="bi bi-receipt me-1" />Tickets</span>
+                        <span className="cajapos-kpi-valor">{resumen.estadisticas.cantidad_tickets}</span>
                       </div>
                     </div>
                     <div className="col-6 col-md-3">
-                      <div className="panpos-kpi">
-                        <span className="panpos-kpi-label"><i className="bi bi-calculator me-1" />Ticket promedio</span>
-                        <span className="panpos-kpi-valor">{colones(resumen.estadisticas.ticket_promedio)}</span>
+                      <div className="cajapos-kpi">
+                        <span className="cajapos-kpi-label"><i className="bi bi-calculator me-1" />Ticket promedio</span>
+                        <span className="cajapos-kpi-valor">{colones(resumen.estadisticas.ticket_promedio)}</span>
                       </div>
                     </div>
                     <div className="col-6 col-md-3">
-                      <div className="panpos-kpi">
-                        <span className="panpos-kpi-label"><i className="bi bi-basket2-fill me-1" />Artículos vendidos</span>
-                        <span className="panpos-kpi-valor">{resumen.estadisticas.articulos_vendidos}</span>
+                      <div className="cajapos-kpi">
+                        <span className="cajapos-kpi-label"><i className="bi bi-basket2-fill me-1" />Artículos vendidos</span>
+                        <span className="cajapos-kpi-valor">{resumen.estadisticas.articulos_vendidos}</span>
                       </div>
                     </div>
                     <div className="col-6 col-md-3">
-                      <div className="panpos-kpi">
-                        <span className="panpos-kpi-label"><i className="bi bi-clock me-1" />Primera / última venta</span>
-                        <span className="panpos-kpi-valor">
+                      <div className="cajapos-kpi">
+                        <span className="cajapos-kpi-label"><i className="bi bi-clock me-1" />Primera / última venta</span>
+                        <span className="cajapos-kpi-valor">
                           {momento(resumen.estadisticas.primera_venta)} – {momento(resumen.estadisticas.ultima_venta)}
                         </span>
                       </div>

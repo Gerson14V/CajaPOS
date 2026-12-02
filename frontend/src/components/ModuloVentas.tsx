@@ -601,7 +601,7 @@ export const ModuloVentas: React.FC = () => {
           )}
         </div>
 
-        <div className="col-lg-6 col-xxl-7 d-flex flex-wrap gap-2 justify-content-lg-end panpos-acciones-venta">
+        <div className="col-lg-6 col-xxl-7 d-flex flex-wrap gap-2 justify-content-lg-end cajapos-acciones-venta">
           
           <button className="btn btn-accion-artesanal" onClick={() => setModalComun(true)}>
             + Artículo Común
@@ -758,7 +758,7 @@ export const ModuloVentas: React.FC = () => {
                       >
                         <span className="d-flex flex-column align-items-center gap-1">
                           <span className="fw-bold fs-6 lh-sm text-wrap">{p.nombre}</span>
-                          <span className="panpos-precio-rapido">₡{Number(p.precio_venta).toLocaleString('es-CR')}</span>
+                          <span className="cajapos-precio-rapido">₡{Number(p.precio_venta).toLocaleString('es-CR')}</span>
                           {p.controlar_stock && Number(p.stock_actual) <= 5 && (
                             <span className={`badge ${Number(p.stock_actual) <= 0 ? 'bg-danger' : 'bg-warning text-dark'}`}>
                               {Number(p.stock_actual) <= 0 ? 'Agotado' : `Quedan ${p.stock_actual}`}
@@ -822,7 +822,7 @@ export const ModuloVentas: React.FC = () => {
       </div>
 
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-        <div className="panpos-atajos small text-muted">
+        <div className="cajapos-atajos small text-muted">
           <span><kbd>F12</kbd> Cobrar</span>
           <span><kbd>F6</kbd> Recuperar</span>
           <span><kbd>F7</kbd> Entrada</span>
@@ -1046,7 +1046,7 @@ export const ModuloVentas: React.FC = () => {
                 )}
 
                 {(metodoPrincipal === 'sinpe' || metodoPrincipal === 'mixto') && configuracion['sinpe_telefono_receptor'] && (
-                  <div className="panpos-sinpe-info mb-3">
+                  <div className="cajapos-sinpe-info mb-3">
                     <i className="bi bi-phone-fill fs-3" />
                     <div>
                       <div className="small fw-bold text-uppercase">SINPE Móvil del negocio</div>
