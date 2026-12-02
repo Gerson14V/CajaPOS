@@ -63,6 +63,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('usuarios/{usuario}', [UsuarioConfigController::class, 'eliminarUsuario']);
         Route::put('configuracion', [UsuarioConfigController::class, 'actualizarConfiguracion']);
         Route::post('configuracion/logo', [UsuarioConfigController::class, 'subirLogo']);
+        Route::post('sistema/asistente', [UsuarioConfigController::class, 'completarAsistente']);
         Route::delete('configuracion/logo', [UsuarioConfigController::class, 'eliminarLogo']);
         Route::get('inventario/movimientos', [ProductoController::class, 'historialMovimientos']);
         Route::post('sistema/backup', [ReporteBackupController::class, 'ejecutarBackupManual']);

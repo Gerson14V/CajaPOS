@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
         // 2. Parámetros iniciales de configuración del sistema
         $configuraciones = [
             ['clave' => 'nombre_negocio', 'valor' => 'Mi negocio', 'descripcion' => 'Nombre comercial mostrado en pantalla y tiquetes'],
+            ['clave' => 'asistente_completado', 'valor' => '0', 'descripcion' => 'El asistente de primer arranque ya se completó (hasta entonces no se puede vender)'],
             ['clave' => 'tema_color', 'valor' => 'azul', 'descripcion' => 'Tema de color de la interfaz (uno de los 8 predefinidos)'],
             ['clave' => 'simbolo_moneda', 'valor' => '₡', 'descripcion' => 'Símbolo monetario del sistema'],
             ['clave' => 'modulo_clientes_activo', 'valor' => '1', 'descripcion' => 'Habilita o oculta el módulo de Clientes y Fiados (F2)'],

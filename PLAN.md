@@ -56,9 +56,9 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 ## Fase 4 — Asistente de primer arranque
 
 - [ ] El asistente se diseña ya con la nueva línea visual de la fase 3B.
-- [ ] Clave de configuración `asistente_completado`.
+- [x] Clave de configuración `asistente_completado`.
 - [ ] Pantalla paso a paso: nombre del negocio → logo (opcional) → tema → ancho de papel → nueva contraseña de admin.
-- [ ] Mientras no esté completado, el sistema no permite vender.
+- [x] Mientras no esté completado, el sistema no permite vender.
 - [ ] Pruebas del flujo completo.
 
 ## Fase 5 — Confiabilidad de datos

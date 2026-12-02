@@ -14,6 +14,12 @@ class TurnoCajaService
 {
     public function abrirTurno(int $usuarioId, float $montoInicial): TurnoCaja
     {
+        if (app(AsistenteService::class)->pendiente()) {
+            throw ValidationException::withMessages([
+                'turno' => 'Falta completar la configuración inicial. El administrador debe ingresar para hacerla.',
+            ]);
+        }
+
         return DB::transaction(function () use ($usuarioId, $montoInicial) {
             $abierto = TurnoCaja::where('estado', 'abierto')->lockForUpdate()->first();
             if ($abierto) {

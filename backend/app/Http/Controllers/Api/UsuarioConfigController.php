@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ConfiguracionSistema;
 use App\Models\TurnoCaja;
 use App\Models\Usuario;
+use App\Services\AsistenteService;
 use App\Services\BackupService;
 use App\Services\LogoService;
 use Illuminate\Http\JsonResponse;
@@ -61,6 +62,7 @@ class UsuarioConfigController extends Controller
             'fondo_inicial_sugerido',
             'tema_color',
             'logo_archivo',
+            'asistente_completado',
         ])->pluck('valor', 'clave');
 
         $turno = TurnoCaja::select('id', 'numero_dia', 'fecha_apertura', 'estado')
@@ -137,6 +139,35 @@ class UsuarioConfigController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json(['usuario' => $request->user()]);
+    }
+
+    /** Asistente de primer arranque (solo admin): nombre, tema, papel y contraseña nueva. */
+    public function completarAsistente(Request $request, AsistenteService $asistente): JsonResponse
+    {
+        $admin = $request->user();
+        $datos = $request->validate([
+            'nombre_negocio' => 'required|string|max:100',
+            'tema_color' => ['required', Rule::in(self::TEMAS_COLOR)],
+            'ancho_papel_mm' => 'required|in:58,80',
+            'password' => [
+                'required', 'string', 'min:6', 'confirmed',
+                // La temporal deja de servir: la nueva no puede ser igual
+                function (string $atributo, mixed $valor, \Closure $falla) use ($admin) {
+                    if (Hash::check((string) $valor, $admin->password)) {
+                        $falla('La contraseña nueva debe ser distinta de la temporal.');
+                    }
+                },
+            ],
+        ], [], [
+            'nombre_negocio' => 'nombre del negocio',
+            'tema_color' => 'tema de color',
+            'ancho_papel_mm' => 'ancho de papel',
+            'password' => 'contraseña',
+        ]);
+
+        $asistente->completar($admin, $datos);
+
+        return response()->json(ConfiguracionSistema::pluck('valor', 'clave'));
     }
 
     public function subirLogo(Request $request, LogoService $logoService): JsonResponse
