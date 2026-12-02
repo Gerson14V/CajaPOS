@@ -16,7 +16,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 ## Fase 1 — Quitar todo lo de panadería
 
 - [x] Renombrar PanPOS → CajaPOS en `windows/` (lanzador, detener, actualización, `php-*.ini`), `empaquetar_*.sh`, `scripts/` y `iniciar.sh`.
-- [ ] Instalador: `CajaPOS_Setup.iss` con **AppId nuevo**, nombre "CajaPOS", publicador genérico, carpeta `C:\CajaPOS`, versión 1.0.0.
+- [x] Instalador: `CajaPOS_Setup.iss` con **AppId nuevo**, nombre "CajaPOS", publicador genérico, carpeta `C:\CajaPOS`, versión 1.0.0.
 - [x] Reemplazar `assets/panpos.ico` y `assets/logo.jpg` por el logo genérico (`assets/cajapos.ico`, `assets/cajapos-logo.svg`) y los íconos de `frontend/public/`.
 - [ ] `index.html`: título "CajaPOS".
 - [ ] Renombrar clases `panpos-*` → `cajapos-*` y el plugin de Vite `panpos-iconos-incrustados`.

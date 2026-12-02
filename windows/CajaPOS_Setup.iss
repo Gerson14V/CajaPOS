@@ -14,15 +14,15 @@
 ;    arranque respalda la base de datos y aplica migraciones pendientes.
 ; =====================================================================
 
-#define MyAppName "CajaPOS - Panaderia Don Paco"
+#define MyAppName "CajaPOS"
 #define MyAppShortName "CajaPOS"
-#define MyAppVersion "1.1.7"
-#define MyAppPublisher "Panaderia Don Paco"
+#define MyAppVersion "1.0.0"
+#define MyAppPublisher "CajaPOS"
 #define SourceFolder "CajaPOS_Windows"
 
 [Setup]
-; Mismo AppId que la version 1.0.0: Windows lo reconoce como actualizacion
-AppId={{8E4C9B12-4F3A-4D7E-9A1B-6C2E8F0D3B51}
+; AppId propio de CajaPOS: no cambiarlo, Windows lo usa para reconocer actualizaciones
+AppId={{94747252-60A8-4A17-AA0E-D4E9734F5A98}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppVerName={#MyAppShortName} {#MyAppVersion}
