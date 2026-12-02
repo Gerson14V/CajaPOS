@@ -9,6 +9,7 @@ import { ModuloCorteReportes } from './components/ModuloCorteReportes';
 import { ModuloConfiguracion } from './components/ModuloConfiguracion';
 import { api, mensajeError, urlLogo } from './api/client';
 import { BotonAccion } from './components/BotonAccion';
+import { CuadreCaja } from './components/CuadreCaja';
 import { fechaLocalISO } from './utils/fechaLocal';
 import { numeroTurno } from './utils/ticket';
 
@@ -169,9 +170,6 @@ const MainLayout: React.FC = () => {
     }
   };
 
-  const diferenciaSalir =
-    efectivoContadoSalir !== '' ? Number(efectivoContadoSalir) - efectivoEsperadoSalir : 0;
-
   const modulos = [
     { id: 'ventas', nombre: 'Ventas', titulo: 'Ventas', icono: 'bi-cart3', tecla: 'F1', visible: true },
     { id: 'clientes', nombre: 'Clientes', titulo: 'Clientes y fiados', icono: 'bi-people', tecla: 'F2', visible: clientesVisible },
@@ -267,98 +265,42 @@ const MainLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* Modal del botón "Salir" (Pregunta cuánto dinero hay en caja y cierra el turno) */}
-      {modalSalir && (
+      {/* Botón "Salir": se cuenta el efectivo y se cierra el turno */}
+      {modalSalir && turno && (
         <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
-          <div className="modal-dialog modal-dialog-centered">
-            <form className="modal-content border-0 shadow-lg" onSubmit={confirmarSalidaYCierre}>
-              <div className="modal-header bg-primary text-white">
-                <h5 className="modal-title fw-bold">Cerrar Turno y Salir del Sistema</h5>
-                <button
-                  type="button"
-                  className="btn-close btn-close-white"
-                  disabled={cerrandoCaja}
-                  onClick={() => setModalSalir(false)}
-                />
-              </div>
-              <div className="modal-body p-4">
-                {errorSalir && <div className="alert alert-danger fw-semibold py-2">{errorSalir}</div>}
-                <div className="d-flex justify-content-between align-items-center p-3 mb-3 rounded bg-body-secondary">
-                  <span className="fw-semibold">Efectivo esperado en caja:</span>
-                  <strong className="fs-4 text-primary">
-                    ₡{efectivoEsperadoSalir.toLocaleString()}
-                  </strong>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label fw-bold">
-                    ¿Cuánto dinero en efectivo hay actualmente en caja? (₡)
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    className="form-control form-control-lg fw-bold fs-4"
-                    placeholder="Digite el monto contado en gaveta"
-                    value={efectivoContadoSalir}
-                    onKeyDown={(e) => {
-                      if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                    }}
-                    onChange={(e) => setEfectivoContadoSalir(e.target.value)}
-                    autoFocus
-                    required
-                  />
-                </div>
-
-                {efectivoContadoSalir !== '' && (
-                  <div
-                    className={`alert py-2 fw-bold ${
-                      diferenciaSalir === 0
-                        ? 'alert-warning'
-                        : diferenciaSalir > 0
-                        ? 'alert-success'
-                        : 'alert-danger'
-                    }`}
-                  >
-                    {diferenciaSalir === 0
-                      ? 'Caja Exacta (₡0 diferencia)'
-                      : diferenciaSalir > 0
-                      ? `Sobrante en caja: +₡${diferenciaSalir.toLocaleString()}`
-                      : `Faltante en caja: ₡${diferenciaSalir.toLocaleString()}`}
-                  </div>
-                )}
-
-                <div className="mb-2">
-                  <label className="form-label small fw-semibold text-muted">
-                    Observaciones o notas del turno (Opcional)
-                  </label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    placeholder="Ej: Turno de la mañana sin novedades"
-                    value={observacionesSalir}
-                    onChange={(e) => setObservacionesSalir(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary"
-                  disabled={cerrandoCaja}
-                  onClick={() => setModalSalir(false)}
-                >
-                  Cancelar
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <form className="modal-content cajapos-modal" onSubmit={confirmarSalidaYCierre}>
+              <div className="cajapos-modal-cab">
+                <h2>Cerrar turno {numeroTurno(turno)} y salir</h2>
+                <button type="button" className="cajapos-modal-cerrar" disabled={cerrandoCaja} onClick={() => setModalSalir(false)} aria-label="Cancelar">
+                  <kbd>Esc</kbd>
                 </button>
-                <BotonAccion
-                  type="submit"
-                  className="btn btn-danger fw-bold px-4"
-                  cargando={cerrandoCaja}
-                  textoCargando="Cerrando y respaldando..."
-                  textoLento="Generando respaldo, no cierre la ventana..."
-                >
-                  Confirmar Cierre y Salir
-                </BotonAccion>
+              </div>
+              <div className="cajapos-modal-cuerpo">
+                {errorSalir && <div className="alert alert-danger fw-semibold py-2">{errorSalir}</div>}
+                <CuadreCaja esperado={efectivoEsperadoSalir} contado={efectivoContadoSalir} alCambiar={setEfectivoContadoSalir} />
+                <input
+                  type="text"
+                  className="form-control mb-3"
+                  placeholder="Observaciones (opcional)"
+                  aria-label="Observaciones del turno"
+                  value={observacionesSalir}
+                  onChange={(e) => setObservacionesSalir(e.target.value)}
+                />
+                <div className="cajapos-hoja-botones">
+                  <button type="button" className="btn btn-outline-secondary" disabled={cerrandoCaja} onClick={() => setModalSalir(false)}>
+                    Cancelar<kbd className="ms-2">Esc</kbd>
+                  </button>
+                  <BotonAccion
+                    type="submit"
+                    className="btn btn-primary cajapos-btn-grande"
+                    cargando={cerrandoCaja}
+                    textoCargando="Cerrando y respaldando..."
+                    textoLento="Generando respaldo, no cierre la ventana..."
+                  >
+                    Cerrar turno y salir<kbd>Enter</kbd>
+                  </BotonAccion>
+                </div>
               </div>
             </form>
           </div>

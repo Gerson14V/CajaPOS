@@ -4,6 +4,7 @@ import { api, setAuthToken, mensajeError, urlLogo } from '../api/client';
 import { BotonAccion } from './BotonAccion';
 import { fechaLocalISO } from '../utils/fechaLocal';
 import { numeroTurno } from '../utils/ticket';
+import { CuadreCaja } from './CuadreCaja';
 
 export const LoginTurnoModal: React.FC = () => {
   const {
@@ -46,6 +47,39 @@ export const LoginTurnoModal: React.FC = () => {
       cancelado = true;
     };
   }, [mostrandoApertura]);
+
+  // Hora y fecha grandes en la franja superior
+  const [ahora, setAhora] = useState(() => new Date());
+  const mostrandoPantalla = !(usuario && turno && !decidirTurno);
+  useEffect(() => {
+    if (!mostrandoPantalla) return;
+    const t = window.setInterval(() => setAhora(new Date()), 20000);
+    return () => window.clearInterval(t);
+  }, [mostrandoPantalla]);
+
+  // Al decidir si se continúa el turno: cuánto se ha vendido y cuánto efectivo debería haber
+  const [resumenTurno, setResumenTurno] = useState<{ tickets: number; vendido: number; efectivo: number } | null>(null);
+  const idTurnoADecidir = usuario && turno && decidirTurno ? turno.id : null;
+  useEffect(() => {
+    if (idTurnoADecidir === null) return;
+    let cancelado = false;
+    api
+      .get(`/turnos/${idTurnoADecidir}/resumen`)
+      .then((res) => {
+        if (cancelado) return;
+        setResumenTurno({
+          tickets: Number(res.data.estadisticas?.cantidad_tickets ?? 0),
+          vendido: Number(res.data.ventas_totales ?? 0),
+          efectivo: Number(res.data.gaveta_efectivo?.efectivo_esperado ?? 0),
+        });
+      })
+      .catch(() => {
+        if (!cancelado) setResumenTurno(null);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [idTurnoADecidir]);
 
   const cierreDeHoy =
     ultimoCierre?.fecha_cierre && fechaLocalISO(new Date(ultimoCierre.fecha_cierre)) === fechaLocalISO()
@@ -165,290 +199,246 @@ export const LoginTurnoModal: React.FC = () => {
   };
 
   const nombreNegocio = configuracion['nombre_negocio'] || 'CajaPOS';
+  const fondoSugerido = configuracion['fondo_inicial_sugerido'] || '10000';
+  const sumarAlFondo = (monto: number) => setMontoInicial(String((Number(montoInicialValor) || 0) + monto));
+  const hora = (fecha: string | Date) => new Date(fecha).toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' });
+  const diaApertura = (fecha: string) =>
+    fechaLocalISO(new Date(fecha)) === fechaLocalISO()
+      ? 'hoy'
+      : `el ${new Date(fecha).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })}`;
 
   return (
-    <div
-      className="modal d-block"
-      style={{
-        backgroundColor: 'var(--color-velo)',
-      }}
-    >
-      <div className="modal-dialog modal-lg modal-dialog-centered">
-        <div className="modal-content border-0 shadow-lg overflow-hidden" style={{ borderRadius: '14px' }}>
-          <div className="row g-0">
-            {/* Panel Izquierdo Sobrio Institucional */}
-            <div
-              className="col-md-5 d-flex flex-column justify-content-between p-4 text-white"
-              style={{ backgroundColor: 'var(--color-primario-oscuro)' }}
-            >
-              <div>
-                <div className="small text-uppercase fw-bold opacity-75 mb-1" style={{ letterSpacing: '1px' }}>
-                  Sistema de Punto de Venta
-                </div>
-                {configuracion['logo_archivo'] && (
-                  <img src={urlLogo(configuracion['logo_archivo'])} alt="Logo" className="cajapos-logo cajapos-logo-ingreso mb-3" />
-                )}
-                <h3 className="fw-bold mb-3">{nombreNegocio}</h3>
-                <p className="small opacity-75 lh-base">
-                  Control transaccional de caja, inventario y proveedores con protección local ante cortes de energía.
-                </p>
-              </div>
-
-              {/* Indicador en tiempo real del estado del turno en la base de datos */}
-              <div className="p-3 rounded" style={{ backgroundColor: 'var(--color-velo-claro)' }}>
-                <div className="small fw-bold text-uppercase opacity-75 mb-1">Estado del Sistema</div>
-                {turno ? (
-                  <div>
-                    <span className="badge bg-warning text-dark mb-1">TURNO EN CURSO DETECTADO</span>
-                    <div className="small opacity-90">
-                      Turno #{numeroTurno(turno)} abierto{' '}
-                      {fechaLocalISO(new Date(turno.fecha_apertura)) === fechaLocalISO()
-                        ? 'hoy'
-                        : `el ${new Date(turno.fecha_apertura).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })}`}{' '}
-                      a las {new Date(turno.fecha_apertura).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
-                      {!usuario && ' Al ingresar podrá continuarlo o abrir uno nuevo.'}
-                    </div>
-                    {carrito.length > 0 && (
-                      <div className="small text-warning fw-semibold mt-1">
-                        • {carrito.reduce((a, b) => a + b.cantidad, 0)} artículo(s) en espera de cobro restaurados.
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div>
-                    <span className="badge bg-secondary mb-1">CAJA CERRADA</span>
-                    <div className="small opacity-90">
-                      Inicie sesión con sus credenciales para aperturar un nuevo turno de trabajo.
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="small opacity-50 mt-3">
-                SQLite WAL Activo • Operación 100% Local
-              </div>
-            </div>
-
-            {/* Panel Derecho: Formulario Sobrio de Credenciales o Fondo Inicial */}
-            <div className="col-md-7 p-4 p-md-5 bg-body">
-              {error && (
-                <div className="alert alert-danger py-2 small fw-semibold mb-3">
-                  {error}
-                </div>
-              )}
-              {avisoExito && !error && (
-                <div className="alert alert-success py-2 small fw-semibold mb-3">
-                  <i className="bi bi-check-circle-fill me-1" />
-                  {avisoExito}
-                </div>
-              )}
-
-              {!usuario && restaurandoSesion ? (
-                <div className="text-center text-muted py-5">
-                  <div className="spinner-border text-primary mb-3" role="status" aria-hidden="true" />
-                  <div className="fw-semibold">Recuperando sesión...</div>
-                </div>
-              ) : usuario && turno && modoCierre ? (
-                // key: cada panel se monta de cero (si React reutiliza los campos, el autoenfoque no se aplica)
-                <form key="cierre" onSubmit={cerrarParaTurnoNuevo}>
-                  <h4 className="fw-bold mb-1">Cerrar turno #{numeroTurno(turno)}</h4>
-                  <p className="text-muted small mb-3">
-                    Para abrir un turno nuevo, primero se cierra el turno en curso contando el efectivo de la gaveta.
-                  </p>
-                  <div className="d-flex justify-content-between align-items-center p-3 mb-3 rounded bg-body-secondary">
-                    <span className="fw-semibold">Efectivo esperado en caja:</span>
-                    <strong className="fs-5 text-primary">
-                      {efectivoEsperado === null ? 'Consultando...' : `₡${efectivoEsperado.toLocaleString('es-CR')}`}
-                    </strong>
-                  </div>
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold text-uppercase text-muted">Efectivo contado en gaveta (₡)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      className="form-control form-control-lg fw-bold fs-4"
-                      value={efectivoContado}
-                      onChange={(e) => setEfectivoContado(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                      }}
-                      autoFocus
-                      required
-                    />
-                    {efectivoContado !== '' && efectivoEsperado !== null && (
-                      <div className="small fw-semibold mt-1">
-                        Diferencia: ₡{(Number(efectivoContado) - efectivoEsperado).toLocaleString('es-CR')}
-                      </div>
-                    )}
-                  </div>
-                  <div className="mb-4">
-                    <input
-                      type="text"
-                      className="form-control form-control-sm"
-                      placeholder="Observaciones (opcional)"
-                      value={observacionesCierre}
-                      onChange={(e) => setObservacionesCierre(e.target.value)}
-                    />
-                  </div>
-                  <div className="d-flex gap-2">
-                    <button type="button" className="btn btn-outline-secondary px-3" disabled={cargando} onClick={() => setModoCierre(false)}>
-                      Volver
-                    </button>
-                    <BotonAccion
-                      type="submit"
-                      className="btn btn-danger btn-lg flex-grow-1 fw-bold"
-                      cargando={cargando}
-                      textoCargando="Cerrando turno..."
-                      textoLento="Generando respaldo, no cierre la ventana..."
-                    >
-                      Cerrar turno y abrir uno nuevo
-                    </BotonAccion>
-                  </div>
-                </form>
-              ) : usuario && turno ? (
-                <div key="decision">
-                  <h4 className="fw-bold mb-1">Turno en curso</h4>
-                  <p className="text-muted mb-3">
-                    El turno #{numeroTurno(turno)}
-                    {turno.usuario?.nombre ? ` de ${turno.usuario.nombre}` : ''} está abierto desde{' '}
-                    {fechaLocalISO(new Date(turno.fecha_apertura)) === fechaLocalISO()
-                      ? 'hoy'
-                      : `el ${new Date(turno.fecha_apertura).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })}`}{' '}
-                    a las {new Date(turno.fecha_apertura).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.
-                  </p>
-                  <p className="fw-bold fs-5 mb-4">¿Desea continuar el turno o abrir uno nuevo?</p>
-                  <div className="d-grid gap-2">
-                    <button type="button" className="btn btn-success btn-lg fw-bold" autoFocus onClick={() => setDecidirTurno(false)}>
-                      <i className="bi bi-play-fill me-1" />Sí, continuar
-                    </button>
-                    <button type="button" className="btn btn-outline-danger fw-bold" onClick={iniciarCierreParaTurnoNuevo}>
-                      <i className="bi bi-arrow-repeat me-1" />No, hacer turno nuevo
-                    </button>
-                  </div>
-                </div>
-              ) : !usuario ? (
-                <form key="login" onSubmit={handleLogin} autoComplete="off">
-                  <h4 className="fw-bold mb-1">Iniciar Sesión</h4>
-                  <p className="text-muted small mb-4">
-                    Ingrese sus credenciales de operador para desbloquear la terminal.
-                  </p>
-
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold text-uppercase text-muted">
-                      Nombre de Usuario
-                    </label>
-                    <input
-                      type="text"
-                      name="cajapos-usuario"
-                      className="form-control form-control-lg"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="Usuario"
-                      // El usuario del ingreso anterior queda seleccionado: lo que se escriba lo reemplaza
-                      onFocus={(e) => e.target.select()}
-                      autoComplete="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                      autoFocus
-                      required
-                    />
-                  </div>
-
-                  <div className="mb-4">
-                    <label className="form-label small fw-bold text-uppercase text-muted">
-                      Contraseña
-                    </label>
-                    {/* Texto enmascarado en vez de type="password": así Edge no autocompleta
-                        la contraseña guardada de otro cajero (causa de "contraseña incorrecta") */}
-                    <input
-                      ref={passwordRef}
-                      type="text"
-                      name="cajapos-clave"
-                      className="form-control form-control-lg cajapos-clave"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      onKeyDown={revisarTeclado}
-                      onKeyUp={(e) => setBloqMayus(e.getModifierState('CapsLock'))}
-                      placeholder="••••••••"
-                      autoComplete="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                      required
-                    />
-                    {bloqMayus && (
-                      <div className="small fw-semibold text-warning-emphasis mt-1">
-                        <i className="bi bi-capslock-fill me-1" />Bloq Mayús está activado.
-                      </div>
-                    )}
-                    {avisoNumerico && (
-                      <div className="small fw-semibold text-warning-emphasis mt-1">
-                        <i className="bi bi-exclamation-triangle-fill me-1" />Bloq Num está apagado: el teclado numérico no escribe números.
-                      </div>
-                    )}
-                  </div>
-
-                  <BotonAccion
-                    type="submit"
-                    className="btn btn-primary btn-lg w-100 fw-bold py-2"
-                    cargando={cargando}
-                    textoCargando="Verificando..."
-                  >
-                    Ingresar al Sistema
-                  </BotonAccion>
-                </form>
-              ) : (
-                <form key="apertura" onSubmit={handleAbrirTurno}>
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <h4 className="fw-bold mb-0">Apertura de Nuevo Turno</h4>
-                    <span className="badge bg-secondary">{usuario.nombre}</span>
-                  </div>
-                  <p className="text-muted small mb-4">
-                    No hay un turno abierto actualmente. Digite el efectivo inicial en gaveta para iniciar las operaciones del día.
-                  </p>
-
-                  <div className="mb-4">
-                    <label className="form-label small fw-bold text-uppercase text-muted">
-                      Fondo Inicial en Caja (₡)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      className="form-control form-control-lg fw-bold fs-4"
-                      value={montoInicialValor}
-                      onChange={(e) => setMontoInicial(e.target.value)}
-                      autoFocus
-                      required
-                    />
-                  </div>
-
-                  <div className="d-flex gap-2">
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary px-3"
-                      onClick={() => {
-                        api.post('/auth/logout').catch(() => {});
-                        setUsuario(null);
-                      }}
-                    >
-                      Volver
-                    </button>
-                    <BotonAccion
-                      type="submit"
-                      className="btn btn-success btn-lg flex-grow-1 fw-bold"
-                      cargando={cargando}
-                      textoCargando="Abriendo caja..."
-                    >
-                      Confirmar y Abrir Turno
-                    </BotonAccion>
-                  </div>
-                </form>
-              )}
-            </div>
+    <div className="cajapos-ingreso">
+      <header className="cajapos-ingreso-franja">
+        <div className="cajapos-ingreso-marca">
+          <div className="cajapos-riel-marca">
+            {configuracion['logo_archivo'] ? (
+              <img src={urlLogo(configuracion['logo_archivo'])} alt="" className="cajapos-logo" />
+            ) : (
+              <i className="bi bi-shop" aria-hidden="true" />
+            )}
+          </div>
+          <div>
+            <h1>{nombreNegocio}</h1>
+            <p>Punto de venta</p>
           </div>
         </div>
+        <div className="cajapos-ingreso-reloj">
+          <b className="num">{hora(ahora)}</b>
+          {ahora.toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'long' })}
+        </div>
+      </header>
+
+      <div className="cajapos-ingreso-centro">
+        <ol className="cajapos-pasos" aria-label="Pasos para empezar a vender">
+          <li className={usuario ? 'is-hecho' : 'is-actual'} aria-current={usuario ? undefined : 'step'}>
+            <i>{usuario ? <span className="bi bi-check-lg" aria-hidden="true" /> : 1}</i>
+            {usuario ? usuario.nombre.split(' ')[0] : 'Ingresar'}
+          </li>
+          <li className={usuario ? 'is-actual' : ''} aria-current={usuario ? 'step' : undefined}>
+            <i>2</i>Turno
+          </li>
+        </ol>
+
+        <div className="cajapos-hoja">
+          {error && <div className="alert alert-danger py-2 small fw-semibold mb-3">{error}</div>}
+          {avisoExito && !error && (
+            <div className="alert alert-success py-2 small fw-semibold mb-3">
+              <i className="bi bi-check-circle-fill me-1" />
+              {avisoExito}
+            </div>
+          )}
+
+          {!usuario && restaurandoSesion ? (
+            <div className="text-center text-muted py-5">
+              <div className="spinner-border text-primary mb-3" role="status" aria-hidden="true" />
+              <div className="fw-semibold">Recuperando sesión...</div>
+            </div>
+          ) : usuario && turno && modoCierre ? (
+            // key: cada panel se monta de cero (si React reutiliza los campos, el autoenfoque no se aplica)
+            <form key="cierre" onSubmit={cerrarParaTurnoNuevo}>
+              <h2>Cerrar turno {numeroTurno(turno)}</h2>
+              <p className="cajapos-hoja-sub">Para abrir un turno nuevo, primero cuente el efectivo de la gaveta.</p>
+              <CuadreCaja esperado={efectivoEsperado} contado={efectivoContado} alCambiar={setEfectivoContado} />
+              <input
+                type="text"
+                className="form-control mb-3"
+                placeholder="Observaciones (opcional)"
+                aria-label="Observaciones"
+                value={observacionesCierre}
+                onChange={(e) => setObservacionesCierre(e.target.value)}
+              />
+              <div className="cajapos-hoja-botones">
+                <button type="button" className="btn btn-outline-secondary" disabled={cargando} onClick={() => setModoCierre(false)}>
+                  Volver
+                </button>
+                <BotonAccion
+                  type="submit"
+                  className="btn btn-primary cajapos-btn-grande"
+                  cargando={cargando}
+                  textoCargando="Cerrando turno..."
+                  textoLento="Generando respaldo, no cierre la ventana..."
+                >
+                  Cerrar y abrir uno nuevo<kbd>Enter</kbd>
+                </BotonAccion>
+              </div>
+            </form>
+          ) : usuario && turno ? (
+            <div key="decision">
+              <h2>Turno {numeroTurno(turno)} en curso</h2>
+              <p className="cajapos-hoja-sub">
+                Lo abrió {turno.usuario?.nombre ?? 'otro usuario'} {diaApertura(turno.fecha_apertura)} a las {hora(turno.fecha_apertura)}
+              </p>
+              <dl className="cajapos-resumen-turno">
+                <div><dt>Ventas</dt><dd className="num">{resumenTurno ? resumenTurno.tickets : '…'}</dd></div>
+                <div><dt>Vendido</dt><dd className="num">{resumenTurno ? `₡${resumenTurno.vendido.toLocaleString('es-CR')}` : '…'}</dd></div>
+                <div><dt>Efectivo en caja</dt><dd className="num">{resumenTurno ? `₡${resumenTurno.efectivo.toLocaleString('es-CR')}` : '…'}</dd></div>
+              </dl>
+              <div className="d-grid gap-2">
+                <button type="button" className="btn btn-primary cajapos-btn-grande" autoFocus onClick={() => setDecidirTurno(false)}>
+                  Continuar este turno<kbd>Enter</kbd>
+                </button>
+                <button type="button" className="btn btn-outline-secondary cajapos-btn-grande" onClick={iniciarCierreParaTurnoNuevo}>
+                  Cerrar este turno y abrir uno nuevo
+                </button>
+              </div>
+            </div>
+          ) : !usuario ? (
+            <form key="login" onSubmit={handleLogin} autoComplete="off">
+              <h2>Ingresar a la caja</h2>
+              <p className="cajapos-hoja-sub">Use su usuario y contraseña.</p>
+
+              <label className="form-label fw-bold" htmlFor="ingreso-usuario">Usuario</label>
+              <div className="cajapos-campo mb-3">
+                <i className="bi bi-person" aria-hidden="true" />
+                <input
+                  id="ingreso-usuario"
+                  type="text"
+                  name="cajapos-usuario"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  // El usuario del ingreso anterior queda seleccionado: lo que se escriba lo reemplaza
+                  onFocus={(e) => e.target.select()}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  autoFocus
+                  required
+                />
+              </div>
+
+              <label className="form-label fw-bold" htmlFor="ingreso-clave">Contraseña</label>
+              <div className="cajapos-campo">
+                <i className="bi bi-key" aria-hidden="true" />
+                {/* Texto enmascarado en vez de type="password": así Edge no autocompleta
+                    la contraseña guardada de otro cajero (causa de "contraseña incorrecta") */}
+                <input
+                  id="ingreso-clave"
+                  ref={passwordRef}
+                  type="text"
+                  name="cajapos-clave"
+                  className="cajapos-clave"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={revisarTeclado}
+                  onKeyUp={(e) => setBloqMayus(e.getModifierState('CapsLock'))}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  required
+                />
+              </div>
+              {bloqMayus && (
+                <div className="small fw-semibold text-warning-emphasis mt-1">
+                  <i className="bi bi-capslock-fill me-1" />Bloq Mayús está activado.
+                </div>
+              )}
+              {avisoNumerico && (
+                <div className="small fw-semibold text-warning-emphasis mt-1">
+                  <i className="bi bi-exclamation-triangle-fill me-1" />Bloq Num está apagado: el teclado numérico no escribe números.
+                </div>
+              )}
+
+              <BotonAccion type="submit" className="btn btn-primary cajapos-btn-grande w-100 mt-4" cargando={cargando} textoCargando="Verificando...">
+                Ingresar<kbd>Enter</kbd>
+              </BotonAccion>
+            </form>
+          ) : (
+            <form key="apertura" onSubmit={handleAbrirTurno}>
+              <h2>Abrir turno</h2>
+              <p className="cajapos-hoja-sub">Cuente el efectivo con el que empieza la gaveta.</p>
+
+              <label className="form-label fw-bold" htmlFor="fondo-inicial">Fondo inicial</label>
+              <div className="cajapos-campo is-grande mb-2">
+                <span aria-hidden="true">₡</span>
+                <input
+                  id="fondo-inicial"
+                  type="number"
+                  min="0"
+                  step="any"
+                  className="num"
+                  value={montoInicialValor}
+                  onChange={(e) => setMontoInicial(e.target.value)}
+                  autoFocus
+                  required
+                />
+              </div>
+              <div className="cajapos-chips mb-4">
+                <button type="button" onClick={() => setMontoInicial(fondoSugerido)}>
+                  Usar sugerido ₡{Number(fondoSugerido).toLocaleString('es-CR')}
+                </button>
+                {[1000, 5000, 10000].map((m) => (
+                  <button key={m} type="button" onClick={() => sumarAlFondo(m)}>
+                    + ₡{m.toLocaleString('es-CR')}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setMontoInicial('0')}>Borrar</button>
+              </div>
+
+              <div className="cajapos-hoja-botones">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    api.post('/auth/logout').catch(() => {});
+                    setUsuario(null);
+                  }}
+                >
+                  Volver
+                </button>
+                <BotonAccion type="submit" className="btn btn-primary cajapos-btn-grande" cargando={cargando} textoCargando="Abriendo caja...">
+                  Abrir turno y vender<kbd>Enter</kbd>
+                </BotonAccion>
+              </div>
+            </form>
+          )}
+        </div>
       </div>
+
+      <footer className="cajapos-ingreso-estado">
+        {turno ? (
+          <>
+            <span className="cajapos-pastilla is-abierta">Turno {numeroTurno(turno)} abierto</span>
+            <span>Desde {diaApertura(turno.fecha_apertura)} a las {hora(turno.fecha_apertura)}</span>
+            {!usuario && <span>Al ingresar podrá continuarlo o abrir uno nuevo.</span>}
+            {carrito.length > 0 && (
+              <span className="text-warning-emphasis fw-semibold">
+                Hay {carrito.reduce((a, b) => a + b.cantidad, 0)} artículos de una venta sin cobrar
+              </span>
+            )}
+          </>
+        ) : (
+          <>
+            <span className="cajapos-pastilla">Caja cerrada</span>
+            <span>
+              {ultimoCierre?.fecha_cierre
+                ? `Último cierre: turno ${numeroTurno(ultimoCierre)} ${diaApertura(ultimoCierre.fecha_cierre)} a las ${hora(ultimoCierre.fecha_cierre)}`
+                : 'Al ingresar podrá abrir el turno.'}
+            </span>
+          </>
+        )}
+        <span className="ms-auto">Datos guardados en esta computadora</span>
+      </footer>
     </div>
   );
 };
