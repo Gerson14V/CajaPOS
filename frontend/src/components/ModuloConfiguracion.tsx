@@ -16,7 +16,6 @@ type SeccionConfig =
   | 'logotipo'
   | 'ticket'
   | 'formas_pago'
-  | 'impuestos'
   | 'corte'
   | 'moneda'
   | 'unidades'
@@ -267,7 +266,6 @@ export const ModuloConfiguracion: React.FC = () => {
                 <IconCard id="logotipo" icono="bi-shop" titulo="Datos y Logotipo del Negocio" alSeleccionar={abrirSeccion} />
                 <IconCard id="ticket" icono="bi-file-text" titulo="Ticket" color="text-secondary" alSeleccionar={abrirSeccion} />
                 <IconCard id="formas_pago" icono="bi-credit-card" titulo="Formas de Pago" color="text-success" alSeleccionar={abrirSeccion} />
-                <IconCard id="impuestos" icono="bi-bank" titulo="Impuestos (IVA)" color="text-warning" alSeleccionar={abrirSeccion} />
                 <IconCard id="corte" icono="bi-scissors" titulo="Corte de Caja" color="text-danger" alSeleccionar={abrirSeccion} />
                 <IconCard id="moneda" icono="bi-coin" titulo="Símbolo de Moneda" color="text-success" alSeleccionar={abrirSeccion} />
                 <IconCard id="unidades" icono="bi-rulers" titulo="Unidades de Medida" color="text-info" alSeleccionar={abrirSeccion} />
@@ -521,7 +519,7 @@ export const ModuloConfiguracion: React.FC = () => {
               </div>
             )}
 
-            {/* 5. Folios, Logotipo, Ticket, Formas de Pago, Impuestos, Corte, Moneda, Unidades */}
+            {/* 5. Folios, Logotipo, Ticket, Formas de Pago, Corte, Moneda, Unidades */}
             {seccionActiva === 'folios' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-123 me-1" />Numeración de Folios y Consecutivos</h5>
@@ -586,22 +584,6 @@ export const ModuloConfiguracion: React.FC = () => {
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Límite de Crédito (Fiado) Sugerido por Cliente (₡)</label>
                   <input type="number" className="form-control" value={formConfig['limite_credito_default'] || '25000'} onChange={(e) => setFormConfig({ ...formConfig, limite_credito_default: e.target.value })} />
-                </div>
-              </div>
-            )}
-
-            {seccionActiva === 'impuestos' && (
-              <div>
-                <h5 className="fw-bold mb-3"><i className="bi bi-bank me-1" />Configuración de Impuestos (IVA Costa Rica)</h5>
-                <div className="row g-3">
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Tarifa General IVA (%)</label>
-                    <input type="number" className="form-control" value={formConfig['iva_porcentaje'] || '13'} onChange={(e) => setFormConfig({ ...formConfig, iva_porcentaje: e.target.value })} />
-                  </div>
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Tarifa canasta básica (%)</label>
-                    <input type="number" className="form-control" value={formConfig['iva_canasta_basica'] || '1'} onChange={(e) => setFormConfig({ ...formConfig, iva_canasta_basica: e.target.value })} />
-                  </div>
                 </div>
               </div>
             )}

@@ -36,8 +36,6 @@ class UsuarioConfigController extends Controller
         'mensaje_ticket',
         'sinpe_telefono_receptor',
         'limite_credito_default',
-        'iva_porcentaje',
-        'iva_canasta_basica',
         'fondo_inicial_sugerido',
         'folio_sucursal',
         'folio_terminal',
