@@ -1857,3 +1857,70 @@ kbd {
 .cajapos-aviso-flotante .alert-info > i {
   color: var(--color-info-texto);
 }
+
+/* ===================== Asistente de primer arranque ===================== */
+.cajapos-asistente-botones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.cajapos-asistente-temas {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cajapos-papeles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.cajapos-papel {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--color-borde);
+  border-radius: 12px;
+  background-color: var(--color-tarjeta);
+  color: var(--color-texto);
+}
+
+.cajapos-papel small {
+  color: var(--color-texto-suave);
+  text-align: center;
+}
+
+.cajapos-papel.is-activo {
+  border-color: var(--color-primario);
+  background-color: color-mix(in srgb, var(--color-primario) 7%, var(--color-tarjeta));
+}
+
+/* Dibujo del rollo: el ancho del dibujo es proporcional al papel */
+.cajapos-rollo {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  height: 92px;
+  padding: 8px;
+  border: 1px solid var(--color-borde-fuerte);
+  border-radius: 3px;
+  background-color: var(--color-fondo-logo);
+}
+
+.cajapos-rollo.is-58 {
+  width: 70px;
+}
+
+.cajapos-rollo.is-80 {
+  width: 98px;
+}
+
+.cajapos-rollo i {
+  display: block;
+  height: 5px;
+  border-radius: 2px;
+  background-color: var(--color-borde);
+}

@@ -5,6 +5,7 @@ import { BotonAccion } from './BotonAccion';
 import { fechaLocalISO } from '../utils/fechaLocal';
 import { numeroTurno } from '../utils/ticket';
 import { CuadreCaja } from './CuadreCaja';
+import { AsistenteInicial } from './AsistenteInicial';
 
 export const LoginTurnoModal: React.FC = () => {
   const {
@@ -198,6 +199,9 @@ export const LoginTurnoModal: React.FC = () => {
     }
   };
 
+  // Instalación nueva: hasta completar el asistente no se puede abrir turno
+  const asistentePendiente = configuracion['asistente_completado'] === '0';
+  const mostrarAsistente = asistentePendiente && usuario?.rol === 'admin';
   const nombreNegocio = configuracion['nombre_negocio'] || 'CajaPOS';
   const fondoSugerido = configuracion['fondo_inicial_sugerido'] || '10000';
   const sumarAlFondo = (monto: number) => setMontoInicial(String((Number(montoInicialValor) || 0) + monto));
@@ -219,8 +223,8 @@ export const LoginTurnoModal: React.FC = () => {
             )}
           </div>
           <div>
-            <h1>{nombreNegocio}</h1>
-            <p>Punto de venta</p>
+            <h1>{mostrarAsistente ? 'Configuración inicial' : asistentePendiente ? 'CajaPOS' : nombreNegocio}</h1>
+            <p>{mostrarAsistente ? 'Cinco pasos, menos de dos minutos' : 'Punto de venta'}</p>
           </div>
         </div>
         <div className="cajapos-ingreso-reloj">
@@ -230,13 +234,17 @@ export const LoginTurnoModal: React.FC = () => {
       </header>
 
       <div className="cajapos-ingreso-centro">
+        {mostrarAsistente ? (
+          <AsistenteInicial />
+        ) : (
+        <>
         <ol className="cajapos-pasos" aria-label="Pasos para empezar a vender">
           <li className={usuario ? 'is-hecho' : 'is-actual'} aria-current={usuario ? undefined : 'step'}>
             <i>{usuario ? <span className="bi bi-check-lg" aria-hidden="true" /> : 1}</i>
             {usuario ? usuario.nombre.split(' ')[0] : 'Ingresar'}
           </li>
           <li className={usuario ? 'is-actual' : ''} aria-current={usuario ? 'step' : undefined}>
-            <i>2</i>Turno
+            <i>2</i>{asistentePendiente ? 'Configurar la caja' : 'Turno'}
           </li>
         </ol>
 
@@ -305,8 +313,20 @@ export const LoginTurnoModal: React.FC = () => {
             </div>
           ) : !usuario ? (
             <form key="login" onSubmit={handleLogin} autoComplete="off">
-              <h2>Ingresar a la caja</h2>
-              <p className="cajapos-hoja-sub">Use su usuario y contraseña.</p>
+              {asistentePendiente ? (
+                <>
+                  <h2>Bienvenido a CajaPOS</h2>
+                  <p className="cajapos-hoja-sub">
+                    Para empezar, ingrese con el administrador: usuario <b>admin</b>, contraseña temporal <b>admin123</b>. En unos pasos va a
+                    elegir una contraseña nueva.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2>Ingresar a la caja</h2>
+                  <p className="cajapos-hoja-sub">Use su usuario y contraseña.</p>
+                </>
+              )}
 
               <label className="form-label fw-bold" htmlFor="ingreso-usuario">Usuario</label>
               <div className="cajapos-campo mb-3">
@@ -363,6 +383,21 @@ export const LoginTurnoModal: React.FC = () => {
                 Ingresar<kbd>Enter</kbd>
               </BotonAccion>
             </form>
+          ) : asistentePendiente ? (
+            <div key="pendiente">
+              <h2>La caja todavía no está configurada</h2>
+              <p className="cajapos-hoja-sub">Pida al administrador que ingrese y complete la configuración inicial. Después podrá abrir el turno.</p>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                onClick={() => {
+                  api.post('/auth/logout').catch(() => {});
+                  setUsuario(null);
+                }}
+              >
+                Salir
+              </button>
+            </div>
           ) : (
             <form key="apertura" onSubmit={handleAbrirTurno}>
               <h2>Abrir turno</h2>
@@ -413,10 +448,17 @@ export const LoginTurnoModal: React.FC = () => {
             </form>
           )}
         </div>
+        </>
+        )}
       </div>
 
       <footer className="cajapos-ingreso-estado">
-        {turno ? (
+        {asistentePendiente ? (
+          <>
+            <span className="cajapos-pastilla is-alerta">Configuración inicial pendiente</span>
+            <span>No se puede vender hasta completarla.</span>
+          </>
+        ) : turno ? (
           <>
             <span className="cajapos-pastilla is-abierta">Turno {numeroTurno(turno)} abierto</span>
             <span>Desde {diaApertura(turno.fecha_apertura)} a las {hora(turno.fecha_apertura)}</span>
