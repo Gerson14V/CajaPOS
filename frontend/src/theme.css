@@ -1515,3 +1515,40 @@ kbd {
   min-width: 190px;
   height: 42px;
 }
+
+.cajapos-pagina-fecha {
+  width: auto;
+  height: 42px;
+}
+
+.cajapos-funcion.is-activo {
+  border-color: var(--color-primario);
+  background-color: color-mix(in srgb, var(--color-primario) 12%, var(--color-tarjeta));
+}
+
+.cajapos-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cajapos-kpis > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background-color: var(--color-tarjeta);
+  color: var(--color-texto-suave);
+}
+
+.cajapos-kpis b {
+  color: var(--color-texto);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.cajapos-kpis.is-tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

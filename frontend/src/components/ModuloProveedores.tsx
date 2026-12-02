@@ -16,6 +16,8 @@ export const ModuloProveedores: React.FC = () => {
   const [hasta, setHasta] = useState(() => fechaLocalISO());
   const [reporte, setReporte] = useState<ReportePeriodo | null>(null);
   const [proveedorSeleccionadoId, setProveedorSeleccionadoId] = useState<number | null>(null);
+  const [rango, setRango] = useState<'hoy' | 'semana' | 'mes' | 'otro'>('hoy');
+  const [administrando, setAdministrando] = useState(false);
   const consultaRef = useRef(0);
 
   const consultarVentasProveedores = useCallback(async (fechaDesde: string, fechaHasta: string) => {
@@ -57,6 +59,7 @@ export const ModuloProveedores: React.FC = () => {
       inicio = fechaLocalISO(d);
     }
 
+    setRango(tipo);
     setDesde(inicio);
     setHasta(fin);
     consultarVentasProveedores(inicio, fin);
@@ -105,38 +108,157 @@ export const ModuloProveedores: React.FC = () => {
   const proveedorLider = rankingProveedores.length > 0 && rankingProveedores[0].unidades_vendidas > 0 ? rankingProveedores[0] : null;
   const proveedorDetalle = rankingProveedores.find((p) => p.id === proveedorSeleccionadoId) || rankingProveedores[0] || null;
 
-  return (
-    <div className="container-fluid py-3">
-      {mensaje && (
-        <div className={`alert alert-${mensaje.tipo} alert-dismissible fade show py-2`}>
-          {mensaje.texto}
-          <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} />
-        </div>
-      )}
+  // La ganancia (costos del negocio) solo la ve el administrador
+  const verGanancia = usuario?.rol === 'admin';
+  const colones = (n: number) => `₡${n.toLocaleString('es-CR')}`;
+  const totales = rankingProveedores.reduce(
+    (acc, p) => ({ vendido: acc.vendido + p.total_ventas, ganancia: acc.ganancia + p.ganancia, unidades: acc.unidades + p.unidades_vendidas }),
+    { vendido: 0, ganancia: 0, unidades: 0 }
+  );
 
-      <div className="row g-3">
-        {/* Columna Izquierda: Administración de Proveedores */}
-        <div className="col-lg-4">
-          <div className="card shadow-sm border-0 mb-3">
-            <div className="card-header bg-primary text-white fw-bold">
-              {editando ? <><i className="bi bi-pencil-square me-1" />Renombrar Proveedor</> : <><i className="bi bi-truck me-1" />Registrar Nuevo Proveedor / Departamento</>}
+  return (
+    <div className="cajapos-pagina">
+      <div className="cajapos-pagina-barra">
+        <h1>Proveedores</h1>
+        <div className="cajapos-segmento" role="group" aria-label="Período">
+          {([
+            ['hoy', 'Hoy'],
+            ['semana', '7 días'],
+            ['mes', 'Este mes'],
+          ] as const).map(([id, texto]) => (
+            <button key={id} type="button" className={rango === id ? 'is-activo' : ''} aria-pressed={rango === id} onClick={() => aplicarRangoRapido(id)}>
+              {texto}
+            </button>
+          ))}
+        </div>
+        <input
+          type="date"
+          className="form-control cajapos-pagina-fecha"
+          aria-label="Desde"
+          value={desde}
+          onChange={(e) => {
+            setDesde(e.target.value);
+            setRango('otro');
+          }}
+        />
+        <span className="text-muted">al</span>
+        <input
+          type="date"
+          className="form-control cajapos-pagina-fecha"
+          aria-label="Hasta"
+          value={hasta}
+          onChange={(e) => {
+            setHasta(e.target.value);
+            setRango('otro');
+          }}
+        />
+        <button type="button" className="cajapos-funcion" onClick={() => consultarVentasProveedores(desde, hasta)}>
+          <i className="bi bi-arrow-clockwise" aria-hidden="true" />Consultar
+        </button>
+        <button
+          type="button"
+          className={`cajapos-funcion ms-auto${administrando ? ' is-activo' : ''}`}
+          aria-pressed={administrando}
+          onClick={() => setAdministrando(!administrando)}
+        >
+          <i className="bi bi-gear" aria-hidden="true" />Administrar proveedores
+        </button>
+      </div>
+
+      <div className="cajapos-pagina-cuerpo">
+        <div className="cajapos-pagina-centro">
+          {mensaje && (
+            <div className={`alert alert-${mensaje.tipo} alert-dismissible py-2 mb-0`}>
+              {mensaje.texto}
+              <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} aria-label="Cerrar aviso" />
             </div>
-            <form className="card-body" onSubmit={guardarProveedor}>
-              <div className="mb-3">
-                <label className="form-label fw-semibold">Nombre del Proveedor</label>
+          )}
+          <div className={`cajapos-kpis${verGanancia ? '' : ' is-tres'}`}>
+            <div><span>Vendido</span><b className="num">{colones(totales.vendido)}</b></div>
+            {verGanancia && <div><span>Ganancia</span><b className="num">{colones(totales.ganancia)}</b></div>}
+            <div><span>Unidades</span><b className="num">{totales.unidades.toLocaleString('es-CR')}</b></div>
+            <div><span>Proveedor que más vende</span><b className="text-truncate">{proveedorLider?.departamento ?? 'Sin ventas'}</b></div>
+          </div>
+          <div className="cajapos-lista">
+            <table className="table table-hover align-middle mb-0">
+              <thead className="table-dark">
+                <tr>
+                  <th style={{ width: '44px' }} />
+                  <th>Proveedor</th>
+                  <th className="text-end">Unidades</th>
+                  <th className="text-end">Vendido</th>
+                  {verGanancia && <th className="text-end">Ganancia</th>}
+                  <th>Parte de las ventas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rankingProveedores.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center text-muted py-5">No hay ventas en este período.</td>
+                  </tr>
+                ) : (
+                  rankingProveedores.map((d, idx) => (
+                    <tr
+                      key={d.id}
+                      className={`cajapos-fila-elegible${!administrando && proveedorDetalle?.id === d.id ? ' is-elegida' : ''}`}
+                      tabIndex={0}
+                      onClick={() => {
+                        setProveedorSeleccionadoId(d.id);
+                        setAdministrando(false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          setProveedorSeleccionadoId(d.id);
+                          setAdministrando(false);
+                        }
+                      }}
+                    >
+                      <td className="text-muted fw-bold">{idx + 1}</td>
+                      <td>
+                        <div className="fw-bold">{d.departamento}</div>
+                        <div className="cajapos-linea-detalle">{d.total_productos_catalogo} productos</div>
+                      </td>
+                      <td className="text-end">{d.unidades_vendidas.toLocaleString('es-CR')}</td>
+                      <td className="text-end fw-bold">{colones(d.total_ventas)}</td>
+                      {verGanancia && <td className="text-end">{colones(d.ganancia)}</td>}
+                      <td>
+                        <div className="cajapos-barrita" style={{ width: '160px' }}>
+                          <i style={{ width: `${totales.vendido > 0 ? (d.total_ventas / totales.vendido) * 100 : 0}%` }} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside className="cajapos-panel" aria-label={administrando ? 'Administrar proveedores' : 'Productos del proveedor'}>
+          {administrando ? (
+            <>
+              <div className="d-flex justify-content-between align-items-center">
+                <h2 className="cajapos-panel-titulo">Administrar proveedores</h2>
+                <button type="button" className="cajapos-quitar" onClick={() => setAdministrando(false)} aria-label="Cerrar">
+                  <i className="bi bi-x-lg" />
+                </button>
+              </div>
+              <form onSubmit={guardarProveedor} className="d-flex gap-2">
                 <input
-                  className="form-control form-control-lg"
-                  placeholder="Ej: Distribuidora Central"
+                  className="form-control"
+                  placeholder={editando ? `Nuevo nombre para ${editando.nombre}` : 'Ej: Distribuidora Central'}
+                  aria-label={editando ? 'Nuevo nombre del proveedor' : 'Nombre del proveedor nuevo'}
                   value={nombreNuevo}
                   onChange={(e) => setNombreNuevo(e.target.value)}
                   required
                 />
-              </div>
-              <div className="d-flex gap-2">
+                <button type="submit" className="btn btn-primary fw-bold text-nowrap" disabled={guardandoProveedor}>
+                  {editando ? 'Renombrar' : 'Agregar'}
+                </button>
                 {editando && (
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-outline-secondary"
                     onClick={() => {
                       setEditando(null);
                       setNombreNuevo('');
@@ -145,254 +267,64 @@ export const ModuloProveedores: React.FC = () => {
                     Cancelar
                   </button>
                 )}
-                <button type="submit" className="btn btn-success flex-grow-1 fw-bold" disabled={guardandoProveedor}>
-                  {guardandoProveedor ? 'Guardando...' : editando ? 'Guardar Cambios' : '+ Crear Proveedor'}
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div className="card shadow-sm border-0">
-            <div className="card-header fw-bold bg-body-tertiary">
-              Proveedores Registrados ({departamentos.length})
-            </div>
-            <div className="list-group list-group-flush" style={{ maxHeight: '50vh', overflowY: 'auto' }}>
-              {departamentos.map((d) => {
-                const cantProductos = productos.filter((p) => p.departamento_id === d.id).length;
-                return (
-                  <div key={d.id} className="list-group-item d-flex justify-content-between align-items-center">
+              </form>
+              <div className="cajapos-movimientos">
+                {departamentos.map((d) => (
+                  <div key={d.id} className="cajapos-movimiento align-items-center">
                     <div>
                       <div className="fw-bold">{d.nombre}</div>
-                      <small className="text-muted">{cantProductos} productos asociados</small>
+                      <div className="cajapos-linea-detalle">{productos.filter((p) => p.departamento_id === d.id).length} productos</div>
                     </div>
-                    <div className="btn-group btn-group-sm">
+                    <div className="text-nowrap">
                       <button
-                        className="btn btn-outline-primary"
+                        type="button"
+                        className="cajapos-quitar"
+                        title="Renombrar"
+                        aria-label={`Renombrar ${d.nombre}`}
                         onClick={() => {
                           setEditando(d);
                           setNombreNuevo(d.nombre);
                         }}
                       >
-                        Renombrar
+                        <i className="bi bi-pencil" />
                       </button>
-                      <button
-                        className="btn btn-outline-danger"
-                        onClick={() => eliminarProveedor(d)}
-                      >
-                        Eliminar
+                      <button type="button" className="cajapos-quitar" title="Eliminar" aria-label={`Eliminar ${d.nombre}`} onClick={() => eliminarProveedor(d)}>
+                        <i className="bi bi-trash" />
                       </button>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Columna Derecha: Ranking de Proveedores + Todos los Productos del Proveedor Seleccionado */}
-        <div className="col-lg-8">
-          <div className="card shadow-sm border-0 mb-3">
-            <div className="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <span className="fw-bold"><i className="bi bi-bar-chart-fill me-1" />Ranking de Ventas por Proveedor / Departamento</span>
-              <div className="btn-group btn-group-sm">
-                <button className="btn btn-outline-light" onClick={() => aplicarRangoRapido('hoy')}>
-                  Hoy
-                </button>
-                <button className="btn btn-outline-light" onClick={() => aplicarRangoRapido('semana')}>
-                  Últimos 7 Días
-                </button>
-                <button className="btn btn-outline-light" onClick={() => aplicarRangoRapido('mes')}>
-                  Este Mes
-                </button>
+                ))}
               </div>
-            </div>
-
-            <div className="card-body">
-              <div className="row g-2 align-items-end mb-3 bg-body-tertiary p-3 rounded">
-                <div className="col-md-4">
-                  <label className="form-label small fw-bold mb-1">Fecha Inicial</label>
-                  <input type="date" className="form-control" value={desde} onChange={(e) => setDesde(e.target.value)} />
-                </div>
-                <div className="col-md-4">
-                  <label className="form-label small fw-bold mb-1">Fecha Final</label>
-                  <input type="date" className="form-control" value={hasta} onChange={(e) => setHasta(e.target.value)} />
-                </div>
-                <div className="col-md-4">
-                  <button
-                    className="btn btn-primary w-100 fw-bold"
-                    onClick={() => consultarVentasProveedores(desde, hasta)}
-                  >
-                    <i className="bi bi-search me-1" />Filtrar Período
-                  </button>
-                </div>
+            </>
+          ) : !proveedorDetalle ? (
+            <p className="text-muted m-auto text-center px-3">Elija un proveedor para ver sus productos más vendidos en el período.</p>
+          ) : (
+            <>
+              <div>
+                <h2 className="cajapos-panel-titulo">{proveedorDetalle.departamento}</h2>
+                <div className="text-muted small">Productos del período, del más vendido al menos vendido</div>
               </div>
-
-              {reporte && (
-                <>
-                  {/* Tarjetas Resumen con Proveedor Líder */}
-                  <div className="row g-2 mb-3">
-                    <div className="col-md-4">
-                      <div className="p-3 border rounded bg-warning-subtle h-100">
-                        <div className="small fw-bold text-uppercase text-muted"><i className="bi bi-trophy-fill me-1" />Proveedor con Más Productos Vendidos</div>
-                        {proveedorLider ? (
-                          <>
-                            <div className="fs-5 fw-bolder text-dark">{proveedorLider.departamento}</div>
-                            <small className="fw-bold text-success">
-                              {proveedorLider.unidades_vendidas} unidades vendidas
-                            </small>
-                          </>
-                        ) : (
-                          <div className="small text-muted mt-1">Sin ventas en el período</div>
-                        )}
-                      </div>
-                    </div>
-                    <div className="col-md-4">
-                      <div className="p-3 border rounded bg-primary-subtle h-100">
-                        <div className="small fw-bold text-uppercase text-muted">Total Vendido</div>
-                        <div className="fs-4 fw-bold text-primary">₡{Number(reporte.ventas_totales).toLocaleString()}</div>
-                      </div>
-                    </div>
-                    {usuario?.rol === 'admin' && (
-                      <div className="col-md-4">
-                        <div className="p-3 border rounded bg-success-subtle h-100">
-                          <div className="small fw-bold text-uppercase text-muted">Ganancia Bruta</div>
-                          <div className="fs-4 fw-bold text-success">₡{Number(reporte.ganancia_total).toLocaleString()}</div>
+              <div className="cajapos-movimientos">
+                {proveedorDetalle.productos.length === 0 ? (
+                  <p className="text-muted small py-2">Este proveedor no tiene productos.</p>
+                ) : (
+                  proveedorDetalle.productos.map((prod) => (
+                    <div key={prod.id} className="cajapos-movimiento">
+                      <div className="min-w-0">
+                        <div className="fw-bold text-truncate">{prod.nombre}</div>
+                        <div className="cajapos-linea-detalle">
+                          {prod.unidades_vendidas > 0 ? `${prod.unidades_vendidas.toLocaleString('es-CR')} unidades` : 'Sin ventas'}
+                          {verGanancia && prod.unidades_vendidas > 0 && <span>Ganancia {colones(prod.ganancia)}</span>}
                         </div>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Tabla Ranking de Departamentos/Proveedores (Clic en una fila para ver todos sus productos) */}
-                  <div className="small text-muted mb-1">
-                    Haga clic en cualquier proveedor para ver abajo el listado completo de todos sus productos del más vendido al menos vendido:
-                  </div>
-                  <div className="table-responsive">
-                    <table className="table table-hover align-middle mb-0">
-                      <thead className="table-dark">
-                        <tr>
-                          <th style={{ width: '45px' }}>#</th>
-                          <th>Proveedor / Departamento</th>
-                          <th className="text-center">Unidades Vendidas</th>
-                          <th className="text-end">Total Ventas</th>
-                          {usuario?.rol === 'admin' && <th className="text-end">Ganancia Neta</th>}
-                          <th className="text-end">Ver Productos</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rankingProveedores.map((d, idx) => {
-                          const seleccionado = proveedorDetalle?.id === d.id;
-                          return (
-                            <tr
-                              key={d.id}
-                              style={{ cursor: 'pointer' }}
-                              className={seleccionado ? 'table-active' : ''}
-                              onClick={() => setProveedorSeleccionadoId(d.id)}
-                            >
-                              <td className="fw-bold">
-                                {idx === 0 && d.unidades_vendidas > 0 ? <i className="bi bi-trophy-fill text-warning" /> : `#${idx + 1}`}
-                              </td>
-                              <td>
-                                <div className="fw-bold">{d.departamento}</div>
-                                <small className="text-muted">{d.total_productos_catalogo} producto(s) en catálogo</small>
-                              </td>
-                              <td className="text-center">
-                                <span className={`badge fs-6 ${d.unidades_vendidas > 0 ? 'bg-primary' : 'bg-secondary'}`}>
-                                  {d.unidades_vendidas} u.
-                                </span>
-                              </td>
-                              <td className="text-end fw-bold text-primary">
-                                ₡{Number(d.total_ventas).toLocaleString()}
-                              </td>
-                              {usuario?.rol === 'admin' && (
-                                <td className="text-end fw-bold text-success">
-                                  ₡{Number(d.ganancia).toLocaleString()}
-                                </td>
-                              )}
-                              <td className="text-end">
-                                <button
-                                  type="button"
-                                  className={`btn btn-sm ${seleccionado ? 'btn-primary' : 'btn-outline-primary'}`}
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setProveedorSeleccionadoId(d.id);
-                                  }}
-                                >
-                                  {seleccionado ? 'Viendo' : 'Ver Todos'}
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Tabla Detallada: TODOS los productos del proveedor seleccionado ordenados del más vendido al menos vendido */}
-          {proveedorDetalle && (
-            <div className="card shadow-sm border-0">
-              <div className="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <span className="fw-bold">
-                  <i className="bi bi-box-seam me-1" />Todos los Productos de "{proveedorDetalle.departamento}" (Ordenados por Más Vendidos)
-                </span>
-                <span className="badge bg-light text-dark">
-                  {proveedorDetalle.productos.length} productos en total
-                </span>
+                      <b className={`num ${prod.unidades_vendidas > 0 ? '' : 'text-muted fw-normal'}`}>{colones(prod.total_ventas)}</b>
+                    </div>
+                  ))
+                )}
               </div>
-              <div className="table-responsive" style={{ maxHeight: '42vh', overflowY: 'auto' }}>
-                <table className="table table-sm table-hover align-middle mb-0">
-                  <thead className="table-light">
-                    <tr>
-                      <th style={{ width: '50px' }}>Pos.</th>
-                      <th>Código</th>
-                      <th>Producto</th>
-                      <th className="text-center">Unidades Vendidas</th>
-                      <th className="text-end">Total Vendido</th>
-                      {usuario?.rol === 'admin' && <th className="text-end">Ganancia</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {proveedorDetalle.productos.length === 0 ? (
-                      <tr>
-                        <td colSpan={usuario?.rol === 'admin' ? 6 : 5} className="text-center text-muted py-4">
-                          Este proveedor aún no tiene productos registrados en F3 Productos/Inventario.
-                        </td>
-                      </tr>
-                    ) : (
-                      proveedorDetalle.productos.map((prod, idx) => (
-                        <tr key={prod.id} className={prod.unidades_vendidas === 0 ? 'text-muted' : ''}>
-                          <td className="fw-bold">
-                            {idx < 3 && prod.unidades_vendidas > 0 ? (
-                              <i className={`bi bi-award-fill ${['text-warning', 'text-secondary', 'text-danger-emphasis'][idx]}`} title={`#${idx + 1}`} />
-                            ) : `#${idx + 1}`}
-                          </td>
-                          <td><span className="badge bg-secondary">{prod.codigo_barras}</span></td>
-                          <td className="fw-semibold">{prod.nombre}</td>
-                          <td className="text-center">
-                            <span className={`badge fs-6 ${prod.unidades_vendidas > 0 ? 'bg-success' : 'bg-light text-muted border'}`}>
-                              {prod.unidades_vendidas}
-                            </span>
-                          </td>
-                          <td className="text-end fw-bold">
-                            ₡{Number(prod.total_ventas).toLocaleString()}
-                          </td>
-                          {usuario?.rol === 'admin' && (
-                            <td className="text-end fw-bold text-success">
-                              ₡{Number(prod.ganancia).toLocaleString()}
-                            </td>
-                          )}
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            </>
           )}
-        </div>
+        </aside>
       </div>
     </div>
   );
