@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useEffectEvent, useCallback } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, mensajeError, urlLogo } from '../api/client';
 import { Usuario } from '../types/models';
@@ -8,7 +8,6 @@ import { aplicarTema, TEMA_POR_DEFECTO, TEMAS } from '../utils/tema';
 import { BotonAccion } from './BotonAccion';
 
 type SeccionConfig =
-  | 'menu'
   | 'opciones_habilitadas'
   | 'cajeros'
   | 'base_datos'
@@ -25,27 +24,51 @@ type SeccionConfig =
   | 'cajon'
   | 'respaldo';
 
-const IconCard: React.FC<{
-  id: SeccionConfig;
-  icono: string;
-  titulo: string;
-  color?: string;
-  alSeleccionar: (id: SeccionConfig) => void;
-}> = ({ id, icono, titulo, color = 'text-primary', alSeleccionar }) => (
-  <button
-    type="button"
-    onClick={() => alSeleccionar(id)}
-    className="btn btn-config-tile shadow-sm d-flex flex-column align-items-center justify-content-center p-3 text-center"
-    style={{ width: '135px', height: '110px', transition: 'transform 0.12s' }}
-  >
-    <i className={`bi ${icono} fs-2 mb-1 ${color}`} />
-    <span className="small fw-semibold lh-sm">{titulo}</span>
-  </button>
-);
+// Menú de Ajustes: grupos y secciones (los ids son los de cada bloque de abajo)
+const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: string; icono: string }[] }[] = [
+  {
+    grupo: 'Negocio',
+    secciones: [
+      { id: 'logotipo', nombre: 'Datos y logo', icono: 'bi-shop' },
+      { id: 'tema', nombre: 'Tema de color', icono: 'bi-palette' },
+      { id: 'ticket', nombre: 'Tiquete', icono: 'bi-receipt' },
+      { id: 'moneda', nombre: 'Moneda', icono: 'bi-coin' },
+      { id: 'unidades', nombre: 'Unidades de medida', icono: 'bi-rulers' },
+    ],
+  },
+  {
+    grupo: 'Caja',
+    secciones: [
+      { id: 'formas_pago', nombre: 'Formas de pago y crédito', icono: 'bi-credit-card' },
+      { id: 'corte', nombre: 'Corte de caja', icono: 'bi-scissors' },
+      { id: 'opciones_habilitadas', nombre: 'Módulos y opciones', icono: 'bi-toggles' },
+      { id: 'folios', nombre: 'Numeración de tiquetes', icono: 'bi-123' },
+    ],
+  },
+  {
+    grupo: 'Equipos',
+    secciones: [
+      { id: 'impresora', nombre: 'Impresora', icono: 'bi-printer' },
+      { id: 'lector', nombre: 'Lector de códigos', icono: 'bi-upc-scan' },
+      { id: 'cajon', nombre: 'Cajón de dinero', icono: 'bi-inbox' },
+    ],
+  },
+  {
+    grupo: 'Usuarios y datos',
+    secciones: [
+      { id: 'cajeros', nombre: 'Cajeros', icono: 'bi-people' },
+      { id: 'respaldo', nombre: 'Respaldos', icono: 'bi-floppy' },
+      { id: 'base_datos', nombre: 'Base de datos', icono: 'bi-database' },
+    ],
+  },
+];
+
+// Secciones que no usan el formulario general (tienen sus propios botones)
+const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos'];
 
 export const ModuloConfiguracion: React.FC = () => {
   const { configuracion, recargarCatalogos, usuario: usuarioActual, setUsuario } = usePos();
-  const [seccionActiva, setSeccionActiva] = useState<SeccionConfig>('menu');
+  const [seccionActiva, setSeccionActiva] = useState<SeccionConfig>('logotipo');
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [formConfig, setFormConfig] = useState<Record<string, string>>(configuracion);
   const [mensaje, setMensaje] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null);
@@ -89,14 +112,15 @@ export const ModuloConfiguracion: React.FC = () => {
     };
   }, []);
 
-  const abrirSeccion = useCallback(
-    (id: SeccionConfig) => {
-      setMensaje(null);
-      setFormConfig(configuracion);
-      setSeccionActiva(id);
-    },
-    [configuracion]
-  );
+  const hayCambios = Object.keys(formConfig).some((k) => (formConfig[k] ?? '') !== (configuracion[k] ?? ''));
+
+  const abrirSeccion = (id: SeccionConfig) => {
+    if (id === seccionActiva) return;
+    if (hayCambios && !window.confirm('Hay cambios sin guardar en esta sección. ¿Descartarlos?')) return;
+    setMensaje(null);
+    setFormConfig(configuracion);
+    setSeccionActiva(id);
+  };
 
   // Vista previa del tema mientras se elige; al salir de la sección vuelve el tema guardado
   const temaGuardado = configuracion['tema_color'];
@@ -158,6 +182,18 @@ export const ModuloConfiguracion: React.FC = () => {
       setGuardandoConfig(false);
     }
   };
+
+  // Ctrl+S guarda la sección abierta (Effect Event: usa siempre el formulario actual)
+  const guardarConAtajo = useEffectEvent((e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;
+    e.preventDefault();
+    if (!SIN_GUARDAR.includes(seccionActiva)) void guardarConfiguracion();
+  });
+  useEffect(() => {
+    const alPresionar = (e: KeyboardEvent) => guardarConAtajo(e);
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, []);
 
   const crearUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -263,92 +299,37 @@ export const ModuloConfiguracion: React.FC = () => {
   };
 
   return (
-    <div className="container-fluid py-2">
-      {/* Franja superior con el color del tema */}
-      <div className="bg-primary text-white px-3 py-2 rounded-top d-flex justify-content-between align-items-center shadow-sm">
-        <div className="d-flex align-items-center gap-2">
-          <h5 className="mb-0 fw-bold text-uppercase tracking-wide">CONFIGURACIÓN</h5>
-          <span className="badge bg-light text-dark">CajaPOS</span>
-        </div>
-        <button
-          type="button"
-          className="btn btn-sm btn-warning fw-bold text-dark"
-          onClick={() => setSeccionActiva('menu')}
-        >
-          <i className="bi bi-house-fill me-1" />Mostrar todas las opciones
-        </button>
-      </div>
-
-      <div className="card shadow-sm border-0 rounded-0 rounded-bottom p-3" style={{ minHeight: '78vh' }}>
-        {mensaje && (
-          <div className={`alert alert-${mensaje.tipo} alert-dismissible fade show py-2 mb-3`}>
-            {mensaje.texto}
-            <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} />
-          </div>
-        )}
-
-        {/* VISTA PRINCIPAL: PANEL DE ICONOS POR CATEGORÍAS */}
-        {seccionActiva === 'menu' && (
-          <div className="px-2">
-            {/* 1. General */}
-            <div className="mb-4">
-              <h6 className="fw-bold border-bottom pb-2 mb-3 text-secondary">General</h6>
-              <div className="d-flex flex-wrap gap-3">
-                <IconCard id="opciones_habilitadas" icono="bi-gear-fill" titulo="Opciones habilitadas" alSeleccionar={abrirSeccion} />
-                <IconCard id="cajeros" icono="bi-people-fill" titulo="Cajeros" color="text-info" alSeleccionar={abrirSeccion} />
-                <IconCard id="base_datos" icono="bi-database" titulo="Base de Datos" color="text-secondary" alSeleccionar={abrirSeccion} />
-                <IconCard id="folios" icono="bi-123" titulo="Modificar Folios" color="text-warning" alSeleccionar={abrirSeccion} />
-              </div>
-            </div>
-
-            {/* 2. Personalización */}
-            <div className="mb-4">
-              <h6 className="fw-bold border-bottom pb-2 mb-3 text-secondary">Personalización</h6>
-              <div className="d-flex flex-wrap gap-3">
-                <IconCard id="logotipo" icono="bi-shop" titulo="Datos y Logotipo del Negocio" alSeleccionar={abrirSeccion} />
-                <IconCard id="tema" icono="bi-palette-fill" titulo="Tema de Color" color="text-primary" alSeleccionar={abrirSeccion} />
-                <IconCard id="ticket" icono="bi-file-text" titulo="Ticket" color="text-secondary" alSeleccionar={abrirSeccion} />
-                <IconCard id="formas_pago" icono="bi-credit-card" titulo="Formas de Pago" color="text-success" alSeleccionar={abrirSeccion} />
-                <IconCard id="corte" icono="bi-scissors" titulo="Corte de Caja" color="text-danger" alSeleccionar={abrirSeccion} />
-                <IconCard id="moneda" icono="bi-coin" titulo="Símbolo de Moneda" color="text-success" alSeleccionar={abrirSeccion} />
-                <IconCard id="unidades" icono="bi-rulers" titulo="Unidades de Medida" color="text-info" alSeleccionar={abrirSeccion} />
-              </div>
-            </div>
-
-            {/* 3. Dispositivos y Servicios */}
-            <div className="mb-4">
-              <h6 className="fw-bold border-bottom pb-2 mb-3 text-secondary">Dispositivos y Servicios</h6>
-              <div className="d-flex flex-wrap gap-3">
-                <IconCard id="impresora" icono="bi-printer" titulo="Impresora de Tickets" alSeleccionar={abrirSeccion} />
-                <IconCard id="lector" icono="bi-upc-scan" titulo="Lector de Códigos" color="text-danger" alSeleccionar={abrirSeccion} />
-                <IconCard id="cajon" icono="bi-cash-stack" titulo="Cajón de Dinero" color="text-success" alSeleccionar={abrirSeccion} />
-              </div>
-            </div>
-
-            {/* 4. Mantenimiento */}
-            <div>
-              <h6 className="fw-bold border-bottom pb-2 mb-3 text-secondary">Mantenimiento</h6>
-              <div className="d-flex flex-wrap gap-3">
-                <IconCard id="respaldo" icono="bi-floppy" titulo="Respaldo Automático" color="text-primary" alSeleccionar={abrirSeccion} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* SUB-VISTAS DE CADA ICONO */}
-        {seccionActiva !== 'menu' && (
-          <div className="mx-auto" style={{ maxWidth: '850px', width: '100%' }}>
-            <div className="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
-              <button className="btn btn-outline-secondary btn-sm fw-bold" onClick={() => setSeccionActiva('menu')}>
-                <i className="bi bi-arrow-left me-1" />Volver al Menú de Configuración
+    <div className="cajapos-ajustes">
+      <nav className="cajapos-ajustes-menu" aria-label="Secciones de ajustes">
+        <h1>Ajustes</h1>
+        {MENU_AJUSTES.map((g) => (
+          <div key={g.grupo}>
+            <div className="cajapos-ajustes-grupo">{g.grupo}</div>
+            {g.secciones.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                className={`cajapos-ajustes-item${seccionActiva === sec.id ? ' is-activo' : ''}`}
+                aria-current={seccionActiva === sec.id ? 'page' : undefined}
+                onClick={() => abrirSeccion(sec.id)}
+              >
+                <i className={`bi ${sec.icono}`} aria-hidden="true" />
+                {sec.nombre}
               </button>
-              {seccionActiva !== 'cajeros' && (
-                <button className="btn btn-success fw-bold" disabled={guardandoConfig} onClick={() => guardarConfiguracion()}>
-                  {guardandoConfig ? 'Guardando...' : <><i className="bi bi-floppy me-1" />Guardar Cambios de esta Sección</>}
-                </button>
-              )}
-            </div>
+            ))}
+          </div>
+        ))}
+      </nav>
 
+      <div className="cajapos-ajustes-seccion">
+        <div className="cajapos-ajustes-cuerpo">
+          {mensaje && (
+            <div className={`alert alert-${mensaje.tipo} alert-dismissible py-2 mb-3`}>
+              {mensaje.texto}
+              <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} aria-label="Cerrar aviso" />
+            </div>
+          )}
+          <div className="cajapos-ajustes-contenido">
             {/* 1. Opciones Habilitadas */}
             {seccionActiva === 'opciones_habilitadas' && (
               <div>
@@ -773,6 +754,18 @@ export const ModuloConfiguracion: React.FC = () => {
                 </BotonAccion>
               </div>
             )}
+          </div>
+        </div>
+
+        {!SIN_GUARDAR.includes(seccionActiva) && (
+          <div className="cajapos-ajustes-guardar">
+            {hayCambios && <span className="cajapos-pastilla is-alerta me-auto">Hay cambios sin guardar</span>}
+            <button type="button" className="btn btn-outline-secondary" disabled={!hayCambios || guardandoConfig} onClick={() => setFormConfig(configuracion)}>
+              Descartar
+            </button>
+            <BotonAccion type="button" className="btn btn-primary fw-bold" cargando={guardandoConfig} textoCargando="Guardando..." onClick={() => guardarConfiguracion()}>
+              Guardar cambios <kbd>Ctrl</kbd> <kbd>S</kbd>
+            </BotonAccion>
           </div>
         )}
       </div>
