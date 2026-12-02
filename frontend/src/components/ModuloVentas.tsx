@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useEffectEvent, useCallback, useMemo } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, generarClaveIdempotencia, mensajeError, postConReintento } from '../api/client';
 import { PagoItem, Producto, RespuestaVenta } from '../types/models';
@@ -95,6 +95,14 @@ export const ModuloVentas: React.FC = () => {
   const excedeLimiteCredito = limiteCredito > 0 && montoACredito > 0 && !!clienteCredito && deudaResultante > limiteCredito;
   const mostrarRapidos = (configuracion['panel_botones_rapidos'] ?? '1') === '1';
   const botonesRapidos = useMemo(() => productos.filter((p) => p.mostrar_boton_rapido), [productos]);
+
+  const sugerenciasBusqueda = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (q.length <= 1 || q.includes('*')) return [];
+    return productos
+      .filter((p) => p.nombre.toLowerCase().includes(q) || p.codigo_barras.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [busqueda, productos]);
 
   const hayModalAbierto =
     modalCobro || modalComun || modalCajaMov !== null || modalEspera || modalVentasDia || !usuario || !turno || decidirTurno;
@@ -198,82 +206,6 @@ export const ModuloVentas: React.FC = () => {
 
   const ventaEnEsperaActiva = carrito.length > 0 && !!turno && !!usuario ? ventaEnEsperaId : null;
 
-  // Referencia estable para el listener global de teclado: evita desmontar/remontar
-  // el evento en cada dígito que envía el lector de códigos de barras.
-  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
-  keyHandlerRef.current = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      if (procesandoVenta || procesandoMovCaja) return;
-      if (modalCobro) { setModalCobro(false); return; }
-      if (modalComun) { setModalComun(false); return; }
-      if (modalCajaMov) { setModalCajaMov(null); return; }
-      if (modalEspera) { setModalEspera(false); return; }
-      if (modalVentasDia) { setModalVentasDia(false); return; }
-    }
-    if (e.key === 'F12') {
-      e.preventDefault();
-      if (carrito.length > 0 && !hayModalAbierto) abrirModalCobro();
-      return;
-    }
-    if (e.key === 'F6' && !hayModalAbierto) {
-      e.preventDefault();
-      void abrirTicketsEspera();
-      return;
-    }
-    if (e.key === 'F7' && !hayModalAbierto) {
-      e.preventDefault();
-      abrirMovimientoCaja('entrada');
-      return;
-    }
-    if (e.key === 'F8' && !hayModalAbierto) {
-      e.preventDefault();
-      abrirMovimientoCaja('salida');
-      return;
-    }
-
-    if (hayModalAbierto) return;
-
-    const activeEl = document.activeElement as HTMLElement | null;
-    const esInputScan = activeEl === inputScanRef.current;
-    const esOtroInput =
-      activeEl &&
-      !esInputScan &&
-      (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
-
-    if (esOtroInput) {
-      if (e.key === 'Enter') {
-        activeEl.blur();
-        inputScanRef.current?.focus();
-      }
-      return;
-    }
-
-    if (!esInputScan) {
-      if (e.key === 'Enter') {
-        if (busqueda.trim().length > 0) {
-          e.preventDefault();
-          procesarTerminoBusqueda(busqueda);
-        }
-        inputScanRef.current?.focus();
-      } else if (e.key === 'Backspace') {
-        inputScanRef.current?.focus();
-        setBusqueda((prev) => prev.slice(0, -1));
-      } else if (e.key === ' ' && activeEl?.tagName === 'BUTTON') {
-        return;
-      } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        e.preventDefault();
-        inputScanRef.current?.focus();
-        setBusqueda((prev) => prev + e.key);
-      }
-    }
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => keyHandlerRef.current(e);
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   const mantenerFocoEnLector = (e: React.MouseEvent) => {
     if (hayModalAbierto) return;
     const target = e.target as HTMLElement;
@@ -376,7 +308,7 @@ export const ModuloVentas: React.FC = () => {
     if (procesandoVenta || !turno || !usuario || carrito.length === 0) return;
     if (estado === 'completada' && !cobroValido) return;
 
-    let pagos: PagoItem[] = [];
+    const pagos: PagoItem[] = [];
 
     if (estado === 'completada') {
       if (metodoPrincipal === 'mixto') {
@@ -534,13 +466,81 @@ export const ModuloVentas: React.FC = () => {
     }
   };
 
-  const sugerenciasBusqueda = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    if (q.length <= 1 || q.includes('*')) return [];
-    return productos
-      .filter((p) => p.nombre.toLowerCase().includes(q) || p.codigo_barras.toLowerCase().includes(q))
-      .slice(0, 6);
-  }, [busqueda, productos]);
+  // Effect Event para el teclado global: lee siempre el estado actual sin volver a
+  // registrar el listener en cada dígito que envía el lector de códigos de barras.
+  const manejarTecla = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (procesandoVenta || procesandoMovCaja) return;
+      if (modalCobro) { setModalCobro(false); return; }
+      if (modalComun) { setModalComun(false); return; }
+      if (modalCajaMov) { setModalCajaMov(null); return; }
+      if (modalEspera) { setModalEspera(false); return; }
+      if (modalVentasDia) { setModalVentasDia(false); return; }
+    }
+    if (e.key === 'F12') {
+      e.preventDefault();
+      if (carrito.length > 0 && !hayModalAbierto) abrirModalCobro();
+      return;
+    }
+    if (e.key === 'F6' && !hayModalAbierto) {
+      e.preventDefault();
+      void abrirTicketsEspera();
+      return;
+    }
+    if (e.key === 'F7' && !hayModalAbierto) {
+      e.preventDefault();
+      abrirMovimientoCaja('entrada');
+      return;
+    }
+    if (e.key === 'F8' && !hayModalAbierto) {
+      e.preventDefault();
+      abrirMovimientoCaja('salida');
+      return;
+    }
+
+    if (hayModalAbierto) return;
+
+    const activeEl = document.activeElement as HTMLElement | null;
+    const esInputScan = activeEl === inputScanRef.current;
+    const esOtroInput =
+      activeEl &&
+      !esInputScan &&
+      (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+
+    if (esOtroInput) {
+      if (e.key === 'Enter') {
+        activeEl.blur();
+        inputScanRef.current?.focus();
+      }
+      return;
+    }
+
+    if (!esInputScan) {
+      if (e.key === 'Enter') {
+        if (busqueda.trim().length > 0) {
+          e.preventDefault();
+          procesarTerminoBusqueda(busqueda);
+        }
+        inputScanRef.current?.focus();
+      } else if (e.key === 'Backspace') {
+        inputScanRef.current?.focus();
+        setBusqueda((prev) => prev.slice(0, -1));
+      } else if (e.key === ' ' && activeEl?.tagName === 'BUTTON') {
+        return;
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        inputScanRef.current?.focus();
+        setBusqueda((prev) => prev + e.key);
+      }
+    }
+  });
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => manejarTecla(e);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
 
   return (
     <div className="container-fluid py-2" onClick={mantenerFocoEnLector}>

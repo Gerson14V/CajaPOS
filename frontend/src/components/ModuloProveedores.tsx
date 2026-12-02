@@ -38,6 +38,7 @@ export const ModuloProveedores: React.FC = () => {
 
   useEffect(() => {
     const hoy = fechaLocalISO();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial del reporte desde el servidor
     void consultarVentasProveedores(hoy, hoy);
   }, [consultarVentasProveedores]);
 

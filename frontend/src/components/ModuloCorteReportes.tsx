@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, mensajeError } from '../api/client';
 import { fechaLocalISO } from '../utils/fechaLocal';
@@ -138,27 +138,30 @@ export const ModuloCorteReportes: React.FC = () => {
     }
   };
 
+  // Sin turno abierto no hay corte de cajero: se ajusta durante el render, sin efecto
+  if (!turno && modoCorte === 'cajero') setModoCorte('dia');
+
+  // Effect Events: leen el estado actual sin que desde/hasta disparen nuevas consultas
+  const alCambiarTurno = useEffectEvent(() => void cargarFechasDisponibles());
+  const alCambiarCorte = useEffectEvent(() => recargarCorteActual());
+  const alAbrirReportes = useEffectEvent(() => void cargarReportePeriodo(desde, hasta));
+
+  // Las tres cargas consultan al servidor; el linter no distingue el setState posterior al await
   useEffect(() => {
-    cargarFechasDisponibles();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- recarga los días con cortes al abrir o cerrar turno
+    alCambiarTurno();
   }, [turno]);
 
   useEffect(() => {
     if (vista !== 'corte') return;
-    if (modoCorte === 'cajero') {
-      if (turno) {
-        cargarCorteCajero(turno.id);
-      } else {
-        setModoCorte('dia');
-      }
-    } else {
-      cargarCorteDia(fechaCorteDia);
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga el corte elegido desde el servidor
+    alCambiarCorte();
   }, [vista, modoCorte, fechaCorteDia, turno]);
 
   useEffect(() => {
-    if (vista === 'reportes') {
-      cargarReportePeriodo(desde, hasta);
-    }
+    if (vista !== 'reportes') return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga el reporte del período al abrir la vista
+    alAbrirReportes();
   }, [vista]);
 
   const totalPorDenominaciones = useMemo(() => {

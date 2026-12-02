@@ -60,8 +60,8 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const respaldoInicial = useMemo(() => leerRespaldoCarrito(), []);
   const [usuario, setUsuarioState] = useState<Usuario | null>(null);
   const [carrito, setCarrito] = useState<ItemCarrito[]>(respaldoInicial.items);
+  // Copia síncrona del carrito: cada función que lo cambia la actualiza junto con setCarrito
   const carritoRef = useRef<ItemCarrito[]>(carrito);
-  carritoRef.current = carrito;
 
   // Guarda el turno_id con el que se guardó el carrito antes de sobrescribir localStorage
   const turnoRespaldoRef = useRef<number | null>(respaldoInicial.turnoId);
