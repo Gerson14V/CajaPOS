@@ -7,7 +7,8 @@ export const ModuloProductosInventario: React.FC = () => {
   const { productos, departamentos, usuario, configuracion, recargarCatalogos } = usePos();
   const [busqueda, setBusqueda] = useState('');
   const [filtroProveedor, setFiltroProveedor] = useState<string>('');
-  const [soloSinStock, setSoloSinStock] = useState(false);
+  const [filtroExistencia, setFiltroExistencia] = useState<'todos' | 'por_agotarse' | 'agotados'>('todos');
+  const [formAbierto, setFormAbierto] = useState(false);
   const [mensaje, setMensaje] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null);
 
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -102,18 +103,20 @@ export const ModuloProductosInventario: React.FC = () => {
   };
 
   const cargarParaEditar = (p: Producto) => {
+    setFormAbierto(true);
     setEditandoId(p.id);
     setCodigoBarras(p.codigo_barras);
     setNombre(p.nombre);
     setDepartamentoId(String(p.departamento_id));
-    setPrecioCompra(String(p.precio_compra));
-    setPrecioVenta(String(p.precio_venta));
+    setPrecioCompra(String(Number(p.precio_compra)));
+    setPrecioVenta(String(Number(p.precio_venta)));
     setControlarStock(p.controlar_stock);
     setStockActual(String(p.stock_actual));
     setBotonRapido(p.mostrar_boton_rapido);
   };
 
   const limpiarFormulario = () => {
+    setFormAbierto(false);
     setEditandoId(null);
     setCodigoBarras('');
     setNombre('');
@@ -164,247 +167,265 @@ export const ModuloProductosInventario: React.FC = () => {
     }
   };
 
+  const abrirNuevo = () => {
+    limpiarFormulario();
+    setFormAbierto(true);
+  };
+
+  // Misma regla que los botones rápidos de Ventas: quedan 5 o menos (o el mínimo, si es mayor)
+  const porAgotarse = (p: Producto) => p.controlar_stock && p.stock_actual > 0 && p.stock_actual <= Math.max(5, p.stock_minimo);
+  const agotado = (p: Producto) => p.controlar_stock && p.stock_actual <= 0;
+  const cantidadPorAgotarse = productos.filter(porAgotarse).length;
+  const cantidadAgotados = productos.filter(agotado).length;
+
   const listaFiltrada = useMemo(() => {
     const q = busqueda.toLowerCase();
     return productos.filter((p) => {
-      if (soloSinStock && (!p.controlar_stock || p.stock_actual > 0)) return false;
+      if (filtroExistencia === 'agotados' && !agotado(p)) return false;
+      if (filtroExistencia === 'por_agotarse' && !porAgotarse(p)) return false;
       if (filtroProveedor && String(p.departamento_id) !== filtroProveedor) return false;
       return p.nombre.toLowerCase().includes(q) || p.codigo_barras.toLowerCase().includes(q);
     });
-  }, [productos, soloSinStock, filtroProveedor, busqueda]);
+  }, [productos, filtroExistencia, filtroProveedor, busqueda]);
+
+  const gananciaUnidad = (Number(precioVenta) || 0) - (Number(precioCompra) || 0);
+  const colones = (n: number | string) => `₡${Number(n).toLocaleString('es-CR')}`;
 
   return (
-    <div className="container-fluid py-3">
-      {mensaje && (
-        <div className={`alert alert-${mensaje.tipo} alert-dismissible fade show py-2`}>
-          {mensaje.texto}
-          <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} />
-        </div>
-      )}
-
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <div>
-          <h4 className="fw-bold mb-0">F3 — Productos / Inventario Unificado</h4>
-          <small className="text-muted">
-            Gestione precios, códigos cortos (01-99), proveedores asociados y existencias en un solo lugar.
-          </small>
-        </div>
-
-        <div className="d-flex flex-wrap gap-2">
-          {kardexHabilitado && usuario?.rol === 'admin' && (
-            <button className="btn btn-outline-secondary fw-semibold" onClick={abrirModalKardex}>
-              <i className="bi bi-search me-1" />Auditoría de Stock
-            </button>
-          )}
-          <button
-            className={`btn fw-semibold ${soloSinStock ? 'btn-warning' : 'btn-outline-warning'}`}
-            onClick={() => setSoloSinStock(!soloSinStock)}
-          >
-            <i className="bi bi-exclamation-triangle-fill me-1" />{soloSinStock ? 'Viendo Solo Agotados (0)' : 'Filtrar Agotados'}
-          </button>
-          <select
-            className="form-select"
-            style={{ width: '200px' }}
-            value={filtroProveedor}
-            onChange={(e) => setFiltroProveedor(e.target.value)}
-          >
-            <option value="">Todos los Proveedores</option>
-            {departamentos.map((d) => (
-              <option key={d.id} value={d.id}>{d.nombre}</option>
-            ))}
-          </select>
+    <div className="cajapos-pagina">
+      <div className="cajapos-pagina-barra">
+        <h1>Productos</h1>
+        <div className="cajapos-campo is-compacto cajapos-pagina-buscar">
+          <i className="bi bi-search" aria-hidden="true" />
           <input
             type="text"
-            className="form-control"
-            style={{ width: '250px' }}
-            placeholder="Buscar código o producto..."
+            placeholder="Buscar por nombre o código"
+            aria-label="Buscar producto"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
           />
         </div>
+        <select
+          className="form-select cajapos-pagina-select"
+          aria-label="Filtrar por proveedor"
+          value={filtroProveedor}
+          onChange={(e) => setFiltroProveedor(e.target.value)}
+        >
+          <option value="">Todos los proveedores</option>
+          {departamentos.map((d) => (
+            <option key={d.id} value={d.id}>{d.nombre}</option>
+          ))}
+        </select>
+        <div className="cajapos-segmento" role="group" aria-label="Filtrar por existencia">
+          {([
+            ['todos', 'Todos'],
+            ['por_agotarse', `Por agotarse (${cantidadPorAgotarse})`],
+            ['agotados', `Agotados (${cantidadAgotados})`],
+          ] as const).map(([id, texto]) => (
+            <button key={id} type="button" className={filtroExistencia === id ? 'is-activo' : ''} aria-pressed={filtroExistencia === id} onClick={() => setFiltroExistencia(id)}>
+              {texto}
+            </button>
+          ))}
+        </div>
+        {kardexHabilitado && usuario?.rol === 'admin' && (
+          <button type="button" className="cajapos-funcion" onClick={abrirModalKardex}>
+            <i className="bi bi-clock-history" aria-hidden="true" />Historial
+          </button>
+        )}
+        <button type="button" className="btn btn-primary fw-bold ms-auto" onClick={abrirNuevo}>
+          <i className="bi bi-plus-lg me-2" />Nuevo producto
+        </button>
       </div>
 
-      <div className="row g-3">
-        <div className="col-lg-4">
-          <div className="card shadow-sm border-0">
-            <div className="card-header bg-primary text-white fw-bold">
-              {editandoId ? <><i className="bi bi-pencil-square me-1" />Modificar Producto</> : <><i className="bi bi-plus-circle me-1" />Registrar Nuevo Producto</>}
+      <div className={`cajapos-pagina-cuerpo${formAbierto ? '' : ' is-sin-panel'}`}>
+        <div className="cajapos-pagina-centro">
+          {mensaje && (
+            <div className={`alert alert-${mensaje.tipo} alert-dismissible py-2 mb-0`}>
+              {mensaje.texto}
+              <button type="button" className="btn-close py-2" onClick={() => setMensaje(null)} aria-label="Cerrar aviso" />
             </div>
-            <form className="card-body" onSubmit={guardarProducto}>
-              <div className="mb-2">
-                <label className="form-label fw-semibold">Código de Barras o Código Corto</label>
+          )}
+          <div className="cajapos-lista">
+            <table className="table table-hover align-middle mb-0">
+              <thead className="table-dark">
+                <tr>
+                  <th>Producto</th>
+                  <th>Proveedor</th>
+                  <th className="text-end">Costo</th>
+                  <th className="text-end">Venta</th>
+                  <th className="text-center">Existencia</th>
+                  <th className="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listaFiltrada.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center text-muted py-5">
+                      {productos.length === 0 ? 'Agregue su primer producto con Nuevo producto.' : 'Ningún producto coincide con los filtros.'}
+                    </td>
+                  </tr>
+                ) : (
+                  listaFiltrada.map((p) => (
+                    <tr key={p.id} className={editandoId === p.id ? 'cajapos-fila-elegible is-elegida' : ''}>
+                      <td>
+                        <div className="fw-bold">{p.nombre}</div>
+                        <div className="cajapos-linea-detalle">
+                          <span>Código {p.codigo_barras}</span>
+                          {p.mostrar_boton_rapido && <span>Botón rápido</span>}
+                        </div>
+                      </td>
+                      <td>{p.departamento?.nombre}</td>
+                      <td className="text-end text-muted">{colones(p.precio_compra)}</td>
+                      <td className="text-end fw-bold">{colones(p.precio_venta)}</td>
+                      <td className="text-center">
+                        {!p.controlar_stock ? (
+                          <span className="cajapos-pastilla">Ilimitada</span>
+                        ) : agotado(p) ? (
+                          <span className="cajapos-pastilla is-peligro">Agotado</span>
+                        ) : porAgotarse(p) ? (
+                          <span className="cajapos-pastilla is-alerta">{p.stock_actual}, por agotarse</span>
+                        ) : (
+                          <span className="cajapos-pastilla is-abierta">{p.stock_actual}</span>
+                        )}
+                      </td>
+                      <td className="text-end text-nowrap">
+                        {p.controlar_stock && (
+                          <button
+                            type="button"
+                            className="cajapos-quitar"
+                            title="Ajustar existencia"
+                            aria-label={`Ajustar existencia de ${p.nombre}`}
+                            onClick={() => {
+                              setErrorStockModal(null);
+                              setCantMov('');
+                              setMotivoMov('');
+                              setProdAjuste(p);
+                            }}
+                          >
+                            <i className="bi bi-plus-slash-minus" />
+                          </button>
+                        )}
+                        <button type="button" className="cajapos-quitar" title="Editar" aria-label={`Editar ${p.nombre}`} onClick={() => cargarParaEditar(p)}>
+                          <i className="bi bi-pencil" />
+                        </button>
+                        <button type="button" className="cajapos-quitar" title="Eliminar" aria-label={`Eliminar ${p.nombre}`} onClick={() => eliminarProducto(p)}>
+                          <i className="bi bi-trash" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {formAbierto && (
+          <aside className="cajapos-panel" aria-label={editandoId ? 'Editar producto' : 'Nuevo producto'}>
+            <form
+              className="d-flex flex-column gap-3 h-100"
+              onSubmit={guardarProducto}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') limpiarFormulario();
+              }}
+            >
+              <div className="d-flex justify-content-between align-items-center">
+                <h2 className="cajapos-panel-titulo">{editandoId ? 'Editar producto' : 'Nuevo producto'}</h2>
+                <button type="button" className="cajapos-modal-cerrar" onClick={limpiarFormulario} aria-label="Cerrar formulario">
+                  <kbd>Esc</kbd>
+                </button>
+              </div>
+
+              <div>
+                <label className="form-label fw-bold" htmlFor="prod-codigo">Código de barras o código corto</label>
                 <div className="input-group">
                   <input
-                    className="form-control fw-bold"
+                    id="prod-codigo"
+                    className="form-control"
                     value={codigoBarras}
                     onChange={(e) => setCodigoBarras(e.target.value)}
-                    placeholder="Escanee o sugiera 01-99"
+                    placeholder="Escanee o use un código del 01 al 99"
+                    autoFocus
                     required
                   />
-                  <button type="button" className="btn btn-warning fw-semibold" onClick={pedirCodigoCorto}>
-                    <i className="bi bi-lightning-fill me-1" />Sugerir 01-99
+                  <button type="button" className="btn btn-outline-secondary" onClick={pedirCodigoCorto}>
+                    Sugerir 01-99
                   </button>
                 </div>
               </div>
 
-              <div className="mb-2">
-                <label className="form-label fw-semibold">Nombre del Producto</label>
-                <input className="form-control" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+              <div>
+                <label className="form-label fw-bold" htmlFor="prod-nombre">Nombre</label>
+                <input id="prod-nombre" className="form-control" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
               </div>
 
-              <div className="mb-2">
-                <label className="form-label fw-semibold">Proveedor Asociado (Existente)</label>
-                <select
-                  className="form-select fw-semibold"
-                  value={departamentoSeleccionado}
-                  onChange={(e) => setDepartamentoId(e.target.value)}
-                  required
-                >
+              <div>
+                <label className="form-label fw-bold" htmlFor="prod-proveedor">Proveedor</label>
+                <select id="prod-proveedor" className="form-select" value={departamentoSeleccionado} onChange={(e) => setDepartamentoId(e.target.value)} required>
                   {departamentos.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nombre}
-                    </option>
+                    <option key={d.id} value={d.id}>{d.nombre}</option>
                   ))}
                 </select>
-                <small className="text-muted">
-                  * Para agregar un proveedor nuevo, créelo en la pestaña <strong>F4 Proveedores</strong>.
-                </small>
               </div>
 
-              <div className="row g-2 mb-2 mt-1">
-                <div className="col-6">
-                  <label className="form-label fw-semibold">Precio Costo (₡)</label>
-                  <input type="number" min="0" step="any" className="form-control" value={precioCompra} onChange={(e) => setPrecioCompra(e.target.value)} required />
+              <div className="cajapos-panel-dos">
+                <div>
+                  <label className="form-label fw-bold" htmlFor="prod-costo">Costo</label>
+                  <input id="prod-costo" type="number" min="0" step="any" className="form-control" value={precioCompra} onChange={(e) => setPrecioCompra(e.target.value)} required />
                 </div>
-                <div className="col-6">
-                  <label className="form-label fw-semibold">Precio Venta (₡)</label>
-                  <input type="number" min="1" step="any" className="form-control fw-bold text-success" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} required />
+                <div>
+                  <label className="form-label fw-bold" htmlFor="prod-venta">Precio de venta</label>
+                  <input id="prod-venta" type="number" min="1" step="any" className="form-control fw-bold" value={precioVenta} onChange={(e) => setPrecioVenta(e.target.value)} required />
                 </div>
               </div>
 
-              <div className="form-check form-switch mb-2">
-                <input
-                  className="form-check-input"
-                  type="checkbox"
-                  id="switchStock"
-                  checked={controlarStock}
-                  onChange={(e) => setControlarStock(e.target.checked)}
-                />
-                <label className="form-check-label fw-semibold" htmlFor="switchStock">
-                  Controlar Existencia de Inventario (desactivar para existencia ilimitada ∞)
-                </label>
-              </div>
-
-              {controlarStock && !editandoId && (
-                <div className="row g-2 mb-2 bg-body-secondary p-2 rounded">
-                  <div className="col-12">
-                    <label className="form-label small fw-bold">Stock Inicial</label>
-                    <input
-                      type="number"
-                      min="0"
-                      className="form-control form-control-sm"
-                      value={stockActual}
-                      onKeyDown={(e) => {
-                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                      }}
-                      onChange={(e) => setStockActual(e.target.value)}
-                    />
-                  </div>
+              {Number(precioVenta) > 0 && (
+                <div className={`cajapos-diferencia mb-0 ${gananciaUnidad < 0 ? 'is-falta' : 'is-cuadra'}`} role="status">
+                  <span>{gananciaUnidad < 0 ? 'Pérdida por unidad' : 'Ganancia por unidad'}</span>
+                  <b className="num fs-6">
+                    {colones(Math.abs(gananciaUnidad))} ({Math.round((gananciaUnidad / Number(precioVenta)) * 100)} %)
+                  </b>
                 </div>
               )}
 
-              <div className="form-check form-switch mb-3">
-                <input
-                  className="form-check-input"
-                  type="checkbox"
-                  id="switchRapido"
-                  checked={botonRapido}
-                  onChange={(e) => setBotonRapido(e.target.checked)}
-                />
-                <label className="form-check-label fw-semibold" htmlFor="switchRapido">
-                  Destacar en Panel de Botones Rápidos en Caja
-                </label>
+              <div className="form-check form-switch">
+                <input className="form-check-input" type="checkbox" id="switchStock" checked={controlarStock} onChange={(e) => setControlarStock(e.target.checked)} />
+                <label className="form-check-label" htmlFor="switchStock">Controlar existencia</label>
               </div>
 
-              <div className="d-flex gap-2">
-                {editandoId && (
-                  <button type="button" className="btn btn-secondary" onClick={limpiarFormulario}>
-                    Cancelar
-                  </button>
-                )}
-                <button type="submit" className="btn btn-primary flex-grow-1 fw-bold" disabled={guardandoProducto}>
-                  {guardandoProducto ? 'Guardando...' : editandoId ? 'Guardar Cambios' : 'Guardar Producto'}
+              {controlarStock && !editandoId && (
+                <div>
+                  <label className="form-label fw-bold" htmlFor="prod-stock">Existencia inicial</label>
+                  <input
+                    id="prod-stock"
+                    type="number"
+                    min="0"
+                    className="form-control"
+                    value={stockActual}
+                    onKeyDown={(e) => {
+                      if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                    }}
+                    onChange={(e) => setStockActual(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div className="form-check form-switch">
+                <input className="form-check-input" type="checkbox" id="switchRapido" checked={botonRapido} onChange={(e) => setBotonRapido(e.target.checked)} />
+                <label className="form-check-label" htmlFor="switchRapido">Mostrar como botón rápido en Ventas</label>
+              </div>
+
+              <div className="cajapos-hoja-botones mt-auto">
+                <button type="button" className="btn btn-outline-secondary" onClick={limpiarFormulario}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-primary fw-bold" disabled={guardandoProducto}>
+                  {guardandoProducto ? 'Guardando...' : editandoId ? 'Guardar cambios' : 'Guardar producto'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-
-        <div className="col-lg-8">
-          <div className="card shadow-sm border-0">
-            <div className="table-responsive" style={{ maxHeight: '74vh' }}>
-              <table className="table table-hover align-middle mb-0">
-                <thead className="table-dark">
-                  <tr>
-                    <th>Código</th>
-                    <th>Producto</th>
-                    <th>Proveedor</th>
-                    <th className="text-end">Costo</th>
-                    <th className="text-end">Venta</th>
-                    <th className="text-center">Inventario</th>
-                    <th className="text-end">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {listaFiltrada.map((p) => (
-                    <tr key={p.id}>
-                      <td><span className="badge bg-secondary">{p.codigo_barras}</span></td>
-                      <td>
-                        <div className="fw-semibold">{p.nombre}</div>
-                        {p.mostrar_boton_rapido && <span className="badge bg-warning text-dark small">Botón Rápido</span>}
-                      </td>
-                      <td><span className="badge bg-primary-subtle text-primary-emphasis">{p.departamento?.nombre}</span></td>
-                      <td className="text-end text-muted">₡{Number(p.precio_compra).toLocaleString()}</td>
-                      <td className="text-end fw-bold text-success">₡{Number(p.precio_venta).toLocaleString()}</td>
-                      <td className="text-center">
-                        {p.controlar_stock ? (
-                          <span className={`badge fs-6 ${p.stock_actual <= 0 ? 'bg-danger' : 'bg-info text-dark'}`}>
-                            {p.stock_actual} u.
-                          </span>
-                        ) : (
-                          <span className="badge bg-success">∞ Infinito</span>
-                        )}
-                      </td>
-                      <td className="text-end">
-                        <div className="btn-group btn-group-sm">
-                          <button className="btn btn-outline-primary" onClick={() => cargarParaEditar(p)}>
-                            Editar
-                          </button>
-                          {p.controlar_stock && (
-                            <button
-                              className="btn btn-success fw-semibold"
-                              onClick={() => {
-                                setErrorStockModal(null);
-                                setCantMov('');
-                                setMotivoMov('');
-                                setProdAjuste(p);
-                              }}
-                            >
-                              +/- Stock
-                            </button>
-                          )}
-                          <button className="btn btn-outline-danger" onClick={() => eliminarProducto(p)}>
-                            Eliminar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+          </aside>
+        )}
       </div>
 
       {prodAjuste && (
