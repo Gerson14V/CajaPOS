@@ -11,7 +11,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 - [x] Revisar `.gitignore` de la raíz, `backend/` y `frontend/` según la sección "Repositorio" de `CLAUDE.md`.
 - [x] Borrar `backend/database/database.sqlite` y `backend/.env` locales que vengan de PanPOS (contienen datos reales).
 - [x] Correr las pruebas actuales y anotar si alguna falla (línea base).
-- [ ] Primer commit, crear el repositorio público en GitHub (sin licencia) y hacer push.
+- [x] Primer commit, crear el repositorio público en GitHub (sin licencia) y hacer push.
 
 ## Fase 1 — Quitar todo lo de panadería
 
@@ -39,8 +39,23 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 - [x] Subida de logo en Configuración (guardado en `storage`, validar tipo y tamaño); mostrar en barra superior. **No** en el tiquete.
 - [x] Tiquete: agregar la leyenda "Comprobante interno - no válido como factura".
 
+## Fase 3B — Reestructuración visual (ver "Identidad visual propia" en `CLAUDE.md`)
+
+Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar aprobación antes de implementarla.
+
+- [ ] Definir la nueva línea visual: tipografía (empaquetada local), espaciados, bordes, sombras, estilo de botones, tarjetas y tablas.
+- [ ] Nueva estructura de navegación (barra superior / lateral, ubicación de usuario, turno y atajos).
+- [ ] Rediseñar pantalla de **ventas** (la más importante: mismos atajos, mismos pasos para cobrar, respuesta instantánea).
+- [ ] Rediseñar login y apertura/cierre de turno.
+- [ ] Rediseñar clientes/fiados, productos/inventario y proveedores.
+- [ ] Rediseñar corte y reportes.
+- [ ] Rediseñar configuración, modales y avisos flotantes.
+- [ ] Revisar los 8 temas en claro y oscuro y en 1366×768.
+- [ ] Verificar que ningún atajo de teclado ni flujo se haya perdido.
+
 ## Fase 4 — Asistente de primer arranque
 
+- [ ] El asistente se diseña ya con la nueva línea visual de la fase 3B.
 - [ ] Clave de configuración `asistente_completado`.
 - [ ] Pantalla paso a paso: nombre del negocio → logo (opcional) → tema → ancho de papel → nueva contraseña de admin.
 - [ ] Mientras no esté completado, el sistema no permite vender.

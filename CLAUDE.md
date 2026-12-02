@@ -62,6 +62,21 @@ Antes de dar una tarea por terminada: `php artisan test`, `npm run lint` y `npm 
   - El ícono de accesos directos e instalador es siempre el logo genérico de CajaPOS (`assets/cajapos.ico`).
 - **Botones rápidos:** se llaman "Botones rápidos" (texto genérico).
 
+## Identidad visual propia
+
+CajaPOS **no debe verse igual a PanPOS**. Se hace una reestructuración visual completa (no solo cambiar
+colores): un usuario de PanPOS no debería reconocer las pantallas a simple vista.
+
+- Rediseñar distribución y jerarquía de **todas** las pantallas: barra de navegación, pantalla de ventas,
+  login/turno, clientes, productos, proveedores, corte y reportes, configuración, modales y avisos.
+- Cambiar estilo de componentes: botones, tarjetas, tablas, formularios, espaciados, bordes, sombras,
+  tipografía (fuente empaquetada localmente) e íconos donde aporte.
+- **Se conserva el flujo de trabajo:** mismas funciones, atajos de teclado (F1–F12, Enter, Esc) y cantidad de
+  pasos para cobrar. El rediseño nunca puede volver más lenta la operación de caja.
+- Se mantiene legible y usable en pantallas de 1366×768 y con los 8 temas en modo claro y oscuro.
+- Sin librerías de UI pesadas nuevas ni animaciones costosas (hardware modesto); preferir CSS propio sobre Bootstrap.
+- Antes de rediseñar una pantalla, proponer el diseño (descripción o boceto) y esperar aprobación.
+
 ## Datos y respaldos
 
 - SQLite en modo seguro: `PRAGMA journal_mode=WAL` y `PRAGMA synchronous=FULL`.
