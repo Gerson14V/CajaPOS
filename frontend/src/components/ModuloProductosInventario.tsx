@@ -5,6 +5,8 @@ import { MovimientoInventario, Producto } from '../types/models';
 
 export const ModuloProductosInventario: React.FC = () => {
   const { productos, departamentos, usuario, configuracion, recargarCatalogos } = usePos();
+  // El catálogo trae solo departamento_id (más liviano): el nombre se busca aquí
+  const nombreDepartamento = useMemo(() => new Map(departamentos.map((d) => [d.id, d.nombre])), [departamentos]);
   const [busqueda, setBusqueda] = useState('');
   const [filtroProveedor, setFiltroProveedor] = useState<string>('');
   const [filtroExistencia, setFiltroExistencia] = useState<'todos' | 'por_agotarse' | 'agotados'>('todos');
@@ -274,7 +276,7 @@ export const ModuloProductosInventario: React.FC = () => {
                           {p.mostrar_boton_rapido && <span>Botón rápido</span>}
                         </div>
                       </td>
-                      <td>{p.departamento?.nombre}</td>
+                      <td>{nombreDepartamento.get(p.departamento_id)}</td>
                       <td className="text-end text-muted">{colones(p.precio_compra)}</td>
                       <td className="text-end fw-bold">{colones(p.precio_venta)}</td>
                       <td className="text-center">

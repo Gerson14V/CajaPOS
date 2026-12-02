@@ -14,16 +14,36 @@ class ProductoController extends Controller
 {
     public function __construct(private InventarioService $inventarioService) {}
 
+    /**
+     * Catálogo que la caja guarda en memoria. Sin Eloquent ni relaciones: con miles
+     * de productos, armar cada modelo con su departamento tomaba cientos de ms.
+     * El nombre del departamento sale de la lista de departamentos del frontend.
+     */
     public function index(Request $request): JsonResponse
     {
-        $query = Producto::with('departamento')->where('activo', true);
+        $query = DB::table('productos')
+            ->select(['id', 'departamento_id', 'codigo_barras', 'nombre', 'precio_compra', 'precio_venta',
+                'controlar_stock', 'stock_actual', 'stock_minimo', 'mostrar_boton_rapido', 'activo'])
+            ->where('activo', true);
 
         if ($request->boolean('bajo_stock')) {
             $query->where('controlar_stock', true)
                   ->where('stock_actual', '<=', 0);
         }
 
-        return response()->json($query->orderBy('nombre')->get());
+        return response()->json($query->orderBy('nombre')->get()->map(fn ($p) => [
+            'id' => (int) $p->id,
+            'departamento_id' => (int) $p->departamento_id,
+            'codigo_barras' => $p->codigo_barras,
+            'nombre' => $p->nombre,
+            'precio_compra' => (float) $p->precio_compra,
+            'precio_venta' => (float) $p->precio_venta,
+            'controlar_stock' => (bool) $p->controlar_stock,
+            'stock_actual' => (int) $p->stock_actual,
+            'stock_minimo' => (int) $p->stock_minimo,
+            'mostrar_boton_rapido' => (bool) $p->mostrar_boton_rapido,
+            'activo' => (bool) $p->activo,
+        ]));
     }
 
     public function sugerirCodigoCorto(): JsonResponse
