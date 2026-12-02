@@ -92,16 +92,23 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  // Respaldo del carrito con debounce de 500 ms: escanear rápido no escribe en disco en cada lectura.
+  // Al cerrar o recargar la ventana se guarda en el acto lo pendiente.
   useEffect(() => {
-    try {
-      const turnoIdGuardar = turno?.id ?? turnoRespaldoRef.current;
-      localStorage.setItem(
-        STORAGE_CARRITO_KEY,
-        JSON.stringify({ turno_id: turnoIdGuardar, items: carrito })
-      );
-    } catch {
-      // Ignorar errores si el disco está lleno o almacenamiento bloqueado
-    }
+    const guardar = () => {
+      try {
+        const turnoIdGuardar = turno?.id ?? turnoRespaldoRef.current;
+        localStorage.setItem(STORAGE_CARRITO_KEY, JSON.stringify({ turno_id: turnoIdGuardar, items: carrito }));
+      } catch {
+        // Ignorar errores si el disco está lleno o almacenamiento bloqueado
+      }
+    };
+    const temporizador = window.setTimeout(guardar, 500);
+    window.addEventListener('pagehide', guardar);
+    return () => {
+      window.clearTimeout(temporizador);
+      window.removeEventListener('pagehide', guardar);
+    };
   }, [carrito, turno?.id]);
 
   // Sincroniza precios/stock del carrito cuando se actualiza el catálogo de productos
