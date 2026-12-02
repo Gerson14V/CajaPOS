@@ -89,7 +89,14 @@ Antes de dar una tarea por terminada: `php artisan test`, `npm run lint` y `npm 
 - Cambios de base de datos siempre con **migraciones nuevas**; nunca editar una migración ya publicada.
 - Cada funcionalidad nueva lleva pruebas de feature en `backend/tests/Feature/`.
 - Colores solo mediante variables CSS del tema (`--color-primario`, `--color-fondo`, …); nada de colores fijos.
-- Commits pequeños y descriptivos, uno por tarea.
+- Commits pequeños y descriptivos, uno por tarea, con formato
+  [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/) (el repositorio lo revisan
+  entrevistadores):
+  - Asunto: `tipo(alcance): resumen` en imperativo, minúscula inicial, sin punto final, máx. 72 caracteres.
+  - Tipos: `feat`, `fix`, `refactor`, `perf`, `test`, `build`, `docs`, `chore`.
+  - Alcances habituales: `backend`, `frontend`, `tema`, `seeder`, `windows`, `instalador`.
+  - Cuerpo (si el cambio no es obvio): qué cambia y **por qué**, líneas de máx. 72 caracteres; listas con `-`
+    cuando son varios cambios. Sin detalles de clientes reales.
 
 ## Repositorio
 
