@@ -28,6 +28,7 @@ Al final de cada fase: `php artisan test`, `npm run lint` y `npm run build` sin 
 
 - [x] Eliminar la sección de **Impuestos (IVA)** de Configuración y sus claves.
 - [x] Eliminar el **Excel diario**: `ReporteExcelDiarioService`, sus rutas, la clave `ruta_excel_maestro` y la UI asociada.
+- [x] Eliminar la sección de **Facturación electrónica** de Configuración y sus claves `fe_*` (fuera de alcance).
 - [x] Seeder: solo configuración base, departamento "General" y usuario admin temporal. Sin productos ni departamentos de ejemplo.
 
 ## Fase 3 — Temas y personalización

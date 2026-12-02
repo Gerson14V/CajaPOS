@@ -11,7 +11,6 @@ type SeccionConfig =
   | 'opciones_habilitadas'
   | 'cajeros'
   | 'base_datos'
-  | 'facturacion'
   | 'folios'
   | 'logotipo'
   | 'ticket'
@@ -254,7 +253,6 @@ export const ModuloConfiguracion: React.FC = () => {
                 <IconCard id="opciones_habilitadas" icono="bi-gear-fill" titulo="Opciones habilitadas" alSeleccionar={abrirSeccion} />
                 <IconCard id="cajeros" icono="bi-people-fill" titulo="Cajeros" color="text-info" alSeleccionar={abrirSeccion} />
                 <IconCard id="base_datos" icono="bi-database" titulo="Base de Datos" color="text-secondary" alSeleccionar={abrirSeccion} />
-                <IconCard id="facturacion" icono="bi-receipt" titulo="Facturación Electrónica" color="text-success" alSeleccionar={abrirSeccion} />
                 <IconCard id="folios" icono="bi-123" titulo="Modificar Folios" color="text-warning" alSeleccionar={abrirSeccion} />
               </div>
             </div>
@@ -442,80 +440,6 @@ export const ModuloConfiguracion: React.FC = () => {
                 >
                   <i className="bi bi-floppy me-1" />Compactar (VACUUM) y Generar Copia de Seguridad Ahora
                 </BotonAccion>
-              </div>
-            )}
-
-            {/* 4. Facturación Electrónica (Hacienda Costa Rica v4.3 / v4.4) */}
-            {seccionActiva === 'facturacion' && (
-              <div>
-                <h5 className="fw-bold mb-2"><i className="bi bi-receipt me-1" />Facturación Electrónica — Ministerio de Hacienda (Costa Rica) <span className="badge bg-warning text-dark ms-1">Próximamente</span></h5>
-                <div className="alert alert-warning py-2 small fw-semibold">
-                  <i className="bi bi-hourglass-split me-1" />Módulo en preparación: actualmente guarda la configuración preliminar, pero todavía no emite ni envía comprobantes a Hacienda.
-                </div>
-                <p className="text-muted small mb-3">
-                  Configure la emisión de Tiquete Electrónico y Factura Electrónica con cola offline automática si falla el internet.
-                </p>
-                <div className="form-check form-switch mb-3">
-                  <input
-                    className="form-check-input"
-                    type="checkbox"
-                    checked={(formConfig['fe_hacienda_activa'] ?? '0') === '1'}
-                    onChange={(e) => setFormConfig({ ...formConfig, fe_hacienda_activa: e.target.checked ? '1' : '0' })}
-                  />
-                  <label className="form-check-label fw-bold">
-                    Activar Emisión de Comprobantes Electrónicos (Hacienda CR)
-                  </label>
-                </div>
-
-                <div className="row g-3">
-                  <div className="col-md-4">
-                    <label className="form-label small fw-bold">Ambiente ATV</label>
-                    <select
-                      className="form-select"
-                      value={formConfig['fe_ambiente'] || 'stag'}
-                      onChange={(e) => setFormConfig({ ...formConfig, fe_ambiente: e.target.value })}
-                    >
-                      <option value="stag">Pruebas / Sandbox (api-stag)</option>
-                      <option value="prod">Producción Oficial (api-prod)</option>
-                    </select>
-                  </div>
-                  <div className="col-md-4">
-                    <label className="form-label small fw-bold">Código Actividad Económica</label>
-                    <input
-                      className="form-control"
-                      placeholder="Ej: 107101 (Elaboración de pan)"
-                      value={formConfig['fe_codigo_actividad'] || '107101'}
-                      onChange={(e) => setFormConfig({ ...formConfig, fe_codigo_actividad: e.target.value })}
-                    />
-                  </div>
-                  <div className="col-md-4">
-                    <label className="form-label small fw-bold">CABYS por defecto</label>
-                    <input
-                      className="form-control"
-                      placeholder="Ej: 2349001000100"
-                      value={formConfig['fe_cabys_default'] || '2349001000100'}
-                      onChange={(e) => setFormConfig({ ...formConfig, fe_cabys_default: e.target.value })}
-                    />
-                  </div>
-                  <div className="col-md-6">
-                    <label className="form-label small fw-bold">Usuario API ATV (cpf-...)</label>
-                    <input
-                      className="form-control"
-                      placeholder="cpj-3-101-...@stag.comprobanteselectronicos.go.cr"
-                      value={formConfig['fe_usuario_atv'] || ''}
-                      onChange={(e) => setFormConfig({ ...formConfig, fe_usuario_atv: e.target.value })}
-                    />
-                  </div>
-                  <div className="col-md-6">
-                    <label className="form-label small fw-bold">Ruta Llave Criptográfica (.p12)</label>
-                    <input
-                      className="form-control"
-                      placeholder="/storage/app/certificados/llave.p12"
-                      value={formConfig['fe_ruta_p12'] || ''}
-                      onChange={(e) => setFormConfig({ ...formConfig, fe_ruta_p12: e.target.value })}
-                    />
-                  </div>
-                </div>
               </div>
             )}
 

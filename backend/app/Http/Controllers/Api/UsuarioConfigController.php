@@ -38,12 +38,6 @@ class UsuarioConfigController extends Controller
         'fondo_inicial_sugerido',
         'folio_sucursal',
         'folio_terminal',
-        'fe_hacienda_activa',
-        'fe_ambiente',
-        'fe_codigo_actividad',
-        'fe_cabys_default',
-        'fe_usuario_atv',
-        'fe_ruta_p12',
         'impresion_silenciosa',
         'sonidos_caja',
     ];
@@ -51,7 +45,6 @@ class UsuarioConfigController extends Controller
     private const CLAVES_RUTA = [
         'ruta_respaldo_local',
         'ruta_respaldo_usb',
-        'fe_ruta_p12',
     ];
 
     public function estadoPublico(): JsonResponse
