@@ -4,6 +4,7 @@ import { api, mensajeError } from '../api/client';
 import { fechaLocalISO } from '../utils/fechaLocal';
 import { BotonAccion } from './BotonAccion';
 import { imprimirCorte, numeroTicket, numeroTurno } from '../utils/ticket';
+import type { ReportePeriodo, ResumenCorte } from '../types/reportes';
 
 const DENOMINACIONES_CR = [
   { valor: 20000, label: '₡20,000', tipo: 'Billete' },
@@ -70,7 +71,7 @@ export const ModuloCorteReportes: React.FC = () => {
   const [modoCorte, setModoCorte] = useState<ModoCorte>(turno ? 'cajero' : 'dia');
   const [fechaCorteDia, setFechaCorteDia] = useState<string>(hoyStr);
   const [fechasDisponibles, setFechasDisponibles] = useState<FechaDisponible[]>([]);
-  const [resumen, setResumen] = useState<any | null>(null);
+  const [resumen, setResumen] = useState<ResumenCorte | null>(null);
 
   // Conteo de Billetes y Monedas (oculto por defecto hasta pulsar el botón inferior centrado)
   const [mostrarConteo, setMostrarConteo] = useState(false);
@@ -88,7 +89,7 @@ export const ModuloCorteReportes: React.FC = () => {
   const [diaUnico, setDiaUnico] = useState<string>(hoyStr);
   const [desde, setDesde] = useState<string>(hoyStr);
   const [hasta, setHasta] = useState<string>(hoyStr);
-  const [reporte, setReporte] = useState<any | null>(null);
+  const [reporte, setReporte] = useState<ReportePeriodo | null>(null);
   const [barraHover, setBarraHover] = useState<{ etiqueta: string; monto: number; cantidad: number } | null>(null);
 
   const cargarFechasDisponibles = async () => {
@@ -104,7 +105,7 @@ export const ModuloCorteReportes: React.FC = () => {
     const idConsulta = ++consultaCorteRef.current;
     setCargandoCorte(true);
     try {
-      const resCorte = await api.get(url);
+      const resCorte = await api.get<ResumenCorte>(url);
       if (idConsulta === consultaCorteRef.current) setResumen(resCorte.data);
     } catch (err) {
       if (idConsulta === consultaCorteRef.current) {
@@ -129,7 +130,7 @@ export const ModuloCorteReportes: React.FC = () => {
   const cargarReportePeriodo = async (fDesde = desde, fHasta = hasta) => {
     const idConsulta = ++consultaReporteRef.current;
     try {
-      const res = await api.get(`/reportes/ventas-periodo?desde=${fDesde}&hasta=${fHasta}`);
+      const res = await api.get<ReportePeriodo>(`/reportes/ventas-periodo?desde=${fDesde}&hasta=${fHasta}`);
       if (idConsulta === consultaReporteRef.current) setReporte(res.data);
     } catch (err) {
       if (idConsulta === consultaReporteRef.current) {
@@ -178,7 +179,9 @@ export const ModuloCorteReportes: React.FC = () => {
     ? Math.max(0, Number(efectivoContadoManual) || 0)
     : null;
 
-  const esperado = Number(resumen?.gaveta_efectivo?.efectivo_esperado || 0);
+  // Corte con datos: los días sin turnos ni ventas no traen montos
+  const corte = resumen && !resumen.sin_datos ? resumen : null;
+  const esperado = Number(corte?.gaveta_efectivo.efectivo_esperado || 0);
   const diferenciaVista = efectivoContadoFinal !== null ? efectivoContadoFinal - esperado : null;
 
   const seleccionarModoPeriodo = (tipo: TipoPeriodo) => {
@@ -256,38 +259,38 @@ export const ModuloCorteReportes: React.FC = () => {
 
   const mostrarCierreDeCajero = modoCorte === 'cajero' && !!turno && resumen && !resumen.sin_datos && resumen.turno?.estado === 'abierto';
 
-  const entradasLista = (resumen?.movimientos_caja || []).filter(
-    (m: any) => m.metodo_pago === 'efectivo' && (m.tipo === 'entrada' || m.tipo === 'abono_cliente')
+  const entradasLista = (corte?.movimientos_caja || []).filter(
+    (m) => m.metodo_pago === 'efectivo' && (m.tipo === 'entrada' || m.tipo === 'abono_cliente')
   );
-  const salidasLista = (resumen?.movimientos_caja || []).filter(
-    (m: any) => m.metodo_pago === 'efectivo' && (m.tipo === 'salida' || m.tipo === 'prestamo_cliente')
+  const salidasLista = (corte?.movimientos_caja || []).filter(
+    (m) => m.metodo_pago === 'efectivo' && (m.tipo === 'salida' || m.tipo === 'prestamo_cliente')
   );
 
   const ingresosContadoTotal =
-    Number(resumen?.desglose_pagos?.efectivo || 0) +
-    Number(resumen?.desglose_pagos?.sinpe || 0) +
-    Number(resumen?.desglose_pagos?.tarjeta || 0);
+    Number(corte?.desglose_pagos.efectivo || 0) +
+    Number(corte?.desglose_pagos.sinpe || 0) +
+    Number(corte?.desglose_pagos.tarjeta || 0);
 
   const datosGrafico = useMemo(() => {
     if (!reporte) return [];
     const esUnSoloDia = reporte.desde === reporte.hasta;
 
     if (esUnSoloDia) {
-      return (reporte.ventas_por_hora || []).map((h: any) => ({
+      return (reporte.ventas_por_hora || []).map((h) => ({
         etiqueta: `${h.hora}:00`,
         monto: Number(h.total_ventas || 0),
         cantidad: Number(h.cantidad || 0),
       }));
     }
 
-    return (reporte.ventas_por_dia || []).map((d: any) => ({
+    return (reporte.ventas_por_dia || []).map((d) => ({
       etiqueta: d.fecha.slice(5),
       monto: Number(d.total_ventas || 0),
       cantidad: Number(d.cantidad || 0),
     }));
   }, [reporte]);
 
-  const maxMontoGrafico = Math.max(...datosGrafico.map((d: any) => d.monto), 1);
+  const maxMontoGrafico = Math.max(...datosGrafico.map((d) => d.monto), 1);
 
   return (
     <div className="container-fluid py-3">
@@ -330,8 +333,8 @@ export const ModuloCorteReportes: React.FC = () => {
             </button>
             <button
               className="btn btn-outline-secondary fw-bold"
-              disabled={!resumen || resumen.sin_datos}
-              onClick={() => resumen && imprimirCorte(resumen, configuracion)}
+              disabled={!corte}
+              onClick={() => corte && imprimirCorte(corte, configuracion)}
               title="Imprimir en la impresora térmica de tiquetes"
             >
               <i className="bi bi-receipt-cutoff me-1" />Tiquete de Corte
@@ -460,7 +463,7 @@ export const ModuloCorteReportes: React.FC = () => {
                       <small className="text-muted">
                         Ventas y movimientos de este día ({resumen.cantidad_turnos}{' '}
                         {resumen.cantidad_turnos === 1 ? 'turno' : 'turnos'}) • Cajeros:{' '}
-                        <strong>{resumen.cajeros?.join(', ') || 'N/A'}</strong> • De{' '}
+                        <strong>{resumen.cajeros.join(', ') || 'N/A'}</strong> • De{' '}
                         {new Date(resumen.turno.fecha_apertura).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
                         a{' '}
                         {resumen.turno.fecha_cierre
@@ -599,7 +602,7 @@ export const ModuloCorteReportes: React.FC = () => {
                     ) : (
                       <table className="table table-sm mb-0">
                         <tbody>
-                          {entradasLista.map((m: any) => (
+                          {entradasLista.map((m) => (
                             <tr key={m.id}>
                               <td className="small text-muted" style={{ width: '80px' }}>
                                 {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -677,7 +680,7 @@ export const ModuloCorteReportes: React.FC = () => {
                     ) : (
                       <table className="table table-sm mb-0">
                         <tbody>
-                          {salidasLista.map((m: any) => (
+                          {salidasLista.map((m) => (
                             <tr key={m.id}>
                               <td className="small text-muted" style={{ width: '80px' }}>
                                 {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -702,7 +705,7 @@ export const ModuloCorteReportes: React.FC = () => {
           {/* Detalle adicional del corte: turnos, departamentos, productos y anulaciones */}
           {resumen && !resumen.sin_datos && (
             <div className="row g-3 mb-3">
-              {resumen.es_corte_dia && (resumen.turnos_del_dia || []).length > 0 && (
+              {resumen.es_corte_dia && resumen.turnos_del_dia.length > 0 && (
                 <div className="col-12">
                   <div className="card shadow-sm">
                     <div className="card-header fw-bold bg-body-tertiary">
@@ -722,7 +725,7 @@ export const ModuloCorteReportes: React.FC = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          {resumen.turnos_del_dia.map((t: any) => (
+                          {resumen.turnos_del_dia.map((t) => (
                             <tr key={t.id}>
                               <td className="ps-3 fw-bold">#{numeroTurno(t)}</td>
                               <td>{t.cajero || '—'}</td>
@@ -776,7 +779,7 @@ export const ModuloCorteReportes: React.FC = () => {
                             <td colSpan={4} className="text-center text-muted small py-3">Sin ventas registradas.</td>
                           </tr>
                         ) : (
-                          resumen.ventas_por_departamento.map((d: any) => (
+                          resumen.ventas_por_departamento.map((d) => (
                             <tr key={d.departamento}>
                               <td className="ps-3 fw-semibold">{d.departamento}</td>
                               <td className="text-end">{Number(d.unidades_vendidas || 0)}</td>
@@ -802,7 +805,7 @@ export const ModuloCorteReportes: React.FC = () => {
                     {(resumen.top_productos || []).length === 0 ? (
                       <li className="list-group-item text-center text-muted small py-3">Sin ventas registradas.</li>
                     ) : (
-                      resumen.top_productos.map((p: any, idx: number) => (
+                      resumen.top_productos.map((p, idx) => (
                         <li key={p.nombre} className="list-group-item d-flex justify-content-between align-items-center py-2">
                           <span>
                             <span className="badge bg-secondary me-2">{idx + 1}</span>
@@ -827,7 +830,7 @@ export const ModuloCorteReportes: React.FC = () => {
                     <div className="table-responsive">
                       <table className="table table-sm align-middle mb-0">
                         <tbody>
-                          {resumen.anulaciones.lista.map((v: any) => (
+                          {resumen.anulaciones.lista.map((v) => (
                             <tr key={v.id}>
                               <td className="ps-3 fw-bold" style={{ width: '90px' }}>#{numeroTicket(v)}</td>
                               <td className="small text-muted" style={{ width: '80px' }}>{horaCorta(v.fecha_anulacion || v.updated_at)}</td>
@@ -1175,7 +1178,7 @@ export const ModuloCorteReportes: React.FC = () => {
                           );
                         })}
 
-                        {datosGrafico.map((item: any, idx: number) => {
+                        {datosGrafico.map((item, idx) => {
                           const anchoZona = (Math.max(680, datosGrafico.length * 64) - 80) / datosGrafico.length;
                           const anchoBarra = Math.min(44, anchoZona * 0.65);
                           const altura = (item.monto / maxMontoGrafico) * 170;
@@ -1277,7 +1280,7 @@ export const ModuloCorteReportes: React.FC = () => {
                               </td>
                             </tr>
                           ) : (
-                            reporte.top_productos.map((p: any, idx: number) => (
+                            reporte.top_productos.map((p, idx) => (
                               <tr key={idx}>
                                 <td className="fw-semibold">{p.producto}</td>
                                 <td className="text-center">

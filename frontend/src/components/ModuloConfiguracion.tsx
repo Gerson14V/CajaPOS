@@ -121,8 +121,8 @@ export const ModuloConfiguracion: React.FC = () => {
       setPassword('');
       await cargarUsuarios();
       setMensaje({ tipo: 'success', texto: 'Cajero / Usuario creado correctamente.' });
-    } catch (err: any) {
-      setMensaje({ tipo: 'danger', texto: err.response?.data?.message || 'Error al crear usuario.' });
+    } catch (err) {
+      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'Error al crear usuario.') });
     } finally {
       setCreandoUsuario(false);
     }
@@ -190,13 +190,8 @@ export const ModuloConfiguracion: React.FC = () => {
       setEditPassword('');
       await cargarUsuarios();
       setMensaje({ tipo: 'success', texto: `Datos de "${res.data.nombre}" actualizados correctamente.` });
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.errors?.username?.[0] ||
-        err.response?.data?.errors?.password?.[0] ||
-        err.response?.data?.message ||
-        'No se pudo actualizar el usuario.';
-      setMensaje({ tipo: 'danger', texto: msg });
+    } catch (err) {
+      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo actualizar el usuario.') });
     } finally {
       setGuardandoEdicion(false);
     }

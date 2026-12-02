@@ -91,3 +91,77 @@ export interface RespuestaVenta {
   productos_actualizados?: StockActualizado[];
   cliente_actualizado?: ClienteActualizado | null;
 }
+
+/** Los campos con cast decimal:2 de Laravel llegan como texto ("1500.00"). */
+export type Monto = number | string;
+
+/** Referencia mínima a otro registro (relación cargada con id y nombre). */
+export interface RegistroNombrado {
+  id: number;
+  nombre: string;
+}
+
+export interface DetalleVenta {
+  id: number;
+  producto_id: number | null;
+  descripcion_producto: string;
+  cantidad: number;
+  precio_unitario: Monto;
+  subtotal: Monto;
+}
+
+export interface PagoVenta {
+  id: number;
+  metodo_pago: PagoItem['metodo_pago'];
+  monto: Monto;
+  monto_recibido?: Monto | null;
+  vuelto_entregado?: Monto | null;
+}
+
+export interface Venta {
+  id: number;
+  numero_ticket: number;
+  numero_dia?: number | null;
+  turno_id: number;
+  usuario_id: number;
+  cliente_id: number | null;
+  total: Monto;
+  estado: 'completada' | 'en_espera' | 'anulada';
+  motivo_anulacion?: string | null;
+  fecha_anulacion?: string | null;
+  created_at: string;
+  updated_at: string;
+  detalles?: DetalleVenta[];
+  pagos?: PagoVenta[];
+  cliente?: RegistroNombrado | null;
+  usuario?: RegistroNombrado | null;
+  anulada_por?: RegistroNombrado | null;
+}
+
+export interface MovimientoCaja {
+  id: number;
+  turno_id: number;
+  usuario_id: number;
+  cliente_id: number | null;
+  tipo: 'entrada' | 'salida' | 'abono_cliente' | 'prestamo_cliente';
+  metodo_pago: PagoItem['metodo_pago'];
+  monto: Monto;
+  concepto: string;
+  created_at: string;
+  cliente?: RegistroNombrado | null;
+  usuario?: RegistroNombrado | null;
+}
+
+export interface MovimientoInventario {
+  id: number;
+  producto_id: number;
+  usuario_id: number;
+  tipo: string;
+  cantidad: number;
+  stock_anterior: number;
+  stock_nuevo: number;
+  motivo: string | null;
+  created_at: string;
+  producto?: { id: number; nombre: string; codigo_barras: string } | null;
+  usuario?: RegistroNombrado | null;
+}

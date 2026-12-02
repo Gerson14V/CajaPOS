@@ -3,6 +3,7 @@ import { usePos } from '../context/PosContext';
 import { api, mensajeError } from '../api/client';
 import { fechaLocalISO } from '../utils/fechaLocal';
 import { Departamento } from '../types/models';
+import type { ReportePeriodo } from '../types/reportes';
 
 export const ModuloProveedores: React.FC = () => {
   const { departamentos, productos, usuario, recargarCatalogos } = usePos();
@@ -13,20 +14,20 @@ export const ModuloProveedores: React.FC = () => {
 
   const [desde, setDesde] = useState(() => fechaLocalISO());
   const [hasta, setHasta] = useState(() => fechaLocalISO());
-  const [reporte, setReporte] = useState<any | null>(null);
+  const [reporte, setReporte] = useState<ReportePeriodo | null>(null);
   const [proveedorSeleccionadoId, setProveedorSeleccionadoId] = useState<number | null>(null);
   const consultaRef = useRef(0);
 
   const consultarVentasProveedores = useCallback(async (fechaDesde: string, fechaHasta: string) => {
     const idConsulta = ++consultaRef.current;
     try {
-      const res = await api.get(`/reportes/ventas-periodo?desde=${fechaDesde}&hasta=${fechaHasta}`);
+      const res = await api.get<ReportePeriodo>(`/reportes/ventas-periodo?desde=${fechaDesde}&hasta=${fechaHasta}`);
       if (idConsulta !== consultaRef.current) return;
       setReporte(res.data);
       const ranking = res.data.ranking_proveedores || [];
       if (ranking.length > 0) {
         setProveedorSeleccionadoId((prev) =>
-          prev !== null && ranking.some((r: any) => r.id === prev) ? prev : ranking[0].id
+          prev !== null && ranking.some((r) => r.id === prev) ? prev : ranking[0].id
         );
       }
     } catch (err) {
@@ -72,9 +73,8 @@ export const ModuloProveedores: React.FC = () => {
       await recargarCatalogos();
       await consultarVentasProveedores(desde, hasta);
       setMensaje({ tipo: 'success', texto: `Proveedor "${dep.nombre}" eliminado correctamente.` });
-    } catch (err: any) {
-      const msg = err.response?.data?.errors?.proveedor?.[0] || err.response?.data?.message || 'No se pudo eliminar el proveedor.';
-      setMensaje({ tipo: 'danger', texto: msg });
+    } catch (err) {
+      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo eliminar el proveedor.') });
     }
   };
 
@@ -101,7 +101,7 @@ export const ModuloProveedores: React.FC = () => {
     }
   };
 
-  const rankingProveedores: any[] = reporte?.ranking_proveedores || [];
+  const rankingProveedores = reporte?.ranking_proveedores ?? [];
   const proveedorLider = rankingProveedores.length > 0 && rankingProveedores[0].unidades_vendidas > 0 ? rankingProveedores[0] : null;
   const proveedorDetalle = rankingProveedores.find((p) => p.id === proveedorSeleccionadoId) || rankingProveedores[0] || null;
 
@@ -279,7 +279,7 @@ export const ModuloProveedores: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {rankingProveedores.map((d: any, idx: number) => {
+                        {rankingProveedores.map((d, idx) => {
                           const seleccionado = proveedorDetalle?.id === d.id;
                           return (
                             <tr
@@ -362,7 +362,7 @@ export const ModuloProveedores: React.FC = () => {
                         </td>
                       </tr>
                     ) : (
-                      proveedorDetalle.productos.map((prod: any, idx: number) => (
+                      proveedorDetalle.productos.map((prod, idx) => (
                         <tr key={prod.id} className={prod.unidades_vendidas === 0 ? 'text-muted' : ''}>
                           <td className="fw-bold">
                             {idx < 3 && prod.unidades_vendidas > 0 ? (

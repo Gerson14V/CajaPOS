@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, generarClaveIdempotencia, mensajeError, postConReintento } from '../api/client';
-import { Cliente } from '../types/models';
+import { Cliente, MovimientoCaja, Venta } from '../types/models';
 import { BotonAccion } from './BotonAccion';
 import { numeroTicket } from '../utils/ticket';
 
@@ -12,7 +12,7 @@ export const ModuloClientes: React.FC = () => {
   const [efectivoDisponibleCaja, setEfectivoDisponibleCaja] = useState<number>(0);
 
   const [clienteSeleccionado, setClienteSeleccionado] = useState<Cliente | null>(null);
-  const [detalleCuenta, setDetalleCuenta] = useState<{ ventas_fiadas: any[]; prestamos_y_abonos: any[] } | null>(null);
+  const [detalleCuenta, setDetalleCuenta] = useState<{ ventas_fiadas: Venta[]; prestamos_y_abonos: MovimientoCaja[] } | null>(null);
   const [cargandoCuenta, setCargandoCuenta] = useState(false);
   const consultaCuentaRef = useRef(0);
 
@@ -112,12 +112,8 @@ export const ModuloClientes: React.FC = () => {
       }
       await recargarCatalogos();
       setAlerta({ tipo: 'success', texto: `Cliente "${cliente.nombre}" eliminado correctamente.` });
-    } catch (err: any) {
-      const msg =
-        err.response?.data?.errors?.cliente?.[0] ||
-        err.response?.data?.message ||
-        'No se pudo eliminar el cliente.';
-      setAlerta({ tipo: 'danger', texto: msg });
+    } catch (err) {
+      setAlerta({ tipo: 'danger', texto: mensajeError(err, 'No se pudo eliminar el cliente.') });
     }
   };
 
@@ -133,8 +129,8 @@ export const ModuloClientes: React.FC = () => {
       setModalCliente(false);
       await recargarCatalogos();
       setAlerta({ tipo: 'success', texto: 'Cliente registrado correctamente.' });
-    } catch (err: any) {
-      setAlerta({ tipo: 'danger', texto: err.response?.data?.message || 'No se pudo registrar el cliente.' });
+    } catch (err) {
+      setAlerta({ tipo: 'danger', texto: mensajeError(err, 'No se pudo registrar el cliente.') });
     } finally {
       setGuardandoCliente(false);
     }
@@ -348,7 +344,7 @@ export const ModuloClientes: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {detalleCuenta.prestamos_y_abonos.map((m: any) => (
+                      {detalleCuenta.prestamos_y_abonos.map((m) => (
                         <tr key={m.id}>
                           <td className="small">{new Date(m.created_at).toLocaleString()}</td>
                           <td>
@@ -371,14 +367,14 @@ export const ModuloClientes: React.FC = () => {
                 {!detalleCuenta || detalleCuenta.ventas_fiadas.length === 0 ? (
                   <p className="text-muted small">No tiene tickets de compra asociados.</p>
                 ) : (
-                  detalleCuenta.ventas_fiadas.map((v: any) => (
+                  detalleCuenta.ventas_fiadas.map((v) => (
                     <div key={v.id} className="border rounded p-2 mb-2 bg-body-tertiary">
                       <div className="d-flex justify-content-between fw-bold">
                         <span>Ticket #{numeroTicket(v)} — {new Date(v.created_at).toLocaleString()}</span>
                         <span className="text-danger">Total Ticket: ₡{Number(v.total).toLocaleString()}</span>
                       </div>
                       <ul className="mb-0 small mt-1">
-                        {(v.detalles || []).map((d: any) => (
+                        {(v.detalles || []).map((d) => (
                           <li key={d.id}>
                             {d.cantidad}x {d.descripcion_producto} — ₡{Number(d.subtotal).toLocaleString()}
                           </li>
@@ -484,7 +480,7 @@ export const ModuloClientes: React.FC = () => {
                 {modalOperacion === 'abono_cliente' && (
                   <div className="mb-3">
                     <label className="form-label fw-semibold">Método de Pago del Abono</label>
-                    <select className="form-select" value={metodoOp} onChange={(e) => setMetodoOp(e.target.value as any)}>
+                    <select className="form-select" value={metodoOp} onChange={(e) => setMetodoOp(e.target.value as typeof metodoOp)}>
                       <option value="efectivo">Efectivo (Entra a Gaveta)</option>
                       <option value="sinpe">SINPE Móvil</option>
                       <option value="tarjeta">Tarjeta</option>

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useEffectEvent, useCallback, useMemo } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, generarClaveIdempotencia, mensajeError, postConReintento } from '../api/client';
-import { PagoItem, Producto, RespuestaVenta } from '../types/models';
+import { PagoItem, Producto, RespuestaVenta, Venta } from '../types/models';
 import { BotonAccion } from './BotonAccion';
 import { Aviso, AvisoFlotante } from './AvisoFlotante';
 import { sonidos, sonidosActivos } from '../utils/sonidos';
@@ -38,7 +38,7 @@ export const ModuloVentas: React.FC = () => {
   const [modalComun, setModalComun] = useState(false);
   const [modalCajaMov, setModalCajaMov] = useState<'entrada' | 'salida' | null>(null);
   const [modalEspera, setModalEspera] = useState(false);
-  const [ventasEnEspera, setVentasEnEspera] = useState<any[]>([]);
+  const [ventasEnEspera, setVentasEnEspera] = useState<Venta[]>([]);
   const [ventaEnEsperaId, setVentaEnEsperaId] = useState<number | null>(null);
   const [procesandoVenta, setProcesandoVenta] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>('');
@@ -50,7 +50,7 @@ export const ModuloVentas: React.FC = () => {
 
   // Modal Ventas del Día
   const [modalVentasDia, setModalVentasDia] = useState(false);
-  const [ventasDia, setVentasDia] = useState<any[]>([]);
+  const [ventasDia, setVentasDia] = useState<Venta[]>([]);
 
   const [metodoPrincipal, setMetodoPrincipal] = useState<'efectivo' | 'tarjeta' | 'sinpe' | 'credito' | 'mixto'>('efectivo');
   const [pagaCon, setPagaCon] = useState('');
@@ -414,8 +414,8 @@ export const ModuloVentas: React.FC = () => {
     }
   };
 
-  const recuperarTicketEspera = (venta: any) => {
-    const itemsRecuperados = (venta.detalles || []).map((d: any, idx: number) => {
+  const recuperarTicketEspera = (venta: Venta) => {
+    const itemsRecuperados = (venta.detalles || []).map((d, idx) => {
       const prod = productos.find((p) => p.id === d.producto_id);
       const precio = Number(d.precio_unitario);
       const cant = Math.max(1, Number(d.cantidad) || 1);
@@ -911,7 +911,7 @@ export const ModuloVentas: React.FC = () => {
                           <td className="small">{v.usuario?.nombre || '—'}</td>
                           <td>{v.cliente?.nombre || 'Contado'}</td>
                           <td className="small">
-                            {(v.detalles || []).map((d: any) => `${d.cantidad}x ${d.descripcion_producto}`).join(', ')}
+                            {(v.detalles || []).map((d) => `${d.cantidad}x ${d.descripcion_producto}`).join(', ')}
                             {v.motivo_anulacion && (
                               <div className="text-danger fw-bold">Motivo: {v.motivo_anulacion}</div>
                             )}
@@ -919,7 +919,7 @@ export const ModuloVentas: React.FC = () => {
                           <td>
                             {v.pagos && v.pagos.length > 0 ? (
                               <div className="d-flex flex-wrap gap-1">
-                                {v.pagos.map((p: any, i: number) => (
+                                {v.pagos.map((p, i) => (
                                   <span key={i} className="badge bg-secondary text-uppercase">
                                     {p.metodo_pago}
                                   </span>

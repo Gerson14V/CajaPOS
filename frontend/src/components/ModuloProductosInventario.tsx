@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, mensajeError } from '../api/client';
-import { Producto } from '../types/models';
+import { MovimientoInventario, Producto } from '../types/models';
 
 export const ModuloProductosInventario: React.FC = () => {
   const { productos, departamentos, usuario, configuracion, recargarCatalogos } = usePos();
@@ -29,7 +29,7 @@ export const ModuloProductosInventario: React.FC = () => {
   const [guardandoStock, setGuardandoStock] = useState(false);
 
   const [modalKardex, setModalKardex] = useState(false);
-  const [kardex, setKardex] = useState<any[]>([]);
+  const [kardex, setKardex] = useState<MovimientoInventario[]>([]);
   const kardexHabilitado = (configuracion['habilitar_bitacora_kardex'] ?? '0') === '1';
 
   const departamentoSeleccionado =
@@ -96,8 +96,8 @@ export const ModuloProductosInventario: React.FC = () => {
       if (editandoId === p.id) limpiarFormulario();
       await recargarCatalogos();
       setMensaje({ tipo: 'success', texto: `Producto "${p.nombre}" eliminado del catálogo.` });
-    } catch (err: any) {
-      setMensaje({ tipo: 'danger', texto: err.response?.data?.message || 'No se pudo eliminar el producto.' });
+    } catch (err) {
+      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo eliminar el producto.') });
     }
   };
 
@@ -420,7 +420,7 @@ export const ModuloProductosInventario: React.FC = () => {
                 <p className="mb-2">Existencia actual: <strong>{prodAjuste.stock_actual} unidades</strong></p>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Operación</label>
-                  <select className="form-select" value={tipoMov} onChange={(e) => setTipoMov(e.target.value as any)}>
+                  <select className="form-select" value={tipoMov} onChange={(e) => setTipoMov(e.target.value as typeof tipoMov)}>
                     <option value="entrada">Entrada de Proveedor (Suma al inventario)</option>
                     <option value="merma">Merma / Producto Dañado (Resta al inventario)</option>
                     <option value="ajuste">Ajuste Manual (+/-)</option>
