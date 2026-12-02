@@ -41,6 +41,16 @@ class PersonalizacionTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('tema_color', 'verde');
 
+        // Las demás claves se guardan junto con el tema (validar tema_color no debe descartarlas)
+        $this->putJson('/api/configuracion', ['configuraciones' => [
+            'tema_color' => 'verde',
+            'telefono_negocio' => '2222-0000',
+            'nombre_negocio' => 'La Esquina',
+        ]])
+            ->assertStatus(200)
+            ->assertJsonPath('telefono_negocio', '2222-0000')
+            ->assertJsonPath('nombre_negocio', 'La Esquina');
+
         // La pantalla de ingreso también usa el tema elegido
         $this->getJson('/api/sistema/publico')
             ->assertStatus(200)

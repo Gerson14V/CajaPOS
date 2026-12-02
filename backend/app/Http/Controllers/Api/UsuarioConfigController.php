@@ -301,7 +301,7 @@ class UsuarioConfigController extends Controller
 
     public function actualizarConfiguracion(Request $request): JsonResponse
     {
-        $datos = $request->validate([
+        $request->validate([
             'configuraciones' => 'required|array',
             'configuraciones.tema_color' => ['sometimes', Rule::in(self::TEMAS_COLOR)],
         ], [], [
@@ -311,7 +311,9 @@ class UsuarioConfigController extends Controller
         $publicPathReal = realpath(public_path()) ?: public_path();
         $publicNorm = strtolower(str_replace('\\', '/', rtrim($publicPathReal, '/\\')));
 
-        foreach ($datos['configuraciones'] as $clave => $valor) {
+        // validate() solo devolvería las claves con regla propia (tema_color): se recorre la entrada completa,
+        // que ya pasó la validación, y abajo solo se guardan las claves permitidas
+        foreach ($request->input('configuraciones') as $clave => $valor) {
             if (!in_array($clave, self::CLAVES_CONFIG_PERMITIDAS, true)) {
                 continue;
             }
