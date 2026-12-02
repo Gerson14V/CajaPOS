@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Services\ClienteService;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,13 +16,7 @@ class ClienteController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $query = Cliente::where('activo', true)->orderBy('nombre');
-
-        if ($request->boolean('con_deuda')) {
-            $query->where('saldo_deudor', '>', 0);
-        }
-
-        return response()->json($query->get());
+        return response()->json(app(ClienteService::class)->listarConUltimoMovimiento($request->boolean('con_deuda')));
     }
 
     public function store(Request $request): JsonResponse

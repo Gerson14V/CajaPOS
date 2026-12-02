@@ -35,6 +35,8 @@ export interface Cliente {
   notas?: string | null;
   saldo_deudor: number;
   activo: boolean;
+  /** Fiado, abono o préstamo más reciente (solo en GET /clientes). */
+  ultimo_movimiento?: { tipo: 'fiado' | 'abono' | 'prestamo'; monto: number; fecha: string } | null;
 }
 
 export interface TurnoCaja {

@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Cliente;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class ClienteService
+{
+    /**
+     * Clientes activos con su último movimiento de cuenta (fiado, abono o préstamo),
+     * para mostrarlo en la lista sin abrir el estado de cuenta de cada uno.
+     */
+    public function listarConUltimoMovimiento(bool $soloConDeuda): Collection
+    {
+        $clientes = Cliente::where('activo', true)
+            ->when($soloConDeuda, fn ($q) => $q->where('saldo_deudor', '>', 0))
+            ->orderBy('nombre')
+            ->get();
+
+        // Una fila por cliente: la más reciente de cada origen (ROW_NUMBER, SQLite >= 3.25)
+        $fiados = DB::query()->fromSub(
+            DB::table('pagos_venta')
+                ->join('ventas', 'pagos_venta.venta_id', '=', 'ventas.id')
+                ->where('pagos_venta.metodo_pago', 'credito')
+                ->where('ventas.estado', 'completada')
+                ->whereNotNull('ventas.cliente_id')
+                ->selectRaw("ventas.cliente_id, ventas.created_at as fecha, pagos_venta.monto, 'fiado' as tipo,
+                    ROW_NUMBER() OVER (PARTITION BY ventas.cliente_id ORDER BY ventas.created_at DESC, ventas.id DESC) as n"),
+            'f'
+        )->where('n', 1)->get()->keyBy('cliente_id');
+
+        $movimientos = DB::query()->fromSub(
+            DB::table('movimientos_caja')
+                ->whereNotNull('cliente_id')
+                ->whereIn('tipo', ['abono_cliente', 'prestamo_cliente'])
+                ->selectRaw("cliente_id, created_at as fecha, monto, CASE tipo WHEN 'abono_cliente' THEN 'abono' ELSE 'prestamo' END as tipo,
+                    ROW_NUMBER() OVER (PARTITION BY cliente_id ORDER BY created_at DESC, id DESC) as n"),
+            'm'
+        )->where('n', 1)->get()->keyBy('cliente_id');
+
+        return $clientes->each(function (Cliente $cliente) use ($fiados, $movimientos) {
+            $candidatos = array_filter([$fiados->get($cliente->id), $movimientos->get($cliente->id)]);
+            usort($candidatos, fn ($a, $b) => strcmp($b->fecha, $a->fecha));
+            $ultimo = $candidatos[0] ?? null;
+
+            $cliente->setAttribute('ultimo_movimiento', $ultimo ? [
+                'tipo' => $ultimo->tipo,
+                'monto' => (float) $ultimo->monto,
+                'fecha' => $ultimo->fecha,
+            ] : null);
+        });
+    }
+}
