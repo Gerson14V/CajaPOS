@@ -72,8 +72,8 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 
 ## Fase 6 — CSV
 
-- [ ] Utilidad común para escribir/leer CSV (UTF-8 con BOM, separador `;`).
-- [ ] Reporte de turno en CSV generado automáticamente al cerrar turno (proceso aparte), en carpeta configurable.
+- [x] Utilidad común para escribir/leer CSV (UTF-8 con BOM, separador `;`).
+- [x] Reporte de turno en CSV generado automáticamente al cerrar turno (proceso aparte), en carpeta configurable.
 - [ ] Exportar productos desde Configuración.
 - [ ] Importar productos: vista previa con errores por fila → confirmar → aplicar en una transacción.
 - [ ] Pruebas de exportar → importar ida y vuelta sin perder datos.

@@ -768,6 +768,17 @@ export const ModuloConfiguracion: React.FC = () => {
                   <label className="form-label fw-semibold">Ruta de Llave Maya / USB Externa (Copia automática al cerrar turno)</label>
                   <input className="form-control" placeholder="Ej: E:\Respaldos_CajaPOS" value={formConfig['ruta_respaldo_usb'] || ''} onChange={(e) => setFormConfig({ ...formConfig, ruta_respaldo_usb: e.target.value })} />
                 </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="ruta-reportes-csv">Carpeta de reportes CSV</label>
+                  <input
+                    id="ruta-reportes-csv"
+                    className="form-control"
+                    placeholder="Vacío: carpeta reportes dentro de CajaPOS"
+                    value={formConfig['ruta_reportes_csv'] || ''}
+                    onChange={(e) => setFormConfig({ ...formConfig, ruta_reportes_csv: e.target.value })}
+                  />
+                  <div className="form-text">Al cerrar cada turno se guarda aquí su reporte (turno_fecha_número.csv) para abrirlo en Excel.</div>
+                </div>
                 <BotonAccion
                   type="button"
                   className="btn btn-warning fw-bold"

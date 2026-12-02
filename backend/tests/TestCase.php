@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Services\BackupService;
+use App\Services\ProcesoSegundoPlano;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -11,6 +11,6 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         // Las pruebas nunca lanzan procesos reales: el hijo usaría la base de .env, no la de prueba
-        $this->partialMock(BackupService::class, fn ($mock) => $mock->shouldReceive('lanzarEnSegundoPlano'));
+        $this->mock(ProcesoSegundoPlano::class, fn ($mock) => $mock->shouldReceive('artisan'));
     }
 }

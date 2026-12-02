@@ -9,29 +9,20 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Respaldos completos de la base SQLite (carpeta local y, si está conectada, la USB).
- * Se ejecutan con `php artisan cajapos:respaldo {motivo}`: el servidor (`php -S`)
- * atiende una petición a la vez, así que nunca se respalda dentro de una petición.
+ * Se ejecutan con `php artisan cajapos:respaldo {motivo}`, nunca dentro de una petición.
  */
 class BackupService
 {
     private const MAX_RESPALDOS = 30;
 
+    public function __construct(private ProcesoSegundoPlano $procesos)
+    {
+    }
+
     /** Inicia el comando de respaldo como proceso aparte y vuelve de inmediato. */
     public function lanzarEnSegundoPlano(string $motivo): void
     {
-        $partes = [escapeshellarg(PHP_BINARY)];
-        // El proceso hijo usa el mismo php.ini que el servidor (extensiones como pdo_sqlite)
-        if ($ini = php_ini_loaded_file()) {
-            $partes[] = '-c ' . escapeshellarg($ini);
-        }
-        array_push($partes, escapeshellarg(base_path('artisan')), 'cajapos:respaldo', escapeshellarg($motivo));
-        $comando = implode(' ', $partes);
-
-        if (PHP_OS_FAMILY === 'Windows') {
-            pclose(popen('start "" /B ' . $comando . ' > NUL 2>&1', 'r'));
-        } else {
-            exec($comando . ' > /dev/null 2>&1 &');
-        }
+        $this->procesos->artisan('cajapos:respaldo', $motivo);
     }
 
     /**

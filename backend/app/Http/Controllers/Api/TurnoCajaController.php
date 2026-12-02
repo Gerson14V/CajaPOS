@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\TurnoCaja;
 use App\Services\BackupService;
+use App\Services\ProcesoSegundoPlano;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ class TurnoCajaController extends Controller
 {
     public function __construct(
         private TurnoCajaService $turnoCajaService,
-        private BackupService $backupService
+        private BackupService $backupService,
+        private ProcesoSegundoPlano $procesos
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -112,8 +114,9 @@ class TurnoCajaController extends Controller
             $datos['observaciones'] ?? null
         );
 
-        // Proceso aparte: el cierre responde sin esperar la copia de la base
+        // Procesos aparte: el cierre responde sin esperar la copia de la base ni el CSV
         $this->backupService->lanzarEnSegundoPlano('cierre_turno');
+        $this->procesos->artisan('cajapos:reporte-turno', (string) $turnoCerrado->id);
 
         return response()->json(['turno' => $turnoCerrado]);
     }
