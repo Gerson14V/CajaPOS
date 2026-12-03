@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useEffectEvent, useCallback, useMemo } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, generarClaveIdempotencia, mensajeError, postConReintento } from '../api/client';
-import { PagoItem, Producto, RespuestaVenta, Venta } from '../types/models';
+import { ItemCarrito, PagoItem, Producto, RespuestaVenta, Venta } from '../types/models';
 import { BotonAccion } from './BotonAccion';
 import { Aviso, AvisoFlotante } from './AvisoFlotante';
 import { sonidos, sonidosActivos } from '../utils/sonidos';
@@ -425,27 +425,81 @@ export const ModuloVentas: React.FC = () => {
     ) {
       return;
     }
-    const itemsRecuperados = (venta.detalles || []).map((d, idx) => {
-      const prod = productos.find((p) => p.id === d.producto_id);
-      // Precio vigente: al cobrar, el servidor usa el del catálogo y el total debe coincidir
-      const precio = prod ? Number(prod.precio_venta) : Number(d.precio_unitario);
-      const cant = Math.max(1, Number(d.cantidad) || 1);
-      return {
+    const omitidos: string[] = [];
+    const ajustados: string[] = [];
+    const itemsRecuperados: ItemCarrito[] = (venta.detalles || []).flatMap((d, idx): ItemCarrito[] => {
+      const cantOriginal = Math.max(1, Number(d.cantidad) || 1);
+
+      if (d.producto_id !== null) {
+        const prod = productos.find((p) => p.id === d.producto_id);
+        // Producto eliminado o desactivado: nunca degradarlo a Artículo Común
+        if (!prod) {
+          omitidos.push(`${d.descripcion_producto} (eliminado)`);
+          return [];
+        }
+        const stockDisponible = Math.max(0, Number(prod.stock_actual || 0));
+        let cant = cantOriginal;
+        if (prod.controlar_stock) {
+          if (stockDisponible <= 0) {
+            omitidos.push(`${prod.nombre} (agotado)`);
+            return [];
+          }
+          if (cant > stockDisponible) {
+            ajustados.push(`${prod.nombre} (${cant} → ${stockDisponible})`);
+            cant = stockDisponible;
+          }
+        }
+        // Precio vigente: al cobrar, el servidor usa el del catálogo y el total debe coincidir
+        const precio = Number(prod.precio_venta);
+        return [{
+          uid: `esp-${venta.id}-${idx}-${Date.now()}`,
+          producto_id: prod.id,
+          codigo_barras: prod.codigo_barras,
+          descripcion_producto: prod.nombre,
+          precio_unitario: precio,
+          cantidad: cant,
+          subtotal: Math.round(cant * precio * 100) / 100,
+          stock_actual: stockDisponible,
+          controlar_stock: prod.controlar_stock,
+        }];
+      }
+
+      const precio = Number(d.precio_unitario);
+      return [{
         uid: `esp-${venta.id}-${idx}-${Date.now()}`,
-        producto_id: prod ? prod.id : null,
-        codigo_barras: prod ? prod.codigo_barras : 'COMUN',
-        descripcion_producto: prod ? prod.nombre : d.descripcion_producto,
+        producto_id: null,
+        codigo_barras: 'COMUN',
+        descripcion_producto: d.descripcion_producto,
         precio_unitario: precio,
-        cantidad: cant,
-        subtotal: Math.round(cant * precio * 100) / 100,
-        stock_actual: prod ? Math.max(0, Number(prod.stock_actual || 0)) : undefined,
-        controlar_stock: prod ? prod.controlar_stock : false,
-      };
+        cantidad: cantOriginal,
+        subtotal: Math.round(cantOriginal * precio * 100) / 100,
+        controlar_stock: false,
+      }];
     });
+
+    if (itemsRecuperados.length === 0) {
+      setModalEspera(false);
+      setMensaje({
+        tipo: 'warning',
+        texto: `No se pudo recuperar el ticket #${numeroTicket(venta)}: ningún producto está disponible (${omitidos.join(', ')}).`,
+      });
+      return;
+    }
+
     reemplazarCarrito(itemsRecuperados);
     setVentaEnEsperaId(venta.id);
     setClienteId(venta.cliente_id ? String(venta.cliente_id) : '');
     setModalEspera(false);
+
+    if (omitidos.length > 0 || ajustados.length > 0) {
+      const partes: string[] = [];
+      if (omitidos.length > 0) partes.push(`Omitidos: ${omitidos.join(', ')}.`);
+      if (ajustados.length > 0) partes.push(`Cantidad ajustada por existencias: ${ajustados.join(', ')}.`);
+      setMensaje({
+        tipo: 'warning',
+        texto: `Ticket #${numeroTicket(venta)} recuperado con cambios. ${partes.join(' ')}`,
+      });
+    }
   };
 
   const guardarMovimientoCaja = async (e: React.FormEvent) => {
