@@ -90,16 +90,27 @@ class CsvService
         return str_replace('.', ',', (string) round($valor, 2));
     }
 
-    /** Acepta 1500 · 1500,50 · 1500.50 · 1.500 · 1.500,50 · ₡1 500. Devuelve null si no es un número. */
+    /** Acepta 1500 · 1500,50 · 1500.50 · 1.500 · 1.500,50 · 1,500.50 · ₡1 500. Devuelve null si no es un número. */
     public static function leerNumero(string $texto): ?float
     {
         $limpio = preg_replace('/[\s₡$]/u', '', $texto);
-        // Punto de miles sin decimales ("1.500", "12.345.678"): son colones enteros
-        if (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $limpio)) {
-            $limpio = str_replace('.', '', $limpio);
-        }
-        if (str_contains($limpio, ',')) {
-            $limpio = str_replace(['.', ','], ['', '.'], $limpio);
+        $tienePunto = str_contains($limpio, '.');
+        $tieneComa = str_contains($limpio, ',');
+
+        if ($tienePunto && $tieneComa) {
+            // El último separador es el decimal ("1,500.50" o "1.500,50")
+            if (strrpos($limpio, '.') > strrpos($limpio, ',')) {
+                $limpio = str_replace(',', '', $limpio);
+            } else {
+                $limpio = str_replace(['.', ','], ['', '.'], $limpio);
+            }
+        } elseif ($tienePunto) {
+            // Punto de miles sin decimales ("1.500", "12.345.678"): "0.500" sigue siendo decimal
+            if (preg_match('/^-?[1-9]\d{0,2}(\.\d{3})+$/', $limpio)) {
+                $limpio = str_replace('.', '', $limpio);
+            }
+        } elseif ($tieneComa) {
+            $limpio = str_replace(',', '.', $limpio);
         }
 
         return is_numeric($limpio) ? (float) $limpio : null;

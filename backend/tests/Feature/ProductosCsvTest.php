@@ -210,6 +210,9 @@ class ProductosCsvTest extends TestCase
         $this->assertSame(1500.0, \App\Services\CsvService::leerNumero('1.500'));
         $this->assertSame(12345678.0, \App\Services\CsvService::leerNumero('12.345.678'));
         $this->assertSame(1500.5, \App\Services\CsvService::leerNumero('1.500,50'));
+        $this->assertSame(1500.5, \App\Services\CsvService::leerNumero('1,500.50'));
+        $this->assertSame(1234567.89, \App\Services\CsvService::leerNumero('1,234,567.89'));
+        $this->assertSame(0.5, \App\Services\CsvService::leerNumero('0.500'));
         $this->assertSame(1500.75, \App\Services\CsvService::leerNumero('1500.75'));
         $this->assertSame(2.5, \App\Services\CsvService::leerNumero('2.5'));
         $this->assertSame(1500.0, \App\Services\CsvService::leerNumero('₡1 500'));
