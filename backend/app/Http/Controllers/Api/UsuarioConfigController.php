@@ -257,8 +257,22 @@ class UsuarioConfigController extends Controller
             'tema_preferido' => 'sometimes|in:light,dark',
         ]);
 
+        $quiereDesactivar = array_key_exists('activo', $datos) && !$datos['activo'];
+
+        if ($quiereDesactivar && $request->user()?->id === $usuario->id) {
+            throw ValidationException::withMessages([
+                'activo' => 'No puede desactivar su propio usuario mientras tiene la sesión abierta.',
+            ]);
+        }
+
+        if ($quiereDesactivar && TurnoCaja::where('usuario_id', $usuario->id)->where('estado', 'abierto')->exists()) {
+            throw ValidationException::withMessages([
+                'activo' => "No se puede desactivar a {$usuario->nombre} porque tiene el turno de caja abierto actualmente.",
+            ]);
+        }
+
         $quiereDegradarAdmin = isset($datos['rol']) && $datos['rol'] === 'cajero' && $usuario->rol === 'admin';
-        $quiereDesactivarAdmin = isset($datos['activo']) && !$datos['activo'] && $usuario->rol === 'admin';
+        $quiereDesactivarAdmin = $quiereDesactivar && $usuario->rol === 'admin';
 
         if ($quiereDegradarAdmin || $quiereDesactivarAdmin) {
             $adminsActivos = Usuario::where('rol', 'admin')->where('activo', true)->count();
@@ -275,9 +289,11 @@ class UsuarioConfigController extends Controller
 
         $usuario->update($datos);
 
-        // Contraseña nueva o usuario desactivado: se cierran sus sesiones abiertas
-        // (menos la de quien está haciendo el cambio, si se edita a sí mismo).
-        if (isset($datos['password']) || (isset($datos['activo']) && !$datos['activo'])) {
+        // Usuario desactivado: se cierran todas sus sesiones; cambio de contraseña:
+        // se cierran las otras sesiones (menos la propia si se edita a sí mismo).
+        if ($quiereDesactivar) {
+            $usuario->tokens()->delete();
+        } elseif (isset($datos['password'])) {
             $usuario->tokens()->where('id', '!=', $request->user()->currentAccessToken()?->id ?? 0)->delete();
         }
 

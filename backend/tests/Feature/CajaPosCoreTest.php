@@ -610,4 +610,39 @@ class CajaPosCoreTest extends TestCase
         $this->assertSame($dep->nombre, $ranking->first()['departamento']);
         $this->assertSame($prod->id, $ranking->first()['productos'][0]['id']);
     }
+
+    public function test_desactivar_cliente_con_deuda_o_usuario_en_turno_o_propio_por_put_es_rechazado(): void
+    {
+        [$prod, $turnoId] = $this->prepararCaja();
+
+        // Cliente con deuda no puede desactivarse por PUT
+        $cliente = Cliente::create(['nombre' => 'Deudor', 'saldo_deudor' => 0, 'activo' => true]);
+        $this->postJson('/api/ventas', [
+            'idempotency_key' => 'fiado-desactivar-put',
+            'turno_id' => $turnoId,
+            'cliente_id' => $cliente->id,
+            'estado' => 'completada',
+            'items' => [['producto_id' => $prod->id, 'cantidad' => 1]],
+            'pagos' => [['metodo_pago' => 'credito', 'monto' => 700]],
+        ])->assertStatus(201);
+
+        $this->putJson("/api/clientes/{$cliente->id}", ['activo' => false])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('activo');
+        $this->assertTrue((bool) $cliente->fresh()->activo);
+
+        // Admin no puede desactivarse a sí mismo por PUT (aunque haya otro admin)
+        $admin2 = Usuario::create(['nombre' => 'Admin 2', 'username' => 'admin2put', 'password' => '1234', 'rol' => 'admin', 'activo' => true]);
+        $adminActual = Usuario::where('username', 'admincaja')->firstOrFail();
+        $this->putJson("/api/usuarios/{$adminActual->id}", ['activo' => false])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('activo');
+
+        // Otro admin tampoco puede desactivar a quien tiene el turno abierto
+        Sanctum::actingAs($admin2);
+        $this->putJson("/api/usuarios/{$adminActual->id}", ['activo' => false])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('activo');
+        $this->assertTrue((bool) $adminActual->fresh()->activo);
+    }
 }

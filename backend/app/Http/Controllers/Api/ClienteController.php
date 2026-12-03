@@ -40,6 +40,12 @@ class ClienteController extends Controller
             'activo' => 'sometimes|boolean',
         ]);
 
+        if (array_key_exists('activo', $datos) && !$datos['activo'] && (float) $cliente->saldo_deudor > 0) {
+            throw ValidationException::withMessages([
+                'activo' => "No se puede desactivar a {$cliente->nombre} porque tiene una deuda pendiente de ₡" . number_format((float) $cliente->saldo_deudor, 2) . ". Debe saldar su cuenta primero.",
+            ]);
+        }
+
         $cliente->update($datos);
         return response()->json($cliente);
     }
