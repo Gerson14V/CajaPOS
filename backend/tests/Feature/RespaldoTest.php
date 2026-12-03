@@ -123,4 +123,28 @@ class RespaldoTest extends TestCase
         $this->assertNotSame($primero['ruta_local'], $segundo['ruta_local']);
         $this->assertCount(2, glob("{$this->carpeta}/cajapos_*.sqlite"));
     }
+
+    public function test_respaldo_crea_subcarpeta_en_usb_si_unidad_esta_montada_y_omite_si_no(): void
+    {
+        // Unidad USB montada, pero el usuario aún no creó la subcarpeta Respaldos_CajaPOS
+        $usbMontada = $this->carpeta . '_usb';
+        File::makeDirectory($usbMontada, 0755, true);
+        $subcarpeta = $usbMontada . '/Respaldos_CajaPOS';
+        ConfiguracionSistema::create(['clave' => 'ruta_respaldo_usb', 'valor' => $subcarpeta]);
+
+        $resultado = app(BackupService::class)->ejecutar('manual');
+        $this->assertTrue($resultado['copiado_usb']);
+        $this->assertDirectoryExists($subcarpeta);
+        $this->assertCount(1, glob("{$subcarpeta}/cajapos_*.sqlite"));
+        $this->assertCount(0, glob("{$subcarpeta}/*.tmp"));
+
+        // Unidad USB desconectada (carpeta padre no existe): no crea directorios falsos y no falla el respaldo local
+        $usbDesconectada = $this->carpeta . '_no_montada/Respaldos_CajaPOS';
+        ConfiguracionSistema::where('clave', 'ruta_respaldo_usb')->update(['valor' => $usbDesconectada]);
+
+        $resultado2 = app(BackupService::class)->ejecutar('manual');
+        $this->assertArrayNotHasKey('error', $resultado2);
+        $this->assertFalse($resultado2['copiado_usb']);
+        $this->assertDirectoryDoesNotExist($usbDesconectada);
+    }
 }
