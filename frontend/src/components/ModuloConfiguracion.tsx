@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useEffectEvent, useCallback } from 'react';
+import React, { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, mensajeError, urlLogo } from '../api/client';
 import { Usuario } from '../types/models';
@@ -109,6 +109,14 @@ export const ModuloConfiguracion: React.FC = () => {
   const [editUsername, setEditUsername] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  const montadoRef = useRef(true);
+
+  useEffect(() => {
+    montadoRef.current = true;
+    return () => {
+      montadoRef.current = false;
+    };
+  }, []);
 
   const cargarUsuarios = useCallback(async () => {
     try {
@@ -319,11 +327,14 @@ export const ModuloConfiguracion: React.FC = () => {
     try {
       const anterior = ultimoRespaldo?.fecha;
       await api.post('/sistema/backup');
+      if (!montadoRef.current) return;
       setMensaje({ tipo: 'success', texto: 'Respaldo iniciado: se guarda en segundo plano y puede seguir trabajando.' });
       // El respaldo corre aparte: se consulta su resultado hasta que aparezca uno nuevo
       for (let intento = 0; intento < 10; intento++) {
         await new Promise((r) => window.setTimeout(r, 1500));
+        if (!montadoRef.current) return;
         const res = await api.get('/configuracion');
+        if (!montadoRef.current) return;
         const nuevo = leerUltimoRespaldo(res.data['ultimo_respaldo']);
         if (nuevo && nuevo.fecha !== anterior) {
           setUltimoRespaldo(nuevo);
@@ -331,9 +342,13 @@ export const ModuloConfiguracion: React.FC = () => {
         }
       }
     } catch (err) {
-      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo ejecutar el respaldo manual.') });
+      if (montadoRef.current) {
+        setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo ejecutar el respaldo manual.') });
+      }
     } finally {
-      setRespaldando(false);
+      if (montadoRef.current) {
+        setRespaldando(false);
+      }
     }
   };
 

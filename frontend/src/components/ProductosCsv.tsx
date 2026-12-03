@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, mensajeError } from '../api/client';
 import { usePos } from '../context/PosContext';
 import { BotonAccion } from './BotonAccion';
@@ -38,9 +38,11 @@ interface Tarea {
 const formatear = (v: Valor) => (typeof v === 'boolean' ? (v ? 'sí' : 'no') : typeof v === 'number' ? v.toLocaleString('es-CR') : v || '—');
 
 // Las tareas corren en un proceso aparte del servidor: se consulta su estado hasta que terminen
-const esperarTarea = async (): Promise<Tarea | null> => {
+const esperarTarea = async (estaActivo: () => boolean): Promise<Tarea | null> => {
   for (let intento = 0; intento < 120; intento++) {
+    if (!estaActivo()) return null;
     const res = await api.get('/productos-csv/tarea');
+    if (!estaActivo()) return null;
     const tarea: Tarea | null = res.data.tarea;
     if (!tarea || tarea.estado !== 'en_proceso') return tarea;
     await new Promise((r) => window.setTimeout(r, 700));
@@ -54,6 +56,14 @@ export const ProductosCsv: React.FC = () => {
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [ocupado, setOcupado] = useState<Tarea['accion'] | null>(null);
   const [error, setError] = useState('');
+  const montadoRef = useRef(true);
+
+  useEffect(() => {
+    montadoRef.current = true;
+    return () => {
+      montadoRef.current = false;
+    };
+  }, []);
 
   const ejecutar = useCallback(
     async (accion: Tarea['accion'], peticion: () => Promise<unknown>) => {
@@ -61,15 +71,20 @@ export const ProductosCsv: React.FC = () => {
       setOcupado(accion);
       try {
         await peticion();
-        const final = await esperarTarea();
+        const final = await esperarTarea(() => montadoRef.current);
+        if (!montadoRef.current) return;
         setTarea(final);
         if (final?.accion === 'aplicar' && final.estado === 'listo') {
           await recargarCatalogos(); // la caja usa el catálogo en memoria
         }
       } catch (err) {
-        setError(mensajeError(err, 'No se pudo completar la tarea.'));
+        if (montadoRef.current) {
+          setError(mensajeError(err, 'No se pudo completar la tarea.'));
+        }
       } finally {
-        setOcupado(null);
+        if (montadoRef.current) {
+          setOcupado(null);
+        }
       }
     },
     [recargarCatalogos]
@@ -85,16 +100,22 @@ export const ProductosCsv: React.FC = () => {
         if (!activo || !t) return;
         if (t.estado === 'en_proceso') {
           setOcupado(t.accion);
-          const final = await esperarTarea();
-          if (activo) setTarea(final);
+          const final = await esperarTarea(() => activo);
+          if (!activo) return;
+          setTarea(final);
+          if (final?.accion === 'aplicar' && final.estado === 'listo') {
+            await recargarCatalogos();
+          }
           if (activo) setOcupado(null);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (activo) setOcupado(null);
+      });
     return () => {
       activo = false;
     };
-  }, []);
+  }, [recargarCatalogos]);
 
   const elegirArchivo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const archivo = e.target.files?.[0];
