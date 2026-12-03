@@ -118,6 +118,15 @@
   color: var(--color-acento) !important;
 }
 
+/* El rojo y el verde de Bootstrap no llegan a 4.5:1 sobre las tarjetas en modo oscuro */
+.text-danger {
+  color: var(--color-peligro-texto) !important;
+}
+
+.text-success {
+  color: var(--color-exito-texto) !important;
+}
+
 .bg-primary {
   background-color: var(--color-primario) !important;
 }
@@ -1196,6 +1205,12 @@ kbd {
 .cajapos-venta-pendiente div {
   display: grid;
   gap: 1px;
+}
+
+/* El botón toma el color del aviso: el gris de Bootstrap no se lee sobre el fondo amarillo */
+.cajapos-venta-pendiente .btn {
+  border-color: var(--color-aviso-borde);
+  color: var(--color-aviso-texto);
 }
 
 .cajapos-ingreso-estado {
