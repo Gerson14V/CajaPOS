@@ -868,12 +868,12 @@ export const ModuloVentas: React.FC = () => {
         <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div className="modal-content">
-              <div className="modal-header bg-primary text-white">
+              <div className="modal-header">
                 <h5 className="modal-title fw-bold">
                   <i className="bi bi-receipt me-1" />Ventas del Día —{' '}
                   {new Date().toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'short' })} ({ventasDia.length} tickets)
                 </h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setModalVentasDia(false)} />
+                <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setModalVentasDia(false)} />
               </div>
               <div className="px-3 py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 bg-body-tertiary">
                 <div className="btn-group btn-group-sm" role="group" aria-label="Filtrar tickets">

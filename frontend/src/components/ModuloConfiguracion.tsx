@@ -856,9 +856,9 @@ export const ModuloConfiguracion: React.FC = () => {
         <div className="modal d-block" style={{ backgroundColor: 'var(--color-velo)' }}>
           <div className="modal-dialog modal-dialog-centered">
             <form className="modal-content" onSubmit={guardarEdicionUsuario}>
-              <div className="modal-header bg-primary text-white">
+              <div className="modal-header">
                 <h5 className="modal-title fw-bold"><i className="bi bi-pencil-square me-1" />Editar Usuario — {editandoUsuario.nombre}</h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setEditandoUsuario(null)} />
+                <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setEditandoUsuario(null)} />
               </div>
               <div className="modal-body">
                 <div className="mb-3">
