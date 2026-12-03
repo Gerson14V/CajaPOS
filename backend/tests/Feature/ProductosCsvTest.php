@@ -173,4 +173,16 @@ class ProductosCsvTest extends TestCase
         // Al importar se quita el apóstrofo: nada cambia
         $this->assertSame(['crear' => 0, 'actualizar' => 0, 'sin_cambios' => 2, 'errores' => 0], $this->servicio()->analizar($csv)['resumen']);
     }
+
+    public function test_leer_numero_entiende_el_punto_de_miles(): void
+    {
+        // En Costa Rica "1.500" son mil quinientos colones, no uno y medio
+        $this->assertSame(1500.0, \App\Services\CsvService::leerNumero('1.500'));
+        $this->assertSame(12345678.0, \App\Services\CsvService::leerNumero('12.345.678'));
+        $this->assertSame(1500.5, \App\Services\CsvService::leerNumero('1.500,50'));
+        $this->assertSame(1500.75, \App\Services\CsvService::leerNumero('1500.75'));
+        $this->assertSame(2.5, \App\Services\CsvService::leerNumero('2.5'));
+        $this->assertSame(1500.0, \App\Services\CsvService::leerNumero('₡1 500'));
+        $this->assertNull(\App\Services\CsvService::leerNumero('abc'));
+    }
 }
