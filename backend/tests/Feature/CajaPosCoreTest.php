@@ -645,4 +645,42 @@ class CajaPosCoreTest extends TestCase
             ->assertJsonValidationErrors('activo');
         $this->assertTrue((bool) $adminActual->fresh()->activo);
     }
+
+    public function test_crear_y_editar_usuario_recorta_espacios_y_evita_duplicados_por_mayusculas(): void
+    {
+        $this->prepararCaja();
+
+        // Espacios alrededor del username se limpian para que el usuario pueda iniciar sesión
+        $maria = $this->postJson('/api/usuarios', [
+            'nombre' => '  María  ',
+            'username' => '  maria  ',
+            'password' => '1234',
+            'rol' => 'cajero',
+        ])->assertStatus(201)->assertJsonPath('username', 'maria')->assertJsonPath('nombre', 'María')->json();
+
+        // Mismo username con distinta capitalización se rechaza al crear
+        $this->postJson('/api/usuarios', [
+            'nombre' => 'Otra María',
+            'username' => 'Maria',
+            'password' => '1234',
+            'rol' => 'cajero',
+        ])->assertStatus(422)->assertJsonValidationErrors('username');
+
+        // También se rechaza al editar otro usuario
+        $pedro = $this->postJson('/api/usuarios', [
+            'nombre' => 'Pedro',
+            'username' => 'pedro',
+            'password' => '1234',
+            'rol' => 'cajero',
+        ])->assertStatus(201)->json();
+
+        $this->putJson("/api/usuarios/{$pedro['id']}", ['username' => ' MARIA '])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('username');
+
+        // María puede iniciar sesión con normalidad
+        $this->postJson('/api/auth/login', ['username' => 'maria', 'password' => '1234'])
+            ->assertStatus(200)
+            ->assertJsonPath('usuario.id', $maria['id']);
+    }
 }

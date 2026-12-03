@@ -220,7 +220,7 @@ export const ModuloConfiguracion: React.FC = () => {
     if (creandoUsuario) return;
     setCreandoUsuario(true);
     try {
-      await api.post('/usuarios', { nombre, username, password, rol });
+      await api.post('/usuarios', { nombre: nombre.trim(), username: username.trim(), password, rol });
       setNombre('');
       setUsername('');
       setPassword('');

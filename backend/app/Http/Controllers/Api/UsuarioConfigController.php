@@ -235,9 +235,21 @@ class UsuarioConfigController extends Controller
 
     public function crearUsuario(Request $request): JsonResponse
     {
+        $request->merge([
+            'nombre' => is_string($request->input('nombre')) ? trim($request->input('nombre')) : $request->input('nombre'),
+            'username' => is_string($request->input('username')) ? trim($request->input('username')) : $request->input('username'),
+        ]);
+
         $datos = $request->validate([
             'nombre' => 'required|string|max:100',
-            'username' => 'required|string|max:50|unique:usuarios,username',
+            'username' => [
+                'required', 'string', 'max:50', 'unique:usuarios,username',
+                function (string $atributo, mixed $valor, \Closure $falla) {
+                    if (Usuario::whereRaw('LOWER(username) = ?', [mb_strtolower((string) $valor)])->exists()) {
+                        $falla('Ya existe un registro con ese usuario.');
+                    }
+                },
+            ],
             'password' => 'required|string|min:4',
             'rol' => 'required|in:admin,cajero',
         ]);
@@ -248,9 +260,22 @@ class UsuarioConfigController extends Controller
 
     public function actualizarUsuario(Request $request, Usuario $usuario): JsonResponse
     {
+        foreach (['nombre', 'username'] as $campo) {
+            if ($request->has($campo) && is_string($request->input($campo))) {
+                $request->merge([$campo => trim($request->input($campo))]);
+            }
+        }
+
         $datos = $request->validate([
-            'nombre' => 'sometimes|string|max:100',
-            'username' => 'sometimes|string|max:50|unique:usuarios,username,' . $usuario->id,
+            'nombre' => 'sometimes|required|string|max:100',
+            'username' => [
+                'sometimes', 'required', 'string', 'max:50', 'unique:usuarios,username,' . $usuario->id,
+                function (string $atributo, mixed $valor, \Closure $falla) use ($usuario) {
+                    if (Usuario::where('id', '!=', $usuario->id)->whereRaw('LOWER(username) = ?', [mb_strtolower((string) $valor)])->exists()) {
+                        $falla('Ya existe un registro con ese usuario.');
+                    }
+                },
+            ],
             'password' => 'nullable|string|min:4',
             'rol' => 'sometimes|in:admin,cajero',
             'activo' => 'sometimes|boolean',
