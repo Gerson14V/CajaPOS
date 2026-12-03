@@ -247,6 +247,15 @@ class VentaService
             $estabaCompletada = $ventaBloqueada->estado === 'completada';
             $montoCredito = (float) $ventaBloqueada->pagos->where('metodo_pago', 'credito')->sum('monto');
 
+            if ($estabaCompletada && $montoCredito > 0 && $ventaBloqueada->cliente_id) {
+                $saldoSiAnula = $this->clientes->saldoLibro((int) $ventaBloqueada->cliente_id, $ventaBloqueada->id);
+                if ($saldoSiAnula < -0.009) {
+                    throw ValidationException::withMessages([
+                        'venta' => 'No se puede anular este tiquete fiado porque el cliente ya realizó abonos sobre esta deuda.',
+                    ]);
+                }
+            }
+
             if ($estabaCompletada) {
                 foreach ($ventaBloqueada->detalles as $detalle) {
                     if ($detalle->producto && $detalle->producto->controlar_stock) {

@@ -65,21 +65,17 @@ class ClienteService
     }
 
     /**
-     * Reconstruye el saldo desde el libro (fiados + préstamos - abonos). Es la única forma
-     * de cambiar saldo_deudor: así ventas, anulaciones, abonos y préstamos nunca discrepan.
+     * Saldo real del libro (fiados + préstamos - abonos), opcionalmente excluyendo
+     * una venta a punto de anularse para comprobar si quedaría por debajo de cero.
      */
-    public function recalcularSaldo(int $clienteId): void
+    public function saldoLibro(int $clienteId, ?int $excluirVentaId = null): float
     {
-        $cliente = Cliente::lockForUpdate()->find($clienteId);
-        if (!$cliente) {
-            return;
-        }
-
         $totalFiado = (float) DB::table('pagos_venta')
             ->join('ventas', 'pagos_venta.venta_id', '=', 'ventas.id')
             ->where('ventas.cliente_id', $clienteId)
             ->where('ventas.estado', 'completada')
             ->where('pagos_venta.metodo_pago', 'credito')
+            ->when($excluirVentaId !== null, fn ($q) => $q->where('ventas.id', '!=', $excluirVentaId))
             ->sum('pagos_venta.monto');
 
         $totalPrestamos = (float) DB::table('movimientos_caja')
@@ -92,7 +88,21 @@ class ClienteService
             ->where('tipo', 'abono_cliente')
             ->sum('monto');
 
-        $saldoReal = max(0, round($totalFiado + $totalPrestamos - $totalAbonos, 2));
+        return round($totalFiado + $totalPrestamos - $totalAbonos, 2);
+    }
+
+    /**
+     * Reconstruye el saldo desde el libro (fiados + préstamos - abonos). Es la única forma
+     * de cambiar saldo_deudor: así ventas, anulaciones, abonos y préstamos nunca discrepan.
+     */
+    public function recalcularSaldo(int $clienteId): void
+    {
+        $cliente = Cliente::lockForUpdate()->find($clienteId);
+        if (!$cliente) {
+            return;
+        }
+
+        $saldoReal = max(0, $this->saldoLibro($clienteId));
         $cliente->update(['saldo_deudor' => $saldoReal]);
     }
 }

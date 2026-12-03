@@ -156,7 +156,7 @@ class FlujosCajaTest extends TestCase
         $this->assertSame(8, (int) $this->prod->fresh()->stock_actual);
     }
 
-    public function test_la_deuda_se_calcula_igual_venga_de_fiado_abono_o_prestamo(): void
+    public function test_no_se_puede_anular_fiado_que_ya_tiene_abonos(): void
     {
         $cliente = Cliente::create(['nombre' => 'Ana']);
         $operar = fn (string $tipo, float $monto) => $this->postJson("/api/clientes/{$cliente->id}/operacion-credito", [
@@ -165,15 +165,28 @@ class FlujosCajaTest extends TestCase
         ])->assertStatus(201)->json('cliente.saldo_deudor');
         $fiar = fn () => $this->venta(['cliente_id' => $cliente->id, 'pagos' => [['metodo_pago' => 'credito', 'monto' => 1000]]], 1);
 
-        $venta = $fiar();
-        $this->assertSame('0.00', $operar('abono_cliente', 1000));
-        // Se devuelve lo que ya había pagado: le quedan ₡1 000 a favor
-        $this->postJson("/api/ventas/{$venta['id']}/anular", ['motivo_anulacion' => 'Devolución'])->assertStatus(200);
+        // Fiado abonado parcialmente: no se puede anular (dejaría saldo negativo oculto)
+        $venta1 = $fiar();
+        $this->assertSame('600.00', $operar('abono_cliente', 400));
+        $this->postJson("/api/ventas/{$venta1['id']}/anular", ['motivo_anulacion' => 'Devolución'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('venta');
+        $this->assertSame('600.00', (string) $cliente->fresh()->saldo_deudor);
+        $this->assertSame(9, (int) $this->prod->fresh()->stock_actual);
 
-        // El préstamo se cubre con ese saldo a favor, igual que lo haría un fiado
-        $this->assertSame('0.00', $operar('prestamo_cliente', 500));
-        $fiar();
-        $this->assertEquals(500, $cliente->fresh()->saldo_deudor);
+        // Fiado saldado completamente: tampoco se puede anular
+        $this->assertSame('0.00', $operar('abono_cliente', 600));
+        $this->postJson("/api/ventas/{$venta1['id']}/anular", ['motivo_anulacion' => 'Devolución'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('venta');
+
+        // Un fiado nuevo del mismo cliente (sin abonos encima) sí se puede anular normalmente
+        $venta2 = $fiar();
+        $this->assertEquals(1000, $cliente->fresh()->saldo_deudor);
+        $this->postJson("/api/ventas/{$venta2['id']}/anular", ['motivo_anulacion' => 'Error de cobro'])
+            ->assertStatus(200);
+        $this->assertEquals(0, $cliente->fresh()->saldo_deudor);
+        $this->assertSame(9, (int) $this->prod->fresh()->stock_actual);
     }
 
     public function test_entradas_mal_formadas_responden_422_y_no_500(): void
