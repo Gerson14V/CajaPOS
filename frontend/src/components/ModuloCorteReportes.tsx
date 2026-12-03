@@ -6,18 +6,19 @@ import { BotonAccion } from './BotonAccion';
 import { imprimirCorte, numeroTicket, numeroTurno } from '../utils/ticket';
 import type { ReportePeriodo, ResumenCorte } from '../types/reportes';
 
+// Etiqueta con el mismo formato de montos que el resto de la caja (₡20 000, no ₡20,000)
 const DENOMINACIONES_CR = [
-  { valor: 20000, label: '₡20,000', tipo: 'Billete' },
-  { valor: 10000, label: '₡10,000', tipo: 'Billete' },
-  { valor: 5000, label: '₡5,000', tipo: 'Billete' },
-  { valor: 2000, label: '₡2,000', tipo: 'Billete' },
-  { valor: 1000, label: '₡1,000', tipo: 'Billete' },
-  { valor: 500, label: '₡500', tipo: 'Moneda' },
-  { valor: 100, label: '₡100', tipo: 'Moneda' },
-  { valor: 50, label: '₡50', tipo: 'Moneda' },
-  { valor: 25, label: '₡25', tipo: 'Moneda' },
-  { valor: 10, label: '₡10', tipo: 'Moneda' },
-  { valor: 5, label: '₡5', tipo: 'Moneda' },
+  { valor: 20000, tipo: 'Billete' },
+  { valor: 10000, tipo: 'Billete' },
+  { valor: 5000, tipo: 'Billete' },
+  { valor: 2000, tipo: 'Billete' },
+  { valor: 1000, tipo: 'Billete' },
+  { valor: 500, tipo: 'Moneda' },
+  { valor: 100, tipo: 'Moneda' },
+  { valor: 50, tipo: 'Moneda' },
+  { valor: 25, tipo: 'Moneda' },
+  { valor: 10, tipo: 'Moneda' },
+  { valor: 5, tipo: 'Moneda' },
 ];
 
 type VistaModulo = 'corte' | 'reportes';
@@ -804,13 +805,13 @@ export const ModuloCorteReportes: React.FC = () => {
                   {DENOMINACIONES_CR.map((d) => {
                     return (
                       <label key={d.valor} className="cajapos-denominacion">
-                        <span>{d.label}</span>
+                        <span>₡{d.valor.toLocaleString('es-CR')}</span>
                         <input
                           type="number"
                           min="0"
                           className="form-control form-control-sm text-center fw-bold"
                           placeholder="0"
-                          aria-label={`Cantidad de ${d.tipo.toLowerCase()}s de ${d.label}`}
+                          aria-label={`Cantidad de ${d.tipo.toLowerCase()}s de ₡${d.valor.toLocaleString('es-CR')}`}
                           value={conteoDenominaciones[d.valor] || ''}
                           onKeyDown={(e) => {
                             if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
