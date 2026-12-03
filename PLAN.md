@@ -88,4 +88,4 @@ Objetivo: que CajaPOS no se vea igual a PanPOS. Proponer cada pantalla y esperar
 - [ ] Instalación limpia en una PC con Windows: asistente, venta, cierre de turno, respaldo, CSV.
 - [ ] Simular corte de luz (apagar a la fuerza) durante una venta y verificar que nada se pierde ni se corrompe.
 - [x] README para GitHub con capturas, stack y nota de "todos los derechos reservados".
-- [ ] Etiqueta `v1.0.0` y generar el instalador.
+- [x] Etiqueta `v1.0.0` y generar el instalador.
