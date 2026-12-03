@@ -4,15 +4,19 @@
 return [
     'array' => 'El campo :attribute debe ser una lista.',
     'boolean' => 'El campo :attribute debe ser verdadero o falso.',
+    'confirmed' => 'La confirmación de :attribute no coincide.',
     'date_format' => 'El campo :attribute debe ser una fecha con formato :format.',
     'exists' => 'El :attribute seleccionado no existe.',
+    'file' => 'El campo :attribute debe ser un archivo.',
     'in' => 'El valor de :attribute no es válido.',
     'integer' => 'El campo :attribute debe ser un número entero.',
     'max' => [
         'numeric' => 'El campo :attribute no puede ser mayor que :max.',
+        'file' => 'El archivo :attribute no puede pesar más de :max KB.',
         'string' => 'El campo :attribute no puede tener más de :max caracteres.',
         'array' => 'El campo :attribute no puede tener más de :max elementos.',
     ],
+    'mimes' => 'El archivo :attribute debe ser de tipo: :values.',
     'min' => [
         'numeric' => 'El campo :attribute debe ser al menos :min.',
         'string' => 'El campo :attribute debe tener al menos :min caracteres.',
