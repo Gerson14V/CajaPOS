@@ -109,6 +109,7 @@ export const ModuloConfiguracion: React.FC = () => {
   const [editUsername, setEditUsername] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  const [errorEdicionUsuario, setErrorEdicionUsuario] = useState<string | null>(null);
   const montadoRef = useRef(true);
 
   useEffect(() => {
@@ -288,6 +289,7 @@ export const ModuloConfiguracion: React.FC = () => {
 
 
   const abrirEdicionUsuario = (u: Usuario) => {
+    setErrorEdicionUsuario(null);
     setEditandoUsuario(u);
     setEditNombre(u.nombre);
     setEditUsername(u.username);
@@ -297,6 +299,7 @@ export const ModuloConfiguracion: React.FC = () => {
   const guardarEdicionUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editandoUsuario || guardandoEdicion) return;
+    setErrorEdicionUsuario(null);
     setGuardandoEdicion(true);
     try {
       const payload: Record<string, string> = {
@@ -315,7 +318,7 @@ export const ModuloConfiguracion: React.FC = () => {
       await cargarUsuarios();
       setMensaje({ tipo: 'success', texto: `Datos de "${res.data.nombre}" actualizados correctamente.` });
     } catch (err) {
-      setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo actualizar el usuario.') });
+      setErrorEdicionUsuario(mensajeError(err, 'No se pudo actualizar el usuario.'));
     } finally {
       setGuardandoEdicion(false);
     }
@@ -861,6 +864,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setEditandoUsuario(null)} />
               </div>
               <div className="modal-body">
+                {errorEdicionUsuario && <div className="alert alert-danger fw-semibold py-2" role="alert">{errorEdicionUsuario}</div>}
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Nombre Completo</label>
                   <input

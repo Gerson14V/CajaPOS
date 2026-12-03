@@ -37,6 +37,7 @@ export const ModuloClientes: React.FC = () => {
   const [conceptoOp, setConceptoOp] = useState('');
   const [alerta, setAlerta] = useState<{ tipo: 'success' | 'danger'; texto: string } | null>(null);
   const [errorModal, setErrorModal] = useState<string | null>(null);
+  const [errorModalCliente, setErrorModalCliente] = useState<string | null>(null);
   const [guardandoCliente, setGuardandoCliente] = useState(false);
   const [procesandoOp, setProcesandoOp] = useState(false);
   const [claveOperacion, setClaveOperacion] = useState('');
@@ -135,6 +136,7 @@ export const ModuloClientes: React.FC = () => {
   const guardarCliente = async (e: React.FormEvent) => {
     e.preventDefault();
     if (guardandoCliente) return;
+    setErrorModalCliente(null);
     setGuardandoCliente(true);
     try {
       await api.post('/clientes', { nombre, telefono, notas });
@@ -145,7 +147,7 @@ export const ModuloClientes: React.FC = () => {
       await recargarCatalogos();
       setAlerta({ tipo: 'success', texto: 'Cliente registrado correctamente.' });
     } catch (err) {
-      setAlerta({ tipo: 'danger', texto: mensajeError(err, 'No se pudo registrar el cliente.') });
+      setErrorModalCliente(mensajeError(err, 'No se pudo registrar el cliente.'));
     } finally {
       setGuardandoCliente(false);
     }
@@ -266,7 +268,14 @@ export const ModuloClientes: React.FC = () => {
         <span className="cajapos-pagina-dato">
           Por cobrar <b className="num">{colones(totalDeudaGeneral)}</b>
         </span>
-        <button type="button" className="btn btn-primary fw-bold ms-auto" onClick={() => setModalCliente(true)}>
+        <button
+          type="button"
+          className="btn btn-primary fw-bold ms-auto"
+          onClick={() => {
+            setErrorModalCliente(null);
+            setModalCliente(true);
+          }}
+        >
           <i className="bi bi-person-plus me-2" />Nuevo cliente
         </button>
       </div>
@@ -434,6 +443,7 @@ export const ModuloClientes: React.FC = () => {
                 <button type="button" className="btn-close" onClick={() => setModalCliente(false)} />
               </div>
               <div className="modal-body">
+                {errorModalCliente && <div className="alert alert-danger fw-semibold py-2" role="alert">{errorModalCliente}</div>}
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Nombre Completo</label>
                   <input className="form-control" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus required />
