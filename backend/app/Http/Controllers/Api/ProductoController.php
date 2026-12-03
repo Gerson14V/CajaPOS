@@ -19,17 +19,12 @@ class ProductoController extends Controller
      * de productos, armar cada modelo con su departamento tomaba cientos de ms.
      * El nombre del departamento sale de la lista de departamentos del frontend.
      */
-    public function index(Request $request): JsonResponse
+    public function index(): JsonResponse
     {
         $query = DB::table('productos')
             ->select(['id', 'departamento_id', 'codigo_barras', 'nombre', 'precio_compra', 'precio_venta',
                 'controlar_stock', 'stock_actual', 'stock_minimo', 'mostrar_boton_rapido', 'activo'])
             ->where('activo', true);
-
-        if ($request->boolean('bajo_stock')) {
-            $query->where('controlar_stock', true)
-                  ->where('stock_actual', '<=', 0);
-        }
 
         return response()->json($query->orderBy('nombre')->get()->map(fn ($p) => [
             'id' => (int) $p->id,

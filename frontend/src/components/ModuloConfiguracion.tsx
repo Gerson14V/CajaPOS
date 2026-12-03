@@ -12,14 +12,11 @@ type SeccionConfig =
   | 'opciones_habilitadas'
   | 'cajeros'
   | 'base_datos'
-  | 'folios'
   | 'logotipo'
   | 'tema'
   | 'ticket'
   | 'formas_pago'
   | 'corte'
-  | 'moneda'
-  | 'unidades'
   | 'impresora'
   | 'lector'
   | 'cajon'
@@ -34,8 +31,6 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
       { id: 'logotipo', nombre: 'Datos y logo', icono: 'bi-shop' },
       { id: 'tema', nombre: 'Tema de color', icono: 'bi-palette' },
       { id: 'ticket', nombre: 'Tiquete', icono: 'bi-receipt' },
-      { id: 'moneda', nombre: 'Moneda', icono: 'bi-coin' },
-      { id: 'unidades', nombre: 'Unidades de medida', icono: 'bi-rulers' },
     ],
   },
   {
@@ -44,7 +39,6 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
       { id: 'formas_pago', nombre: 'Formas de pago y crédito', icono: 'bi-credit-card' },
       { id: 'corte', nombre: 'Corte de caja', icono: 'bi-scissors' },
       { id: 'opciones_habilitadas', nombre: 'Módulos y opciones', icono: 'bi-toggles' },
-      { id: 'folios', nombre: 'Numeración de tiquetes', icono: 'bi-123' },
     ],
   },
   {
@@ -66,8 +60,8 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
   },
 ];
 
-// Secciones que no usan el formulario general (tienen sus propios botones)
-const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos', 'productos_csv'];
+// Secciones que no usan el formulario general (tienen sus propios botones o solo información)
+const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos', 'productos_csv', 'cajon'];
 // Claves que se actualizan fuera del formulario general (logo, respaldos, asistente)
 const CLAVES_SOLO_LECTURA = new Set(['logo_archivo', 'ultimo_respaldo', 'ultimo_respaldo_diario', 'asistente_completado']);
 
@@ -539,23 +533,7 @@ export const ModuloConfiguracion: React.FC = () => {
               </div>
             )}
 
-            {/* 5. Folios, Logotipo, Ticket, Formas de Pago, Corte, Moneda, Unidades */}
-            {seccionActiva === 'folios' && (
-              <div>
-                <h5 className="fw-bold mb-3"><i className="bi bi-123 me-1" />Numeración de Folios y Consecutivos</h5>
-                <div className="row g-3">
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Sucursal (3 dígitos)</label>
-                    <input className="form-control" placeholder="001" value={formConfig['folio_sucursal'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, folio_sucursal: e.target.value })} />
-                  </div>
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Terminal / Caja (5 dígitos)</label>
-                    <input className="form-control" placeholder="00001" value={formConfig['folio_terminal'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, folio_terminal: e.target.value })} />
-                  </div>
-                </div>
-              </div>
-            )}
-
+            {/* 5. Logotipo, Ticket, Formas de Pago y Corte */}
             {seccionActiva === 'logotipo' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-shop me-1" />Datos comerciales del negocio</h5>
@@ -671,23 +649,6 @@ export const ModuloConfiguracion: React.FC = () => {
               </div>
             )}
 
-            {seccionActiva === 'moneda' && (
-              <div>
-                <h5 className="fw-bold mb-3">₡ Símbolo de Moneda y Formato</h5>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold">Símbolo Monetario</label>
-                  <input className="form-control" placeholder="₡" value={formConfig['simbolo_moneda'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, simbolo_moneda: e.target.value })} />
-                </div>
-              </div>
-            )}
-
-            {seccionActiva === 'unidades' && (
-              <div>
-                <h5 className="fw-bold mb-3"><i className="bi bi-rulers me-1" />Unidades de Medida</h5>
-                <p className="text-muted">CajaPOS opera optimizado por <strong>Unidad (Unid)</strong> y <strong>Paquete / Bolsa</strong> para máxima velocidad en mostrador.</p>
-              </div>
-            )}
-
             {seccionActiva === 'impresora' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-printer me-1" />Impresora Térmica de Tiquetes</h5>
@@ -720,10 +681,6 @@ export const ModuloConfiguracion: React.FC = () => {
                   </div>
                 </div>
                 <div className="row g-3">
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold">Nombre de la Impresora en el Sistema</label>
-                    <input className="form-control" placeholder="POS-80" value={formConfig['nombre_impresora'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, nombre_impresora: e.target.value })} />
-                  </div>
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Ancho del Rollo Térmico</label>
                     <select className="form-select" value={formConfig['ancho_papel_mm'] || '80'} onChange={(e) => setFormConfig({ ...formConfig, ancho_papel_mm: e.target.value })}>
@@ -785,15 +742,6 @@ export const ModuloConfiguracion: React.FC = () => {
             {seccionActiva === 'cajon' && (
               <div>
                 <h5 className="fw-bold mb-3"><i className="bi bi-cash-stack me-1" />Cajón de Dinero (RJ11 conectado a Impresora)</h5>
-                <div className="form-check form-switch mb-3">
-                  <input
-                    className="form-check-input"
-                    type="checkbox"
-                    checked={(formConfig['abrir_cajon_automatico'] ?? '1') === '1'}
-                    onChange={(e) => setFormConfig({ ...formConfig, abrir_cajon_automatico: e.target.checked ? '1' : '0' })}
-                  />
-                  <label className="form-check-label fw-semibold">Abrir la gaveta al imprimir el tiquete</label>
-                </div>
                 <div className="alert alert-info py-2 small mb-0">
                   <i className="bi bi-info-circle-fill me-1" />La gaveta conectada por RJ11 se abre desde el controlador de la impresora:
                   en <em>Windows &gt; Impresoras &gt; (su impresora) &gt; Preferencias</em> active la opción

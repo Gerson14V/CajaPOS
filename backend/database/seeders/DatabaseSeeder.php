@@ -28,13 +28,10 @@ class DatabaseSeeder extends Seeder
             ['clave' => 'nombre_negocio', 'valor' => 'Mi negocio', 'descripcion' => 'Nombre comercial mostrado en pantalla y tiquetes'],
             ['clave' => 'asistente_completado', 'valor' => '0', 'descripcion' => 'El asistente de primer arranque ya se completó (hasta entonces no se puede vender)'],
             ['clave' => 'tema_color', 'valor' => 'azul', 'descripcion' => 'Tema de color de la interfaz (uno de los 8 predefinidos)'],
-            ['clave' => 'simbolo_moneda', 'valor' => '₡', 'descripcion' => 'Símbolo monetario del sistema'],
             ['clave' => 'modulo_clientes_activo', 'valor' => '1', 'descripcion' => 'Habilita o oculta el módulo de Clientes y Fiados (F2)'],
-            ['clave' => 'modulo_inventario_activo', 'valor' => '1', 'descripcion' => 'Habilita o oculta el módulo de Inventario (F4)'],
             ['clave' => 'panel_botones_rapidos', 'valor' => '1', 'descripcion' => 'Muestra u oculta el panel de Botones rápidos en caja'],
             ['clave' => 'impresion_escpos_activa', 'valor' => '0', 'descripcion' => 'Activa impresión térmica ESC/POS al cobrar'],
             ['clave' => 'ancho_papel_mm', 'valor' => '80', 'descripcion' => 'Ancho de rollo térmico (58 o 80 mm)'],
-            ['clave' => 'nombre_impresora', 'valor' => 'POS-80', 'descripcion' => 'Nombre o recurso compartido de impresora en Windows'],
             // Vacío = storage/app/backups de esta instalación (la base se siembra en otro equipo al armar el instalador)
             ['clave' => 'ruta_respaldo_local', 'valor' => '', 'descripcion' => 'Carpeta local de respaldos automáticos de SQLite (vacío: la de CajaPOS)'],
             ['clave' => 'ruta_respaldo_usb', 'valor' => '', 'descripcion' => 'Ruta opcional de llave maya (USB) para copia automática'],
