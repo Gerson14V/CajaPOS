@@ -110,4 +110,17 @@ class RespaldoTest extends TestCase
         ConfiguracionSistema::create(['clave' => 'ultimo_respaldo_diario', 'valor' => now()->toDateString()]);
         $this->postJson('/api/sistema/respaldo-diario')->assertJsonPath('respaldo_diario', false);
     }
+
+    public function test_dos_respaldos_en_el_mismo_segundo_no_se_pisan(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $servicio = app(BackupService::class);
+
+        $primero = $servicio->ejecutar('cierre_turno');
+        $segundo = $servicio->ejecutar('cierre_turno');
+
+        $this->assertArrayNotHasKey('error', $segundo);
+        $this->assertNotSame($primero['ruta_local'], $segundo['ruta_local']);
+        $this->assertCount(2, glob("{$this->carpeta}/cajapos_*.sqlite"));
+    }
 }
