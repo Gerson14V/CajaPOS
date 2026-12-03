@@ -112,7 +112,7 @@ export const ModuloClientes: React.FC = () => {
         tipo: 'danger',
         texto: `No se puede eliminar a "${cliente.nombre}" porque tiene una deuda pendiente de ₡${Number(
           cliente.saldo_deudor
-        ).toLocaleString()}. Debe saldar su cuenta primero.`,
+        ).toLocaleString('es-CR')}. Debe saldar su cuenta primero.`,
       });
       return;
     }
@@ -177,7 +177,7 @@ export const ModuloClientes: React.FC = () => {
       }
       if (monto > deudaCliente) {
         setErrorModal(
-          `No se puede abonar más plata de la que se debe. Deuda actual: ₡${deudaCliente.toLocaleString()} (Intentó abonar: ₡${monto.toLocaleString()}).`
+          `No se puede abonar más plata de la que se debe. Deuda actual: ₡${deudaCliente.toLocaleString('es-CR')} (Intentó abonar: ₡${monto.toLocaleString('es-CR')}).`
         );
         return;
       }
@@ -186,7 +186,7 @@ export const ModuloClientes: React.FC = () => {
     if (modalOperacion === 'prestamo_cliente' && metodoOp === 'efectivo') {
       if (monto > efectivoDisponibleCaja) {
         setErrorModal(
-          `No hay suficiente efectivo en caja para este préstamo. Efectivo disponible actual en gaveta: ₡${efectivoDisponibleCaja.toLocaleString()} (Intentó prestar: ₡${monto.toLocaleString()}).`
+          `No hay suficiente efectivo en caja para este préstamo. Efectivo disponible actual en gaveta: ₡${efectivoDisponibleCaja.toLocaleString('es-CR')} (Intentó prestar: ₡${monto.toLocaleString('es-CR')}).`
         );
         return;
       }
@@ -475,12 +475,12 @@ export const ModuloClientes: React.FC = () => {
                   {modalOperacion === 'abono_cliente' ? (
                     <>
                       <span>Deuda máxima abonable:</span>
-                      <strong className="text-danger">₡{Number(clienteSeleccionado.saldo_deudor).toLocaleString()}</strong>
+                      <strong className="text-danger">₡{Number(clienteSeleccionado.saldo_deudor).toLocaleString('es-CR')}</strong>
                     </>
                   ) : (
                     <>
                       <span>Efectivo disponible hoy en gaveta:</span>
-                      <strong className="text-success">₡{efectivoDisponibleCaja.toLocaleString()}</strong>
+                      <strong className="text-success">₡{efectivoDisponibleCaja.toLocaleString('es-CR')}</strong>
                     </>
                   )}
                 </div>
@@ -504,7 +504,7 @@ export const ModuloClientes: React.FC = () => {
                         className="btn btn-outline-success fw-bold"
                         onClick={() => setMontoOp(String(clienteSeleccionado.saldo_deudor))}
                       >
-                        Saldar Total (₡{Number(clienteSeleccionado.saldo_deudor).toLocaleString()})
+                        Saldar Total (₡{Number(clienteSeleccionado.saldo_deudor).toLocaleString('es-CR')})
                       </button>
                     )}
                   </div>

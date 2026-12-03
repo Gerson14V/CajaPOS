@@ -501,7 +501,7 @@ export const ModuloProductosInventario: React.FC = () => {
                   <tbody>
                     {kardex.map((k) => (
                       <tr key={k.id}>
-                        <td>{new Date(k.created_at).toLocaleString()}</td>
+                        <td>{new Date(k.created_at).toLocaleString('es-CR')}</td>
                         <td className="fw-semibold">{k.producto?.nombre}</td>
                         <td>{k.usuario?.nombre}</td>
                         <td><span className="badge bg-secondary">{k.tipo}</span></td>

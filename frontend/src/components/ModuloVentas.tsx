@@ -899,7 +899,7 @@ export const ModuloVentas: React.FC = () => {
                               {v.estado.toUpperCase()}
                             </span>
                           </td>
-                          <td className="text-end fw-bold">₡{Number(v.total).toLocaleString()}</td>
+                          <td className="text-end fw-bold">₡{Number(v.total).toLocaleString('es-CR')}</td>
                           <td className="text-end text-nowrap">
                             {v.estado === 'completada' && (
                               <button
@@ -935,7 +935,7 @@ export const ModuloVentas: React.FC = () => {
                   {ventasDia
                     .filter((v) => v.estado === 'completada')
                     .reduce((acc, v) => acc + Number(v.total), 0)
-                    .toLocaleString()}
+                    .toLocaleString('es-CR')}
                 </span>
                 <button className="btn btn-secondary fw-bold" disabled={anulandoId !== null} onClick={() => setModalVentasDia(false)}>
                   Cerrar
@@ -1013,7 +1013,7 @@ export const ModuloVentas: React.FC = () => {
                       <option value="">-- Seleccione un cliente --</option>
                       {clientes.map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.nombre} (Deuda actual: ₡{Number(c.saldo_deudor).toLocaleString()})
+                          {c.nombre} (Deuda actual: ₡{Number(c.saldo_deudor).toLocaleString('es-CR')})
                         </option>
                       ))}
                     </select>
@@ -1098,7 +1098,7 @@ export const ModuloVentas: React.FC = () => {
                 )}
                 {!mixtoCuadra && (
                   <div className="alert alert-warning py-2 mt-3 mb-0 small fw-bold">
-                    <i className="bi bi-exclamation-triangle-fill me-1" />La suma del pago mixto (₡{sumaMixto.toLocaleString()}) debe coincidir con el total (₡{totalVenta.toLocaleString()}). Diferencia: ₡{(totalVenta - sumaMixto).toLocaleString()}.
+                    <i className="bi bi-exclamation-triangle-fill me-1" />La suma del pago mixto (₡{sumaMixto.toLocaleString('es-CR')}) debe coincidir con el total (₡{totalVenta.toLocaleString('es-CR')}). Diferencia: ₡{(totalVenta - sumaMixto).toLocaleString('es-CR')}.
                   </div>
                 )}
                 {!efectivoSuficiente && (
@@ -1260,7 +1260,7 @@ export const ModuloVentas: React.FC = () => {
                         <div>
                           <strong>Ticket #{numeroTicket(v)}</strong> ({(v.detalles || []).length} líneas)
                         </div>
-                        <span className="fw-bold text-primary">₡{Number(v.total).toLocaleString()}</span>
+                        <span className="fw-bold text-primary">₡{Number(v.total).toLocaleString('es-CR')}</span>
                       </button>
                     ))}
                   </div>

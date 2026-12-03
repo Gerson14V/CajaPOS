@@ -221,7 +221,7 @@ export const ModuloCorteReportes: React.FC = () => {
   const cerrarTurnoDefinitivo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!turno || efectivoContadoFinal === null || cerrando) return;
-    if (!window.confirm(`¿Confirmar CIERRE DE CAJA con ₡${efectivoContadoFinal.toLocaleString()} contados en gaveta?`)) return;
+    if (!window.confirm(`¿Confirmar CIERRE DE CAJA con ₡${efectivoContadoFinal.toLocaleString('es-CR')} contados en gaveta?`)) return;
 
     setCerrando(true);
     try {
