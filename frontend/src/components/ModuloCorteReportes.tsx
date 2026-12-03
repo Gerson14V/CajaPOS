@@ -234,9 +234,28 @@ export const ModuloCorteReportes: React.FC = () => {
         },
         { timeout: 60000 }
       );
-      // Tiquete de cierre con lo contado y la diferencia (si la impresión automática está activa)
-      const debeImprimir = (configuracion['impresion_escpos_activa'] ?? '0') === '1' && resumen && !resumen.sin_datos;
-      const datosImpresion = debeImprimir ? { ...resumen, turno: { ...resumen.turno, ...res.data.turno } } : null;
+      // Tiquete de cierre con cifras definitivas del servidor (evita imprimir un resumen desactualizado)
+      const debeImprimir = (configuracion['impresion_escpos_activa'] ?? '0') === '1';
+      let datosImpresion = null;
+      if (debeImprimir) {
+        try {
+          const resDefinitivo = await api.get<ResumenCorte>(`/turnos/${turno.id}/resumen`);
+          if (!resDefinitivo.data.sin_datos) {
+            datosImpresion = resDefinitivo.data;
+          }
+        } catch {
+          if (resumen && !resumen.sin_datos) {
+            datosImpresion = {
+              ...resumen,
+              gaveta_efectivo: {
+                ...resumen.gaveta_efectivo,
+                efectivo_esperado: Number(res.data.turno?.total_efectivo_esperado ?? resumen.gaveta_efectivo.efectivo_esperado),
+              },
+              turno: { ...resumen.turno, ...res.data.turno },
+            };
+          }
+        }
+      }
       if (datosImpresion) {
         imprimirCorte(datosImpresion, configuracion);
         // Dar margen a que el iframe dispare window.print() antes de que alert() bloquee el hilo
