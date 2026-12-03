@@ -537,7 +537,7 @@ export const ModuloVentas: React.FC = () => {
   // registrar el listener en cada dígito que envía el lector de códigos de barras.
   const manejarTecla = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape') {
-      if (procesandoVenta || procesandoMovCaja) return;
+      if (procesandoVenta || procesandoMovCaja || anulandoId !== null) return;
       if (modalCobro) { setModalCobro(false); return; }
       if (modalComun) { setModalComun(false); return; }
       if (modalCajaMov) { setModalCajaMov(null); return; }

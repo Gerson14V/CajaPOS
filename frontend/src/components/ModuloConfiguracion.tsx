@@ -223,6 +223,17 @@ export const ModuloConfiguracion: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!editandoUsuario) return;
+    const alPresionar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !guardandoEdicion) {
+        setEditandoUsuario(null);
+      }
+    };
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [editandoUsuario, guardandoEdicion]);
+
   // Ctrl+S guarda la sección abierta (Effect Event: usa siempre el formulario actual)
   const guardarConAtajo = useEffectEvent((e: KeyboardEvent) => {
     if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's') return;

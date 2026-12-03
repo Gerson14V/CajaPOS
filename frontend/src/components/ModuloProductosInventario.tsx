@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { usePos } from '../context/PosContext';
 import { api, mensajeError } from '../api/client';
 import { MovimientoInventario, Producto } from '../types/models';
@@ -34,6 +34,17 @@ export const ModuloProductosInventario: React.FC = () => {
   const [modalKardex, setModalKardex] = useState(false);
   const [kardex, setKardex] = useState<MovimientoInventario[]>([]);
   const kardexHabilitado = (configuracion['habilitar_bitacora_kardex'] ?? '0') === '1';
+
+  useEffect(() => {
+    if (!prodAjuste && !modalKardex) return;
+    const alPresionar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (prodAjuste && !guardandoStock) setProdAjuste(null);
+      else if (modalKardex) setModalKardex(false);
+    };
+    window.addEventListener('keydown', alPresionar);
+    return () => window.removeEventListener('keydown', alPresionar);
+  }, [prodAjuste, modalKardex, guardandoStock]);
 
   const departamentoSeleccionado =
     departamentoId || (departamentos.length > 0 ? String(departamentos[0].id) : '');
