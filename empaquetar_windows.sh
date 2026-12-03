@@ -111,7 +111,8 @@ COMPILAR EL .EXE (una sola vez, en cualquier PC con Windows)
 
 INSTALAR
 - Ejecute Instalar_CajaPOS_$VERSION.exe y siga los pasos (carpeta C:\CajaPOS).
-- Usuario inicial: admin / admin123  (cambie la contrasena en Configuracion > Cajeros)
+- Usuario inicial: admin / admin123. Al primer ingreso el asistente pide el
+  nombre del negocio y obliga a cambiar esa contrasena.
 
 SEGURIDAD DE LOS DATOS
 - Si se instala encima de una caja que ya tiene datos, la base de datos,

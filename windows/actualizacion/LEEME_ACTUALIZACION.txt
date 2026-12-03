@@ -34,17 +34,15 @@ necesita volver atras manualmente:
 El registro de cada actualizacion queda en
 C:\CajaPOS\respaldos_actualizacion\actualizacion_<fecha>.log
 
-NOVEDADES DE ESTA VERSION
-- Cobros, entradas, salidas y corte mucho mas rapidos.
-- Si el servidor no responde, la operacion se reintenta sola sin duplicarse.
-- Tiquete de venta para impresora termica (58 u 80 mm) y reimpresion
-  desde "Ventas del Dia". Tiquete de corte de caja.
-  Configurelo en Configuracion > Impresora de Tickets.
-- Impresion silenciosa opcional (sin ventana de dialogo).
-- Sonidos de caja al agregar productos (Configuracion > Lector de Codigos).
-- Respaldo automatico de la base de datos una vez al dia.
-- Aviso cuando un turno lleva abierto desde un dia anterior.
-- Corte con tickets, ticket promedio, ventas por departamento,
-  productos mas vendidos, anulaciones y detalle por turno.
-- Numero SINPE en pantalla al cobrar y aviso de limite de credito.
-- Busqueda de productos con flechas del teclado.
+NOVEDADES
+- Asistente de primer arranque y 8 temas de color en modo claro y oscuro.
+- Respaldos en segundo plano: al iniciar, al cerrar cada turno, una vez
+  al dia y con el boton Configuracion > Respaldos (se conservan 30, en la
+  PC y en la USB si esta conectada).
+- Reporte CSV de cada turno al cerrarlo (carpeta en Configuracion > Respaldos).
+- Exportar e importar el catalogo de productos en CSV con vista previa
+  (Configuracion > Productos CSV).
+- Al recuperar un ticket en espera se usa el precio vigente y se avisa
+  antes de descartar la venta en curso.
+- Impresion de tiquetes en Configuracion > Impresora; sonidos de caja en
+  Configuracion > Lector de codigos.
