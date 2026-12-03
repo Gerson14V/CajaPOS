@@ -109,6 +109,33 @@ class ProductosCsvTest extends TestCase
         $this->assertSame([0, 7, 7], [(int) $mov->stock_anterior, (int) $mov->stock_nuevo, (int) $mov->cantidad]);
     }
 
+    public function test_importar_csv_no_revierte_existencias_si_cambian_en_medio_de_la_actualizacion(): void
+    {
+        $general = Departamento::create(['nombre' => 'General', 'activo' => true]);
+        $leche = $this->producto('100', 'Leche', $general, ['stock_actual' => 10]);
+
+        $csv = implode(';', ProductosCsvService::ENCABEZADOS) . "\n"
+            . "100;Leche fresca;General;800;1350;si;10;2;no;si\n";
+
+        // Simula una venta concurrente que descuenta stock justo antes de actualizar el producto
+        Producto::updating(function (Producto $p) use ($leche) {
+            if ($p->id === $leche->id) {
+                \Illuminate\Support\Facades\DB::table('productos')->where('id', $leche->id)->update(['stock_actual' => 8]);
+            }
+        });
+
+        try {
+            $this->servicio()->aplicar($csv, $this->admin->id);
+        } finally {
+            Producto::flushEventListeners();
+        }
+
+        $leche->refresh();
+        $this->assertSame('Leche fresca', $leche->nombre);
+        $this->assertSame(8, (int) $leche->stock_actual);
+        $this->assertFalse(MovimientoInventario::where('producto_id', $leche->id)->exists());
+    }
+
     public function test_vista_previa_muestra_errores_por_fila_y_no_se_aplica_nada(): void
     {
         $csv = implode(';', ProductosCsvService::ENCABEZADOS) . "\n"

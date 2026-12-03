@@ -210,14 +210,14 @@ class ProductosCsvService
     /** Aplica todo en una sola transacción; con cualquier error no se guarda nada. */
     public function aplicar(string $contenido, int $usuarioId): array
     {
-        $analisis = $this->analizar($contenido);
-        if ($analisis['resumen']['errores'] > 0) {
-            throw ValidationException::withMessages([
-                'archivo' => "El archivo tiene {$analisis['resumen']['errores']} filas con errores. Corríjalas y vuelva a intentarlo.",
-            ]);
-        }
+        return DB::transaction(function () use ($contenido, $usuarioId) {
+            $analisis = $this->analizar($contenido);
+            if ($analisis['resumen']['errores'] > 0) {
+                throw ValidationException::withMessages([
+                    'archivo' => "El archivo tiene {$analisis['resumen']['errores']} filas con errores. Corríjalas y vuelva a intentarlo.",
+                ]);
+            }
 
-        DB::transaction(function () use ($analisis, $usuarioId) {
             foreach ($analisis['departamentos_nuevos'] as $nombre) {
                 Departamento::create(['nombre' => $nombre, 'activo' => true]);
             }
@@ -237,21 +237,19 @@ class ProductosCsvService
 
                 if ($fila['accion'] === 'crear') {
                     $producto = Producto::create($datos + ['stock_actual' => 0]);
-                    $diferencia = $stock;
+                    // Las existencias iniciales entran por movimiento: el kardex sigue cuadrando
+                    if ($stock > 0) {
+                        $this->inventario->registrarMovimiento($producto, $usuarioId, 'ajuste', $stock, 'Importación de productos CSV');
+                    }
                 } else {
+                    // Nunca se tocan existencias de productos existentes (evita deshacer ventas concurrentes)
                     $producto = Producto::where('codigo_barras', $valores['codigo_barras'])->firstOrFail();
                     $producto->update($datos);
-                    $diferencia = $stock - (int) $producto->stock_actual;
-                }
-
-                // Las existencias cambian con un movimiento: el kardex sigue cuadrando
-                if ($diferencia !== 0) {
-                    $this->inventario->registrarMovimiento($producto, $usuarioId, 'ajuste', $diferencia, 'Importación de productos CSV');
                 }
             }
-        });
 
-        return $analisis['resumen'] + ['departamentos_nuevos' => count($analisis['departamentos_nuevos'])];
+            return $analisis['resumen'] + ['departamentos_nuevos' => count($analisis['departamentos_nuevos'])];
+        });
     }
 
     /** @return array{0: array, 1: string[]} valores normalizados y mensajes de error */
