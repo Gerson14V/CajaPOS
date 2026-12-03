@@ -12,6 +12,10 @@ use Illuminate\Validation\ValidationException;
 
 class TurnoCajaService
 {
+    public function __construct(private ClienteService $clientes)
+    {
+    }
+
     public function abrirTurno(int $usuarioId, float $montoInicial): TurnoCaja
     {
         if (app(AsistenteService::class)->pendiente()) {
@@ -130,14 +134,12 @@ class TurnoCajaService
                             'monto' => "No se puede abonar más de lo que debe. Deuda actual de {$cliente->nombre}: ₡" . number_format($deudaActual, 2) . ".",
                         ]);
                     }
-                    $cliente->update(['saldo_deudor' => max(0, round($deudaActual - $monto, 2))]);
                 } elseif ($datos['tipo'] === 'prestamo_cliente') {
                     if (!$cliente->activo) {
                         throw ValidationException::withMessages([
                             'cliente_id' => "El cliente {$cliente->nombre} fue desactivado y no puede recibir préstamos.",
                         ]);
                     }
-                    $cliente->update(['saldo_deudor' => round($deudaActual + $monto, 2)]);
                 }
             }
 
@@ -151,6 +153,10 @@ class TurnoCajaService
                 'concepto' => $datos['concepto'],
                 'idempotency_key' => $idempotencyKey,
             ]);
+
+            if (!empty($datos['cliente_id'])) {
+                $this->clientes->recalcularSaldo((int) $datos['cliente_id']);
+            }
 
             return $movimiento->load(['cliente', 'usuario:id,nombre']);
         });

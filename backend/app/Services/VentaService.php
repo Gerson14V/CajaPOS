@@ -13,7 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class VentaService
 {
-    public function __construct(private InventarioService $inventarioService) {}
+    public function __construct(
+        private InventarioService $inventarioService,
+        private ClienteService $clientes,
+    ) {}
 
     public function procesarVenta(array $datos): Venta
     {
@@ -209,7 +212,7 @@ class VentaService
                 }
 
                 if ($tieneCredito && !empty($datos['cliente_id'])) {
-                    $this->recalcularSaldoCliente((int) $datos['cliente_id']);
+                    $this->clientes->recalcularSaldo((int) $datos['cliente_id']);
                 }
             }
 
@@ -266,39 +269,10 @@ class VentaService
             ]);
 
             if ($estabaCompletada && $montoCredito > 0 && $ventaBloqueada->cliente_id) {
-                $this->recalcularSaldoCliente((int) $ventaBloqueada->cliente_id);
+                $this->clientes->recalcularSaldo((int) $ventaBloqueada->cliente_id);
             }
 
             return $ventaBloqueada->fresh(['detalles', 'pagos', 'cliente', 'anuladaPor:id,nombre']);
         }, 3);
-    }
-
-    // Reconstruye el saldo exacto desde el libro de ventas a crédito, préstamos y abonos
-    public function recalcularSaldoCliente(int $clienteId): void
-    {
-        $cliente = Cliente::lockForUpdate()->find($clienteId);
-        if (!$cliente) {
-            return;
-        }
-
-        $totalFiado = (float) DB::table('pagos_venta')
-            ->join('ventas', 'pagos_venta.venta_id', '=', 'ventas.id')
-            ->where('ventas.cliente_id', $clienteId)
-            ->where('ventas.estado', 'completada')
-            ->where('pagos_venta.metodo_pago', 'credito')
-            ->sum('pagos_venta.monto');
-
-        $totalPrestamos = (float) DB::table('movimientos_caja')
-            ->where('cliente_id', $clienteId)
-            ->where('tipo', 'prestamo_cliente')
-            ->sum('monto');
-
-        $totalAbonos = (float) DB::table('movimientos_caja')
-            ->where('cliente_id', $clienteId)
-            ->where('tipo', 'abono_cliente')
-            ->sum('monto');
-
-        $saldoReal = max(0, round($totalFiado + $totalPrestamos - $totalAbonos, 2));
-        $cliente->update(['saldo_deudor' => $saldoReal]);
     }
 }

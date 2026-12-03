@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Cliente;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -61,5 +62,37 @@ class ClienteService
                 ] : null,
             ];
         });
+    }
+
+    /**
+     * Reconstruye el saldo desde el libro (fiados + préstamos - abonos). Es la única forma
+     * de cambiar saldo_deudor: así ventas, anulaciones, abonos y préstamos nunca discrepan.
+     */
+    public function recalcularSaldo(int $clienteId): void
+    {
+        $cliente = Cliente::lockForUpdate()->find($clienteId);
+        if (!$cliente) {
+            return;
+        }
+
+        $totalFiado = (float) DB::table('pagos_venta')
+            ->join('ventas', 'pagos_venta.venta_id', '=', 'ventas.id')
+            ->where('ventas.cliente_id', $clienteId)
+            ->where('ventas.estado', 'completada')
+            ->where('pagos_venta.metodo_pago', 'credito')
+            ->sum('pagos_venta.monto');
+
+        $totalPrestamos = (float) DB::table('movimientos_caja')
+            ->where('cliente_id', $clienteId)
+            ->where('tipo', 'prestamo_cliente')
+            ->sum('monto');
+
+        $totalAbonos = (float) DB::table('movimientos_caja')
+            ->where('cliente_id', $clienteId)
+            ->where('tipo', 'abono_cliente')
+            ->sum('monto');
+
+        $saldoReal = max(0, round($totalFiado + $totalPrestamos - $totalAbonos, 2));
+        $cliente->update(['saldo_deudor' => $saldoReal]);
     }
 }
