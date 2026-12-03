@@ -506,11 +506,11 @@ export const ModuloConfiguracion: React.FC = () => {
                 <div className="row g-3">
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Sucursal (3 dígitos)</label>
-                    <input className="form-control" value={formConfig['folio_sucursal'] || '001'} onChange={(e) => setFormConfig({ ...formConfig, folio_sucursal: e.target.value })} />
+                    <input className="form-control" placeholder="001" value={formConfig['folio_sucursal'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, folio_sucursal: e.target.value })} />
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Terminal / Caja (5 dígitos)</label>
-                    <input className="form-control" value={formConfig['folio_terminal'] || '00001'} onChange={(e) => setFormConfig({ ...formConfig, folio_terminal: e.target.value })} />
+                    <input className="form-control" placeholder="00001" value={formConfig['folio_terminal'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, folio_terminal: e.target.value })} />
                   </div>
                 </div>
               </div>
@@ -602,7 +602,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 </div>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Mensaje de Agradecimiento (Pie de Ticket)</label>
-                  <textarea rows={3} className="form-control" value={formConfig['mensaje_ticket'] || '¡Gracias por su compra!'} onChange={(e) => setFormConfig({ ...formConfig, mensaje_ticket: e.target.value })} />
+                  <textarea rows={3} className="form-control" placeholder="¡Gracias por su compra!" value={formConfig['mensaje_ticket'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, mensaje_ticket: e.target.value })} />
                 </div>
               </div>
             )}
@@ -612,11 +612,11 @@ export const ModuloConfiguracion: React.FC = () => {
                 <h5 className="fw-bold mb-3"><i className="bi bi-credit-card me-1" />Formas de Pago y Límites de Crédito</h5>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Teléfono SINPE Móvil del Negocio (Para mostrar en pantalla al cobrar)</label>
-                  <input className="form-control" placeholder="Ej: 8888-8888 a nombre de..." value={formConfig['sinpe_telefono_receptor'] || ''} onChange={(e) => setFormConfig({ ...formConfig, sinpe_telefono_receptor: e.target.value })} />
+                  <input className="form-control" placeholder="Ej: 8888-8888 a nombre de..." value={formConfig['sinpe_telefono_receptor'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, sinpe_telefono_receptor: e.target.value })} />
                 </div>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Límite de Crédito (Fiado) Sugerido por Cliente (₡)</label>
-                  <input type="number" className="form-control" value={formConfig['limite_credito_default'] || '25000'} onChange={(e) => setFormConfig({ ...formConfig, limite_credito_default: e.target.value })} />
+                  <input type="number" min="0" className="form-control" placeholder="0 o vacío: sin límite" value={formConfig['limite_credito_default'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, limite_credito_default: e.target.value })} />
                 </div>
               </div>
             )}
@@ -626,7 +626,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 <h5 className="fw-bold mb-3"><i className="bi bi-scissors me-1" />Parámetros de Apertura y Corte de Caja</h5>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Fondo Inicial de Caja por Defecto (₡)</label>
-                  <input type="number" className="form-control" value={formConfig['fondo_inicial_sugerido'] || '10000'} onChange={(e) => setFormConfig({ ...formConfig, fondo_inicial_sugerido: e.target.value })} />
+                  <input type="number" min="0" className="form-control" placeholder="10000" value={formConfig['fondo_inicial_sugerido'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, fondo_inicial_sugerido: e.target.value })} />
                 </div>
               </div>
             )}
@@ -636,7 +636,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 <h5 className="fw-bold mb-3">₡ Símbolo de Moneda y Formato</h5>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Símbolo Monetario</label>
-                  <input className="form-control" value={formConfig['simbolo_moneda'] || '₡'} onChange={(e) => setFormConfig({ ...formConfig, simbolo_moneda: e.target.value })} />
+                  <input className="form-control" placeholder="₡" value={formConfig['simbolo_moneda'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, simbolo_moneda: e.target.value })} />
                 </div>
               </div>
             )}
@@ -682,7 +682,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 <div className="row g-3">
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Nombre de la Impresora en el Sistema</label>
-                    <input className="form-control" value={formConfig['nombre_impresora'] || 'POS-80'} onChange={(e) => setFormConfig({ ...formConfig, nombre_impresora: e.target.value })} />
+                    <input className="form-control" placeholder="POS-80" value={formConfig['nombre_impresora'] ?? ''} onChange={(e) => setFormConfig({ ...formConfig, nombre_impresora: e.target.value })} />
                   </div>
                   <div className="col-md-6">
                     <label className="form-label fw-semibold">Ancho del Rollo Térmico</label>
