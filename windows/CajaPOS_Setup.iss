@@ -16,7 +16,7 @@
 
 #define MyAppName "CajaPOS"
 #define MyAppShortName "CajaPOS"
-#define MyAppVersion "1.0.3"
+#define MyAppVersion "1.0.4"
 #define MyAppPublisher "CajaPOS"
 #define SourceFolder "CajaPOS_Windows"
 
