@@ -29,11 +29,6 @@ rsync -a --delete \
   --exclude='.phpunit*' \
   --exclude='CLAUDE.md' \
   --exclude='AGENTS.md' \
-  --exclude='README.md' \
-  --exclude='vite.config.js' \
-  --exclude='package.json' \
-  --exclude='resources/js' \
-  --exclude='resources/css' \
   "$PROY/backend/" "$DEST_APP/"
 
 echo "==> Quitando dependencias de desarrollo y optimizando el autoloader..."
