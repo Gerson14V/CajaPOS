@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Departamento;
 use App\Models\Venta;
 use App\Services\BackupService;
 use App\Services\TurnoCajaService;
@@ -82,18 +81,24 @@ class ReporteBackupController extends Controller
             ->get()
             ->keyBy('producto_id');
 
-        $departamentosActivos = Departamento::where('activo', true)
-            ->with(['productos' => function ($q) {
-                $q->where('activo', true)->orderBy('nombre');
-            }])
-            ->orderBy('nombre')
-            ->get();
+        // Sin modelos Eloquent ni sortBy de colecciones: con miles de productos eran cientos de ms
+        // y php -S no atiende la caja mientras tanto. Mismo orden: más vendido primero, luego nombre.
+        $porVentas = fn (string $nombre) => fn ($a, $b) => [$b['unidades_vendidas'], $b['total_ventas'], $a[$nombre]]
+            <=> [$a['unidades_vendidas'], $a['total_ventas'], $b[$nombre]];
 
-        $rankingProveedores = $departamentosActivos->map(function ($dep) use ($ventasPorProducto) {
-            $productosDetalle = $dep->productos->map(function ($prod) use ($ventasPorProducto) {
+        $productosPorDepartamento = DB::table('productos')
+            ->where('activo', true)
+            ->orderBy('nombre')
+            ->get(['id', 'departamento_id', 'codigo_barras', 'nombre', 'precio_venta'])
+            ->groupBy('departamento_id');
+
+        $rankingProveedores = [];
+        foreach (DB::table('departamentos')->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']) as $dep) {
+            $productosDetalle = [];
+            foreach ($productosPorDepartamento->get($dep->id, []) as $prod) {
                 $venta = $ventasPorProducto->get($prod->id);
-                return [
-                    'id' => $prod->id,
+                $productosDetalle[] = [
+                    'id' => (int) $prod->id,
                     'codigo_barras' => $prod->codigo_barras,
                     'nombre' => $prod->nombre,
                     'precio_venta' => (float) $prod->precio_venta,
@@ -102,27 +107,21 @@ class ReporteBackupController extends Controller
                     'costo_total' => round((float) ($venta->costo_total ?? 0), 2),
                     'ganancia' => round((float) ($venta->ganancia ?? 0), 2),
                 ];
-            })->sortBy([
-                ['unidades_vendidas', 'desc'],
-                ['total_ventas', 'desc'],
-                ['nombre', 'asc'],
-            ])->values();
+            }
+            usort($productosDetalle, $porVentas('nombre'));
 
-            return [
-                'id' => $dep->id,
+            $rankingProveedores[] = [
+                'id' => (int) $dep->id,
                 'departamento' => $dep->nombre,
-                'total_productos_catalogo' => $productosDetalle->count(),
-                'unidades_vendidas' => (int) $productosDetalle->sum('unidades_vendidas'),
-                'total_ventas' => round((float) $productosDetalle->sum('total_ventas'), 2),
-                'costo_total' => round((float) $productosDetalle->sum('costo_total'), 2),
-                'ganancia' => round((float) $productosDetalle->sum('ganancia'), 2),
+                'total_productos_catalogo' => count($productosDetalle),
+                'unidades_vendidas' => (int) array_sum(array_column($productosDetalle, 'unidades_vendidas')),
+                'total_ventas' => round((float) array_sum(array_column($productosDetalle, 'total_ventas')), 2),
+                'costo_total' => round((float) array_sum(array_column($productosDetalle, 'costo_total')), 2),
+                'ganancia' => round((float) array_sum(array_column($productosDetalle, 'ganancia')), 2),
                 'productos' => $productosDetalle,
             ];
-        })->sortBy([
-            ['unidades_vendidas', 'desc'],
-            ['total_ventas', 'desc'],
-            ['departamento', 'asc'],
-        ])->values();
+        }
+        usort($rankingProveedores, $porVentas('departamento'));
 
         $articulosComunes = DB::table('detalle_ventas')
             ->join('ventas', 'detalle_ventas.venta_id', '=', 'ventas.id')
@@ -141,7 +140,7 @@ class ReporteBackupController extends Controller
             ->get();
 
         if ($articulosComunes->count() > 0) {
-            $rankingProveedores->push([
+            $rankingProveedores[] = [
                 'id' => 0,
                 'departamento' => 'Artículo Común (Sin Código)',
                 'total_productos_catalogo' => $articulosComunes->count(),
@@ -159,11 +158,8 @@ class ReporteBackupController extends Controller
                     'costo_total' => round((float) $c->costo_total, 2),
                     'ganancia' => round((float) $c->ganancia, 2),
                 ])->values(),
-            ]);
-            $rankingProveedores = $rankingProveedores->sortBy([
-                ['unidades_vendidas', 'desc'],
-                ['total_ventas', 'desc'],
-            ])->values();
+            ];
+            usort($rankingProveedores, fn ($a, $b) => [$b['unidades_vendidas'], $b['total_ventas']] <=> [$a['unidades_vendidas'], $a['total_ventas']]);
         }
 
         $topProductos = DB::table('detalle_ventas')
