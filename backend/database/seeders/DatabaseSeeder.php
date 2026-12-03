@@ -35,7 +35,8 @@ class DatabaseSeeder extends Seeder
             ['clave' => 'impresion_escpos_activa', 'valor' => '0', 'descripcion' => 'Activa impresión térmica ESC/POS al cobrar'],
             ['clave' => 'ancho_papel_mm', 'valor' => '80', 'descripcion' => 'Ancho de rollo térmico (58 o 80 mm)'],
             ['clave' => 'nombre_impresora', 'valor' => 'POS-80', 'descripcion' => 'Nombre o recurso compartido de impresora en Windows'],
-            ['clave' => 'ruta_respaldo_local', 'valor' => storage_path('app/backups'), 'descripcion' => 'Carpeta local de respaldos automáticos de SQLite'],
+            // Vacío = storage/app/backups de esta instalación (la base se siembra en otro equipo al armar el instalador)
+            ['clave' => 'ruta_respaldo_local', 'valor' => '', 'descripcion' => 'Carpeta local de respaldos automáticos de SQLite (vacío: la de CajaPOS)'],
             ['clave' => 'ruta_respaldo_usb', 'valor' => '', 'descripcion' => 'Ruta opcional de llave maya (USB) para copia automática'],
         ];
 

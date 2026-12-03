@@ -102,4 +102,10 @@ class AsistenteTest extends TestCase
         $this->assertSame('0', ConfiguracionSistema::where('clave', 'asistente_completado')->value('valor'));
         $this->assertSame('Mi negocio', ConfiguracionSistema::where('clave', 'nombre_negocio')->value('valor'));
     }
+
+    public function test_instalacion_nueva_no_trae_rutas_del_equipo_donde_se_armo(): void
+    {
+        // El instalador siembra la base en otra máquina: una ruta absoluta de allá no sirve aquí
+        $this->assertSame('', ConfiguracionSistema::where('clave', 'ruta_respaldo_local')->value('valor'));
+    }
 }

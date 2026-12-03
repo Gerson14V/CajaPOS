@@ -767,7 +767,7 @@ export const ModuloConfiguracion: React.FC = () => {
                 <h5 className="fw-bold mb-3"><i className="bi bi-floppy me-1" />Rutas de Respaldo Automático (Local + Llave Maya USB)</h5>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Carpeta Local de Respaldos en la PC</label>
-                  <input className="form-control" value={formConfig['ruta_respaldo_local'] || ''} onChange={(e) => setFormConfig({ ...formConfig, ruta_respaldo_local: e.target.value })} />
+                  <input className="form-control" placeholder="Vacío: carpeta de respaldos dentro de CajaPOS" value={formConfig['ruta_respaldo_local'] || ''} onChange={(e) => setFormConfig({ ...formConfig, ruta_respaldo_local: e.target.value })} />
                 </div>
                 <div className="mb-3">
                   <label className="form-label fw-semibold">Ruta de Llave Maya / USB Externa (Copia automática al cerrar turno)</label>
