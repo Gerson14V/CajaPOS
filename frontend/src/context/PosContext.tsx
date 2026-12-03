@@ -274,14 +274,17 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (cancelado) return;
           const turnoAbierto = await recargarCatalogos();
           if (cancelado) return;
-          if (turnoAbierto === null) {
+          if (turnoAbierto === undefined) {
+            // No se pudieron cargar los catálogos: no entrar con datos vacíos
+            setAuthToken(null);
+          } else if (turnoAbierto === null) {
             // Sesión recordada pero sin turno en curso: se pide ingresar de nuevo
             await api.post('/auth/logout').catch(() => {});
             setAuthToken(null);
           } else {
             // La ventana se cerró con el turno en curso: se pregunta si continuar
             setUsuarioState(meRes.data.usuario);
-            if (turnoAbierto) setDecidirTurno(true);
+            setDecidirTurno(true);
             return;
           }
         } catch {
