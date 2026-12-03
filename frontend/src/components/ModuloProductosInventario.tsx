@@ -69,9 +69,10 @@ export const ModuloProductosInventario: React.FC = () => {
       precio_venta: Math.max(0, Number(precioVenta) || 0),
       controlar_stock: controlarStock,
       stock_actual: Math.max(0, Number(stockActual) || 0),
-      stock_minimo: 0,
       mostrar_boton_rapido: botonRapido,
       usuario_id: usuario?.id,
+      // El formulario no tiene mínimo: al editar se conserva el que ya tenía (p. ej. del CSV)
+      ...(editandoId ? {} : { stock_minimo: 0 }),
     };
 
     setGuardandoProducto(true);
