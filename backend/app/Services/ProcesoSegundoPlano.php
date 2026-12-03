@@ -16,6 +16,8 @@ class ProcesoSegundoPlano
         if ($ini = php_ini_loaded_file()) {
             $partes[] = '-c ' . escapeshellarg($ini);
         }
+        // Comandos cortos de artisan no necesitan reservar memoria de OPcache (48 MB en 4 GB RAM)
+        $partes[] = '-d opcache.enable_cli=0';
         $partes[] = escapeshellarg(base_path('artisan'));
         $partes[] = $comando;
         foreach ($argumentos as $argumento) {
