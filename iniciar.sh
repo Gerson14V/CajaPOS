@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
+# Desarrollo: levanta el backend (puerto 8000) y el frontend (Vite) desde donde esté el repositorio
 trap 'kill $(jobs -p) 2>/dev/null' INT TERM EXIT
+PROY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-(cd ~/Proyectos/CajaPOS/backend && exec php artisan serve --host=127.0.0.1 --port=8000) &
-(cd ~/Proyectos/CajaPOS/frontend && exec npm run dev) &
+(cd "$PROY/backend" && exec php artisan serve --host=127.0.0.1 --port=8000) &
+(cd "$PROY/frontend" && exec npm run dev) &
 
 wait
