@@ -339,6 +339,12 @@ class UsuarioConfigController extends Controller
     {
         $request->validate([
             'configuraciones' => 'required|array',
+            // Cada valor es un texto simple: una lista haría fallar el guardado con un error 500
+            'configuraciones.*' => ['nullable', function (string $atributo, mixed $valor, \Closure $falla) {
+                if (is_array($valor)) {
+                    $falla('Cada valor de la configuración debe ser un texto.');
+                }
+            }],
             'configuraciones.tema_color' => ['sometimes', Rule::in(self::TEMAS_COLOR)],
         ], [], [
             'configuraciones.tema_color' => 'tema de color',

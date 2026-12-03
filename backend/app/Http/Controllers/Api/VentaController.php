@@ -16,7 +16,11 @@ class VentaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $request->validate(['fecha' => 'nullable|date_format:Y-m-d', 'turno_id' => 'nullable|integer']);
+        $request->validate([
+            'fecha' => 'nullable|date_format:Y-m-d',
+            'turno_id' => 'nullable|integer',
+            'estado' => 'nullable|in:completada,en_espera,anulada',
+        ]);
         $query = Venta::with(['detalles', 'pagos', 'cliente:id,nombre', 'usuario:id,nombre', 'anuladaPor:id,nombre'])
             ->latest();
 
@@ -45,12 +49,12 @@ class VentaController extends Controller
 
         $datos = $request->validate([
             'idempotency_key' => 'nullable|string|max:80',
-            'venta_en_espera_id' => 'nullable|exists:ventas,id',
-            'turno_id' => 'required|exists:turnos_caja,id',
-            'cliente_id' => 'nullable|exists:clientes,id',
+            'venta_en_espera_id' => 'nullable|integer|exists:ventas,id',
+            'turno_id' => 'required|integer|exists:turnos_caja,id',
+            'cliente_id' => 'nullable|integer|exists:clientes,id',
             'estado' => 'required|in:completada,en_espera',
             'items' => 'required|array|min:1',
-            'items.*.producto_id' => 'nullable|exists:productos,id',
+            'items.*.producto_id' => 'nullable|integer|exists:productos,id',
             'items.*.descripcion_producto' => 'nullable|string|max:150',
             'items.*.cantidad' => 'required|integer|min:1',
             'items.*.precio_unitario' => 'required_without:items.*.producto_id|nullable|numeric|min:0',

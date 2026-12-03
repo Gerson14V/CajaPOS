@@ -175,4 +175,24 @@ class FlujosCajaTest extends TestCase
         $fiar();
         $this->assertEquals(500, $cliente->fresh()->saldo_deudor);
     }
+
+    public function test_entradas_mal_formadas_responden_422_y_no_500(): void
+    {
+        $item = ['producto_id' => $this->prod->id, 'cantidad' => 1];
+
+        $this->postJson('/api/ventas', [
+            'turno_id' => [$this->turnoId], 'estado' => 'completada', 'items' => [$item],
+            'pagos' => [['metodo_pago' => 'efectivo', 'monto' => 1000]],
+        ])->assertStatus(422)->assertJsonValidationErrors('turno_id');
+        $this->getJson('/api/ventas?estado[]=x')->assertStatus(422);
+        $this->getJson('/api/turnos?fecha[]=1')->assertStatus(422);
+        $this->putJson('/api/configuracion', ['configuraciones' => ['nombre_negocio' => ['a', 'b']]])
+            ->assertStatus(422)->assertJsonValidationErrors('configuraciones.nombre_negocio');
+        $this->putJson('/api/configuracion', ['configuraciones' => ['ruta_respaldo_local' => ['x']]])->assertStatus(422);
+
+        // Lo válido sigue funcionando
+        $this->getJson('/api/ventas?estado=en_espera')->assertStatus(200);
+        $this->putJson('/api/configuracion', ['configuraciones' => ['nombre_negocio' => 'La Esquina', 'telefono_negocio' => null]])
+            ->assertStatus(200)->assertJsonPath('nombre_negocio', 'La Esquina');
+    }
 }

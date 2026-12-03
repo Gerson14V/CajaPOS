@@ -20,6 +20,7 @@ class TurnoCajaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
+        $request->validate(['fecha' => 'nullable|date_format:Y-m-d']);
         $query = TurnoCaja::with('usuario:id,nombre')
             ->orderByDesc('fecha_apertura');
 
