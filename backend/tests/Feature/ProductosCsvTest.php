@@ -155,4 +155,22 @@ class ProductosCsvTest extends TestCase
         $this->assertTrue((bool) $jugo->departamento->activo, 'El producto quedaría en un departamento que la caja no muestra');
         $this->assertSame(1, Departamento::count());
     }
+
+    public function test_exportar_neutraliza_formulas_y_la_importacion_las_devuelve_igual(): void
+    {
+        $general = Departamento::create(['nombre' => 'General', 'activo' => true]);
+        $this->producto('+506', '=HIPERVINCULO("http://x";"clic")', $general);
+        $this->producto('-77', '@SUMA(A1)', $general);
+
+        $csv = $this->servicio()->exportar();
+
+        // Excel no ejecuta una celda que empieza con apóstrofo
+        $this->assertStringContainsString("'+506;", $csv);
+        $this->assertStringContainsString("\"'=HIPERVINCULO(", $csv);
+        $this->assertStringContainsString("'-77;'@SUMA(A1);", $csv);
+        $this->assertDoesNotMatchRegularExpression('/(^|;|")[=+\-@]/m', str_replace("\xEF\xBB\xBF", '', $csv));
+
+        // Al importar se quita el apóstrofo: nada cambia
+        $this->assertSame(['crear' => 0, 'actualizar' => 0, 'sin_cambios' => 2, 'errores' => 0], $this->servicio()->analizar($csv)['resumen']);
+    }
 }

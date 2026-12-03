@@ -19,7 +19,7 @@ class CsvService
         fwrite($flujo, self::BOM);
         fputcsv($flujo, $encabezados, ';', '"', '');
         foreach ($filas as $fila) {
-            fputcsv($flujo, array_map(fn ($v) => is_float($v) ? self::numero($v) : (string) $v, $fila), ';', '"', '');
+            fputcsv($flujo, array_map(fn ($v) => is_float($v) ? self::numero($v) : self::textoSeguro((string) $v), $fila), ';', '"', '');
         }
         rewind($flujo);
         $texto = stream_get_contents($flujo);
@@ -67,12 +67,22 @@ class CsvService
             $valores = str_getcsv($linea, ';', '"', '');
             $datos = [];
             foreach ($encabezados as $j => $encabezado) {
-                $datos[$encabezado] = trim($valores[$j] ?? '');
+                // Quita el apóstrofo que textoSeguro() agregó al exportar
+                $datos[$encabezado] = preg_replace('/^\'(?=[=+\-@])/', '', trim($valores[$j] ?? ''));
             }
             $filas[] = ['linea' => $i + 2, 'datos' => $datos];
         }
 
         return $filas;
+    }
+
+    /**
+     * Excel ejecuta como fórmula una celda que empieza con = + - @ (por ejemplo, un
+     * cliente llamado "=HIPERVINCULO(...)"). Con un apóstrofo delante la muestra como texto.
+     */
+    private static function textoSeguro(string $texto): string
+    {
+        return preg_match('/^[=+\-@\t\r]/', $texto) ? "'" . $texto : $texto;
     }
 
     public static function numero(float $valor): string
