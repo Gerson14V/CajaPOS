@@ -12,8 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Catálogo de productos en CSV: exportar todo y volver a importarlo.
- * Importar actualiza por codigo_barras, crea los departamentos que falten y
- * primero se analiza (vista previa con errores por fila) antes de aplicar.
+ * Importar actualiza por codigo_barras (sin tocar las existencias de los productos
+ * que ya existen), crea los departamentos que falten y primero se analiza (vista previa con errores por fila) antes de aplicar.
  *
  * Las tres tareas corren con `php artisan cajapos:productos-csv {accion}` como
  * proceso aparte; la pantalla consulta su estado en storage/app/importaciones/tarea.json.
@@ -293,7 +293,9 @@ class ProductosCsvService
         }
 
         foreach (['stock_actual', 'stock_minimo'] as $campo) {
-            if ($datos[$campo] === '') {
+            // Las existencias de un producto que ya existe no se toman del archivo: un CSV
+            // exportado horas antes desharía las ventas del día. Se ajustan con Entradas o Ajustes.
+            if ($datos[$campo] === '' || ($campo === 'stock_actual' && $existente)) {
                 $valores[$campo] = $actual[$campo];
                 continue;
             }

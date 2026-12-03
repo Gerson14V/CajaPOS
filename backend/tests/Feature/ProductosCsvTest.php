@@ -69,20 +69,22 @@ class ProductosCsvTest extends TestCase
         $this->assertSame($antes, $despues);
     }
 
-    public function test_importar_actualiza_por_codigo_crea_departamentos_y_registra_existencias(): void
+    public function test_importar_actualiza_por_codigo_crea_departamentos_y_no_toca_existencias_actuales(): void
     {
         $general = Departamento::create(['nombre' => 'General', 'activo' => true]);
         $leche = $this->producto('100', 'Leche', $general);
 
         $csv = "\xEF\xBB\xBF" . implode(';', ProductosCsvService::ENCABEZADOS) . "\r\n"
             . "100;Leche entera;general;850;1.300,00;si;25;3;si;si\r\n"
-            . "200;Galletas;Abarrotes;400;650;;;;;\r\n"
+            . "200;Galletas;Abarrotes;400;650;;7;;;\r\n"
             . "\r\n";
 
         $analisis = $this->servicio()->analizar($csv);
         $this->assertSame(['crear' => 1, 'actualizar' => 1, 'sin_cambios' => 0, 'errores' => 0], $analisis['resumen']);
         $this->assertSame(['Abarrotes'], $analisis['departamentos_nuevos']);
         $this->assertSame(['antes' => 1250.5, 'despues' => 1300.0], $analisis['filas'][0]['cambios']['precio_venta']);
+        // Un CSV exportado horas antes no debe deshacer las ventas del día en el inventario
+        $this->assertArrayNotHasKey('stock_actual', $analisis['filas'][0]['cambios']);
         // La vista previa no guarda nada
         $this->assertSame('Leche', $leche->fresh()->nombre);
 
@@ -91,7 +93,7 @@ class ProductosCsvTest extends TestCase
         $leche->refresh();
         $this->assertSame('Leche entera', $leche->nombre);
         $this->assertEquals(1300, $leche->precio_venta);
-        $this->assertSame(25, (int) $leche->stock_actual);
+        $this->assertSame(10, (int) $leche->stock_actual);
         $this->assertSame($general->id, $leche->departamento_id);
 
         $galletas = Producto::where('codigo_barras', '200')->firstOrFail();
@@ -99,11 +101,12 @@ class ProductosCsvTest extends TestCase
         // Celdas vacías en un producto nuevo: valores por defecto
         $this->assertTrue((bool) $galletas->controlar_stock);
         $this->assertTrue((bool) $galletas->activo);
-        $this->assertSame(0, (int) $galletas->stock_actual);
+        $this->assertSame(7, (int) $galletas->stock_actual);
 
-        // El cambio de existencias queda en el kardex
-        $mov = MovimientoInventario::where('producto_id', $leche->id)->firstOrFail();
-        $this->assertSame([10, 25, 15], [(int) $mov->stock_anterior, (int) $mov->stock_nuevo, (int) $mov->cantidad]);
+        // Solo el producto nuevo registra existencias en el kardex
+        $this->assertFalse(MovimientoInventario::where('producto_id', $leche->id)->exists());
+        $mov = MovimientoInventario::where('producto_id', $galletas->id)->firstOrFail();
+        $this->assertSame([0, 7, 7], [(int) $mov->stock_anterior, (int) $mov->stock_nuevo, (int) $mov->cantidad]);
     }
 
     public function test_vista_previa_muestra_errores_por_fila_y_no_se_aplica_nada(): void

@@ -152,7 +152,7 @@ export const ProductosCsv: React.FC = () => {
 
         <section className="cajapos-csv-tarjeta">
           <h6 className="fw-bold mb-1">Importar</h6>
-          <p className="small text-muted mb-3">Actualiza por código de barras y crea los departamentos que falten. Antes de guardar verá una vista previa.</p>
+          <p className="small text-muted mb-3">Actualiza por código de barras y crea los departamentos que falten. Las existencias del archivo solo se usan en productos nuevos. Antes de guardar verá una vista previa.</p>
           <label className={`btn btn-outline-primary mb-0${ocupado !== null ? ' disabled' : ''}`}>
             {ocupado === 'analizar' ? (
               <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />Revisando archivo...</>
