@@ -589,4 +589,25 @@ class CajaPosCoreTest extends TestCase
 
         \Illuminate\Support\Carbon::setTestNow();
     }
+
+    public function test_reporte_proveedores_incluye_productos_y_departamentos_eliminados_con_ventas(): void
+    {
+        [$prod, $turnoId] = $this->prepararCaja();
+        $dep = $prod->departamento;
+
+        // Vende 2 empanadas (₡1400) y luego elimina el producto y el departamento (quedan inactivos)
+        $this->vender($turnoId, $prod, 2, 'venta-antes-de-eliminar');
+        $this->deleteJson("/api/productos/{$prod->id}")->assertStatus(200);
+        $this->deleteJson("/api/departamentos/{$dep->id}")->assertStatus(200);
+
+        $hoy = now()->toDateString();
+        $res = $this->getJson("/api/reportes/ventas-periodo?desde={$hoy}&hasta={$hoy}")->assertStatus(200);
+
+        $this->assertEquals(1400.0, (float) $res->json('ventas_totales'));
+        $ranking = collect($res->json('ranking_proveedores'));
+        $this->assertEquals(1400.0, (float) $ranking->sum('total_ventas'));
+        $this->assertEquals(2, (int) $ranking->sum('unidades_vendidas'));
+        $this->assertSame($dep->nombre, $ranking->first()['departamento']);
+        $this->assertSame($prod->id, $ranking->first()['productos'][0]['id']);
+    }
 }

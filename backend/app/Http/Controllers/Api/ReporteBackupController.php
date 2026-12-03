@@ -86,14 +86,38 @@ class ReporteBackupController extends Controller
         $porVentas = fn (string $nombre) => fn ($a, $b) => [$b['unidades_vendidas'], $b['total_ventas'], $a[$nombre]]
             <=> [$a['unidades_vendidas'], $a['total_ventas'], $b[$nombre]];
 
-        $productosPorDepartamento = DB::table('productos')
-            ->where('activo', true)
+        $idsProductosVendidos = $ventasPorProducto->keys()->all();
+
+        // Incluye productos eliminados/desactivados que tuvieron ventas en el período para no descuadrar los totales
+        $productosConsulta = DB::table('productos')
+            ->where(function ($q) use ($idsProductosVendidos) {
+                $q->where('activo', true);
+                if (!empty($idsProductosVendidos)) {
+                    $q->orWhereIn('id', $idsProductosVendidos);
+                }
+            })
             ->orderBy('nombre')
-            ->get(['id', 'departamento_id', 'codigo_barras', 'nombre', 'precio_venta'])
-            ->groupBy('departamento_id');
+            ->get(['id', 'departamento_id', 'codigo_barras', 'nombre', 'precio_venta']);
+
+        $productosPorDepartamento = $productosConsulta->groupBy('departamento_id');
+        $idsDepartamentosConVentas = $productosConsulta
+            ->filter(fn ($p) => $ventasPorProducto->has($p->id))
+            ->pluck('departamento_id')
+            ->unique()
+            ->all();
+
+        $departamentosConsulta = DB::table('departamentos')
+            ->where(function ($q) use ($idsDepartamentosConVentas) {
+                $q->where('activo', true);
+                if (!empty($idsDepartamentosConVentas)) {
+                    $q->orWhereIn('id', $idsDepartamentosConVentas);
+                }
+            })
+            ->orderBy('nombre')
+            ->get(['id', 'nombre']);
 
         $rankingProveedores = [];
-        foreach (DB::table('departamentos')->where('activo', true)->orderBy('nombre')->get(['id', 'nombre']) as $dep) {
+        foreach ($departamentosConsulta as $dep) {
             $productosDetalle = [];
             foreach ($productosPorDepartamento->get($dep->id, []) as $prod) {
                 $venta = $ventasPorProducto->get($prod->id);
@@ -159,7 +183,7 @@ class ReporteBackupController extends Controller
                     'ganancia' => round((float) $c->ganancia, 2),
                 ])->values(),
             ];
-            usort($rankingProveedores, fn ($a, $b) => [$b['unidades_vendidas'], $b['total_ventas']] <=> [$a['unidades_vendidas'], $a['total_ventas']]);
+            usort($rankingProveedores, $porVentas('departamento'));
         }
 
         $topProductos = DB::table('detalle_ventas')
