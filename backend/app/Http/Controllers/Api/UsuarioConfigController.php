@@ -351,10 +351,11 @@ class UsuarioConfigController extends Controller
         ]);
 
         $publicPathReal = realpath(public_path()) ?: public_path();
-        $publicNorm = strtolower(str_replace('\\', '/', rtrim($publicPathReal, '/\\')));
+        $publicNorm = rtrim(strtolower(str_replace('\\', '/', $publicPathReal)), '/');
 
-        // validate() solo devolvería las claves con regla propia (tema_color): se recorre la entrada completa,
-        // que ya pasó la validación, y abajo solo se guardan las claves permitidas
+        // validate() solo devolvería las claves con regla propia (tema_color): se valida todo
+        // primero y luego se guarda en una sola transacción para no dejar cambios a medias.
+        $aGuardar = [];
         foreach ($request->input('configuraciones') as $clave => $valor) {
             if (!in_array($clave, self::CLAVES_CONFIG_PERMITIDAS, true)) {
                 continue;
@@ -363,32 +364,73 @@ class UsuarioConfigController extends Controller
             $valorStr = trim((string) ($valor ?? ''));
 
             if (in_array($clave, self::CLAVES_RUTA, true) && $valorStr !== '') {
-                $rutaNorm = strtolower(str_replace('\\', '/', $valorStr));
-                $real = realpath($valorStr);
-                $realNorm = $real ? strtolower(str_replace('\\', '/', $real)) : $rutaNorm;
-
-                if (
-                    str_contains($rutaNorm, '/public') ||
-                    str_starts_with($realNorm, $publicNorm) ||
-                    str_contains($rutaNorm, '..')
-                ) {
-                    throw ValidationException::withMessages([
-                        $clave => 'Por seguridad, las rutas de respaldo o reportes no pueden apuntar dentro del directorio público.',
-                    ]);
-                }
+                $this->validarRutaSegura($clave, $valorStr, $publicNorm);
             }
 
-            ConfiguracionSistema::updateOrCreate(
-                ['clave' => $clave],
-                ['valor' => $valorStr]
-            );
+            $aGuardar[$clave] = $valorStr;
+        }
 
-            if ($clave === 'impresion_silenciosa') {
-                $this->sincronizarMarcaImpresionSilenciosa($valorStr === '1');
+        DB::transaction(function () use ($aGuardar) {
+            foreach ($aGuardar as $clave => $valorStr) {
+                ConfiguracionSistema::updateOrCreate(
+                    ['clave' => $clave],
+                    ['valor' => $valorStr]
+                );
             }
+        });
+
+        if (array_key_exists('impresion_silenciosa', $aGuardar)) {
+            $this->sincronizarMarcaImpresionSilenciosa($aGuardar['impresion_silenciosa'] === '1');
         }
 
         return response()->json(ConfiguracionSistema::pluck('valor', 'clave'));
+    }
+
+    private function validarRutaSegura(string $clave, string $valorStr, string $publicNorm): void
+    {
+        $rutaNorm = rtrim(strtolower(str_replace('\\', '/', $valorStr)), '/');
+
+        if (str_contains($rutaNorm, '..')) {
+            throw ValidationException::withMessages([
+                $clave => 'Por seguridad, las rutas de respaldo o reportes no pueden contener "..".',
+            ]);
+        }
+
+        $esAbsoluta = str_starts_with($rutaNorm, '/') || (bool) preg_match('/^[a-z]:\//', $rutaNorm);
+        if (!$esAbsoluta) {
+            throw ValidationException::withMessages([
+                $clave => 'Indique una ruta completa (por ejemplo C:\\Respaldos_CajaPOS) o déjela vacía.',
+            ]);
+        }
+
+        if ($rutaNorm === $publicNorm || str_starts_with($rutaNorm, $publicNorm . '/')) {
+            throw ValidationException::withMessages([
+                $clave => 'Por seguridad, las rutas de respaldo o reportes no pueden apuntar dentro del directorio público.',
+            ]);
+        }
+
+        // Resuelve el ancestro existente más cercano para detectar enlaces simbólicos hacia public/
+        $probe = $valorStr;
+        $resto = [];
+        while ($probe !== '' && !file_exists($probe)) {
+            $padre = dirname($probe);
+            if ($padre === $probe) {
+                break;
+            }
+            $resto[] = basename($probe);
+            $probe = $padre;
+        }
+        if ($probe !== '' && ($real = realpath($probe))) {
+            $realNorm = rtrim(strtolower(str_replace('\\', '/', $real)), '/');
+            if ($resto) {
+                $realNorm .= '/' . strtolower(implode('/', array_reverse($resto)));
+            }
+            if ($realNorm === $publicNorm || str_starts_with($realNorm, $publicNorm . '/')) {
+                throw ValidationException::withMessages([
+                    $clave => 'Por seguridad, las rutas de respaldo o reportes no pueden apuntar dentro del directorio público.',
+                ]);
+            }
+        }
     }
 
     /**

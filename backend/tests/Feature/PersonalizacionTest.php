@@ -72,6 +72,35 @@ class PersonalizacionTest extends TestCase
         $this->assertNull(ConfiguracionSistema::where('clave', 'nombre_negocio')->value('valor'));
     }
 
+    public function test_configuracion_valida_rutas_sin_bloquear_users_public_y_es_atomica(): void
+    {
+        Sanctum::actingAs($this->crearUsuario('admin'));
+
+        // Ruta estándar de Windows con "\Public\" debe permitirse
+        $this->putJson('/api/configuracion', ['configuraciones' => [
+            'ruta_respaldo_local' => 'C:\\Users\\Public\\Respaldos_CajaPOS',
+        ]])
+            ->assertStatus(200)
+            ->assertJsonPath('ruta_respaldo_local', 'C:\\Users\\Public\\Respaldos_CajaPOS');
+
+        // Ruta relativa o dentro de public_path() se rechaza sin guardar las demás claves del mismo pedido
+        $this->putJson('/api/configuracion', ['configuraciones' => [
+            'nombre_negocio' => 'No debería guardarse',
+            'ruta_respaldo_local' => 'respaldos_relativos',
+        ]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('ruta_respaldo_local');
+
+        $this->putJson('/api/configuracion', ['configuraciones' => [
+            'nombre_negocio' => 'Tampoco debería guardarse',
+            'ruta_reportes_csv' => public_path('reportes_inseguros'),
+        ]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('ruta_reportes_csv');
+
+        $this->assertNull(ConfiguracionSistema::where('clave', 'nombre_negocio')->value('valor'));
+    }
+
     public function test_cada_usuario_guarda_su_modo_claro_u_oscuro(): void
     {
         $cajero = $this->crearUsuario('cajero');
