@@ -68,6 +68,8 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
 
 // Secciones que no usan el formulario general (tienen sus propios botones)
 const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos', 'productos_csv'];
+// Claves que se actualizan fuera del formulario general (logo, respaldos, asistente)
+const CLAVES_SOLO_LECTURA = new Set(['logo_archivo', 'ultimo_respaldo', 'ultimo_respaldo_diario', 'asistente_completado']);
 
 interface UltimoRespaldo {
   fecha: string;
@@ -132,7 +134,9 @@ export const ModuloConfiguracion: React.FC = () => {
     };
   }, []);
 
-  const hayCambios = Object.keys(formConfig).some((k) => (formConfig[k] ?? '') !== (configuracion[k] ?? ''));
+  const hayCambios = Object.keys(formConfig).some(
+    (k) => !CLAVES_SOLO_LECTURA.has(k) && (formConfig[k] ?? '') !== (configuracion[k] ?? '')
+  );
 
   const abrirSeccion = (id: SeccionConfig) => {
     if (id === seccionActiva) return;
@@ -164,7 +168,8 @@ export const ModuloConfiguracion: React.FC = () => {
       const datos = new FormData();
       datos.append('logo', archivo);
       // Sin este encabezado axios convertiría el FormData a JSON y el archivo no llegaría
-      await api.post('/configuracion/logo', datos, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const res = await api.post('/configuracion/logo', datos, { headers: { 'Content-Type': 'multipart/form-data' } });
+      setFormConfig((prev) => ({ ...prev, logo_archivo: res.data.logo_archivo ?? '' }));
       await recargarCatalogos();
       setMensaje({ tipo: 'success', texto: 'Logo actualizado.' });
     } catch (err) {
@@ -179,6 +184,11 @@ export const ModuloConfiguracion: React.FC = () => {
     setSubiendoLogo(true);
     try {
       await api.delete('/configuracion/logo');
+      setFormConfig((prev) => {
+        const copia = { ...prev };
+        delete copia['logo_archivo'];
+        return copia;
+      });
       await recargarCatalogos();
       setMensaje({ tipo: 'success', texto: 'Logo quitado.' });
     } catch (err) {
@@ -193,7 +203,8 @@ export const ModuloConfiguracion: React.FC = () => {
     if (guardandoConfig) return;
     setGuardandoConfig(true);
     try {
-      await api.put('/configuracion', { configuraciones: formConfig });
+      const res = await api.put('/configuracion', { configuraciones: formConfig });
+      setFormConfig(res.data);
       await recargarCatalogos();
       setMensaje({ tipo: 'success', texto: 'Cambios guardados en la configuración de CajaPOS.' });
     } catch (err) {
