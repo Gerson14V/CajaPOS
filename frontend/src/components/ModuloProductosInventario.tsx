@@ -311,6 +311,7 @@ export const ModuloProductosInventario: React.FC = () => {
                             aria-label={`Ajustar existencia de ${p.nombre}`}
                             onClick={() => {
                               setErrorStockModal(null);
+                              setTipoMov('entrada');
                               setCantMov('');
                               setMotivoMov('');
                               setProdAjuste(p);
