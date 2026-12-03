@@ -193,17 +193,38 @@ class CajaPosCoreTest extends TestCase
             'tipo' => 'entrada', 'metodo_pago' => 'efectivo', 'monto' => 1000, 'concepto' => 'Monedas',
         ])->assertStatus(201);
 
+        $cliente = Cliente::create(['nombre' => 'Rosa', 'saldo_deudor' => 0]);
+        $this->postJson('/api/ventas', [
+            'idempotency_key' => 'corte-fiado-sinpe',
+            'turno_id' => $turnoId,
+            'cliente_id' => $cliente->id,
+            'estado' => 'completada',
+            'items' => [['producto_id' => $prod->id, 'cantidad' => 2]],
+            'pagos' => [['metodo_pago' => 'credito', 'monto' => 1400]],
+        ])->assertStatus(201);
+        $this->postJson("/api/clientes/{$cliente->id}/operacion-credito", [
+            'turno_id' => $turnoId, 'tipo' => 'abono_cliente', 'metodo_pago' => 'sinpe', 'monto' => 800, 'concepto' => 'Abono SINPE',
+        ])->assertStatus(201);
+        $this->postJson("/api/clientes/{$cliente->id}/operacion-credito", [
+            'turno_id' => $turnoId, 'tipo' => 'abono_cliente', 'metodo_pago' => 'tarjeta', 'monto' => 600, 'concepto' => 'Abono tarjeta',
+        ])->assertStatus(201);
+
         $resumen = $this->getJson("/api/turnos/{$turnoId}/resumen")->assertStatus(200);
-        $resumen->assertJsonPath('estadisticas.cantidad_tickets', 2)
-            ->assertJsonPath('estadisticas.articulos_vendidos', 3)
+        $resumen->assertJsonPath('estadisticas.cantidad_tickets', 3)
+            ->assertJsonPath('estadisticas.articulos_vendidos', 5)
             ->assertJsonPath('top_productos.0.nombre', 'Empanada');
-        $this->assertEquals(2100.0, (float) $resumen->json('ventas_totales'));
-        $this->assertEquals(1050.0, (float) $resumen->json('estadisticas.ticket_promedio'));
+        $this->assertEquals(3500.0, (float) $resumen->json('ventas_totales'));
+        $this->assertEquals(1166.67, (float) $resumen->json('estadisticas.ticket_promedio'));
+        // Abonos por SINPE y tarjeta no alteran el efectivo de la gaveta, pero sí se informan en el corte
         $this->assertEquals(8100.0, (float) $resumen->json('gaveta_efectivo.efectivo_esperado'));
+        $this->assertEquals(800.0, (float) $resumen->json('abonos_otros_metodos.sinpe'));
+        $this->assertEquals(600.0, (float) $resumen->json('abonos_otros_metodos.tarjeta'));
 
         $dia = $this->getJson('/api/turnos/corte-dia')->assertStatus(200);
-        $dia->assertJsonPath('estadisticas.cantidad_tickets', 2)
+        $dia->assertJsonPath('estadisticas.cantidad_tickets', 3)
             ->assertJsonPath('turnos_del_dia.0.id', $turnoId);
+        $this->assertEquals(800.0, (float) $dia->json('abonos_otros_metodos.sinpe'));
+        $this->assertEquals(600.0, (float) $dia->json('abonos_otros_metodos.tarjeta'));
 
         $cierre = $this->postJson("/api/turnos/{$turnoId}/cerrar", ['total_efectivo_contado' => 8000])
             ->assertStatus(200);

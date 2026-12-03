@@ -257,12 +257,11 @@ export const ModuloCorteReportes: React.FC = () => {
 
   const mostrarCierreDeCajero = modoCorte === 'cajero' && !!turno && resumen && !resumen.sin_datos && resumen.turno?.estado === 'abierto';
 
-  const entradasLista = (corte?.movimientos_caja || []).filter(
-    (m) => m.metodo_pago === 'efectivo' && (m.tipo === 'entrada' || m.tipo === 'abono_cliente')
-  );
-  const salidasLista = (corte?.movimientos_caja || []).filter(
-    (m) => m.metodo_pago === 'efectivo' && (m.tipo === 'salida' || m.tipo === 'prestamo_cliente')
-  );
+  const movimientosLista = (corte?.movimientos_caja || [])
+    .map((m) => ({ m, entra: m.tipo === 'entrada' || m.tipo === 'abono_cliente' }))
+    .sort((a, b) => a.m.created_at.localeCompare(b.m.created_at));
+  const abonosSinpe = Number(corte?.abonos_otros_metodos?.sinpe || 0);
+  const abonosTarjeta = Number(corte?.abonos_otros_metodos?.tarjeta || 0);
 
   const datosGrafico = useMemo(() => {
     if (!reporte) return [];
@@ -555,6 +554,18 @@ export const ModuloCorteReportes: React.FC = () => {
                           <span className="num">{colones(corte.anulaciones.monto_total_anulado)}</span>
                         </div>
                       )}
+                      {abonosSinpe > 0 && (
+                        <div className="cajapos-libro-fila text-muted">
+                          <span>Abonos de clientes por SINPE Móvil (no suman a ventas ni gaveta)</span>
+                          <span className="num">{colones(abonosSinpe)}</span>
+                        </div>
+                      )}
+                      {abonosTarjeta > 0 && (
+                        <div className="cajapos-libro-fila text-muted">
+                          <span>Abonos de clientes con tarjeta (no suman a ventas ni gaveta)</span>
+                          <span className="num">{colones(abonosTarjeta)}</span>
+                        </div>
+                      )}
                       <div className="cajapos-libro-fila is-resultado"><span>Total vendido</span><span className="num">{colones(corte.ventas_totales)}</span></div>
                     </section>
                   </div>
@@ -607,26 +618,29 @@ export const ModuloCorteReportes: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {entradasLista.length + salidasLista.length + corte.anulaciones.lista.length === 0 ? (
+                        {movimientosLista.length + corte.anulaciones.lista.length === 0 ? (
                           <tr>
                             <td colSpan={3} className="text-muted">No hubo entradas, salidas ni anulaciones.</td>
                           </tr>
                         ) : (
                           <>
-                            {[...entradasLista.map((m) => ({ m, entra: true })), ...salidasLista.map((m) => ({ m, entra: false }))]
-                              .sort((a, b) => a.m.created_at.localeCompare(b.m.created_at))
-                              .map(({ m, entra }) => (
-                                <tr key={`m${m.id}`}>
-                                  <td className="text-muted" style={{ width: '90px' }}>{horaCorta(m.created_at)}</td>
-                                  <td>
-                                    {m.concepto}
-                                    {m.cliente ? `, ${m.cliente.nombre}` : ''}
-                                  </td>
-                                  <td className={`text-end fw-bold ${entra ? 'cajapos-monto-resta' : 'cajapos-monto-suma'}`}>
-                                    {entra ? '+' : '−'} {colones(m.monto)}
-                                  </td>
-                                </tr>
-                              ))}
+                            {movimientosLista.map(({ m, entra }) => (
+                              <tr key={`m${m.id}`}>
+                                <td className="text-muted" style={{ width: '90px' }}>{horaCorta(m.created_at)}</td>
+                                <td>
+                                  {m.concepto}
+                                  {m.cliente ? `, ${m.cliente.nombre}` : ''}
+                                  {m.metodo_pago !== 'efectivo' && (
+                                    <span className="cajapos-pastilla ms-2">
+                                      {m.metodo_pago === 'sinpe' ? 'SINPE Móvil' : 'Tarjeta'} (fuera de gaveta)
+                                    </span>
+                                  )}
+                                </td>
+                                <td className={`text-end fw-bold ${entra ? 'cajapos-monto-resta' : 'cajapos-monto-suma'}`}>
+                                  {entra ? '+' : '−'} {colones(m.monto)}
+                                </td>
+                              </tr>
+                            ))}
                             {corte.anulaciones.lista.map((v) => (
                               <tr key={`a${v.id}`}>
                                 <td className="text-muted">{horaCorta(v.fecha_anulacion || v.updated_at)}</td>

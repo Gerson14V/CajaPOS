@@ -320,6 +320,10 @@ class TurnoCajaService
         $abonosEfectivo = (float) $efectivo->where('tipo', 'abono_cliente')->sum('monto');
         $salidasEfectivo = (float) $efectivo->where('tipo', 'salida')->sum('monto');
         $prestamosEfectivo = (float) $efectivo->where('tipo', 'prestamo_cliente')->sum('monto');
+        $abonosOtrosMetodos = [
+            'sinpe' => round((float) $movimientos->where('tipo', 'abono_cliente')->where('metodo_pago', 'sinpe')->sum('monto'), 2),
+            'tarjeta' => round((float) $movimientos->where('tipo', 'abono_cliente')->where('metodo_pago', 'tarjeta')->sum('monto'), 2),
+        ];
 
         $efectivoEsperado = $montoInicial
             + $ventasEfectivo
@@ -389,6 +393,7 @@ class TurnoCajaService
                 'prestamos_efectivo' => $prestamosEfectivo,
                 'efectivo_esperado' => round($efectivoEsperado, 2),
             ],
+            'abonos_otros_metodos' => $abonosOtrosMetodos,
             'estadisticas' => [
                 'cantidad_tickets' => $tickets,
                 'ticket_promedio' => $tickets > 0 ? round($ventasTotales / $tickets, 2) : 0,

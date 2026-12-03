@@ -50,6 +50,10 @@ interface BloquesCorte {
     prestamos_efectivo: number;
     efectivo_esperado: number;
   };
+  abonos_otros_metodos?: {
+    sinpe: number;
+    tarjeta: number;
+  };
   estadisticas: {
     cantidad_tickets: number;
     ticket_promedio: number;

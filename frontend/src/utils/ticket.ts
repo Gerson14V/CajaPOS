@@ -220,6 +220,7 @@ export interface ResumenCorteTicket {
   ventas_totales: number | string;
   desglose_pagos: Record<string, number | string>;
   gaveta_efectivo: Record<string, number | string>;
+  abonos_otros_metodos?: { sinpe: number | string; tarjeta: number | string };
   estadisticas?: { cantidad_tickets: number; ticket_promedio: number | string; articulos_vendidos: number };
   anulaciones?: { cantidad: number; monto_total_anulado: number | string };
   ventas_por_departamento?: { departamento: string; total_ventas: number | string }[];
@@ -262,6 +263,8 @@ export const generarHtmlCorte = (r: ResumenCorteTicket, config: Record<string, s
     ${fila('SINPE Móvil', r.desglose_pagos.sinpe)}
     ${fila('Tarjeta', r.desglose_pagos.tarjeta)}
     ${fila('Crédito (fiados)', r.desglose_pagos.credito)}
+    ${Number(r.abonos_otros_metodos?.sinpe) > 0 ? fila('Abonos SINPE', r.abonos_otros_metodos!.sinpe) : ''}
+    ${Number(r.abonos_otros_metodos?.tarjeta) > 0 ? fila('Abonos Tarjeta', r.abonos_otros_metodos!.tarjeta) : ''}
     ${r.anulaciones && r.anulaciones.cantidad > 0 ? fila(`Anulados (${r.anulaciones.cantidad})`, r.anulaciones.monto_total_anulado) : ''}
   </table>
   <hr>
