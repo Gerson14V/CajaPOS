@@ -246,7 +246,7 @@ Verificación final: `php artisan test` (57 pruebas, 453 aserciones, dos rondas)
 | Avisar en Configuración cuando la USB está configurada pero desconectada. | Mejora de interfaz (hoy solo falta el texto "también en la USB"); requiere guardar un campo nuevo en `ultimo_respaldo`. |
 | Límite de largo para los valores de Configuración (el nombre del negocio acepta 5 000 caracteres; el asistente lo limita a 100). | Solo lo puede cambiar el admin; habría que decidir el límite de cada campo. |
 | Máximo para precios (la columna es `decimal(10,2)` pero SQLite no lo impone). | Bajo riesgo; requiere decidir el tope. |
-| El catálogo envía `precio_compra` también a los cajeros (la interfaz solo oculta la ganancia). | Cambiaría el contrato de la API; en una sola caja el riesgo es bajo. |
+| El catálogo envía `precio_compra` también a los cajeros (Proveedores y Corte ocultan la ganancia general; en Productos el cajero sí ve costo y ganancia por unidad por decisión del negocio). | Cambiaría el contrato de la API; en una sola caja el riesgo es bajo. |
 | Leer celdas CSV con saltos de línea dentro de comillas (Alt+Enter en Excel). | Hoy esa fila sale como error en la vista previa (no es silencioso); corregirlo exige reescribir el lector. |
 | Reactivar productos desactivados desde la pantalla de Productos (hoy solo por CSV). | Funcionalidad nueva. |
 | Renombrar un departamento a un nombre que ya usa uno eliminado da "Ya existe" aunque no se vea. | Caso raro; la solución (reactivar o renombrar el eliminado) es una decisión de producto. |
