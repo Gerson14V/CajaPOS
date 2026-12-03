@@ -141,4 +141,18 @@ class ProductosCsvTest extends TestCase
         $this->expectException(ValidationException::class);
         $this->servicio()->analizar("codigo,nombre,precio\n1,Pan,500\n");
     }
+
+    public function test_importar_a_un_departamento_eliminado_lo_reactiva(): void
+    {
+        // Departamento borrado desde la caja: queda inactivo y no aparece en las listas
+        Departamento::create(['nombre' => 'Bebidas', 'activo' => false]);
+
+        $csv = implode(';', ProductosCsvService::ENCABEZADOS) . "\n" . "700;Jugo;bebidas;300;600;si;5;1;no;si\n";
+        $this->servicio()->aplicar($csv, $this->admin->id);
+
+        $jugo = Producto::where('codigo_barras', '700')->firstOrFail();
+        $this->assertSame('Bebidas', $jugo->departamento->nombre);
+        $this->assertTrue((bool) $jugo->departamento->activo, 'El producto quedaría en un departamento que la caja no muestra');
+        $this->assertSame(1, Departamento::count());
+    }
 }

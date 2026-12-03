@@ -223,10 +223,13 @@ class ProductosCsvService
             }
             $idsDepartamento = Departamento::pluck('id', 'nombre')->mapWithKeys(fn ($id, $n) => [mb_strtolower($n) => $id]);
 
-            foreach ($analisis['filas'] as $fila) {
-                if ($fila['accion'] === 'sin_cambios') {
-                    continue;
-                }
+            $aplicar = array_filter($analisis['filas'], fn ($f) => $f['accion'] !== 'sin_cambios');
+            // Un departamento eliminado queda inactivo y la caja no lo muestra: si el archivo lo usa, vuelve
+            Departamento::whereIn('id', array_map(fn ($f) => $idsDepartamento[mb_strtolower($f['valores']['departamento'])], $aplicar))
+                ->where('activo', false)
+                ->update(['activo' => true]);
+
+            foreach ($aplicar as $fila) {
                 $valores = $fila['valores'];
                 $stock = $valores['stock_actual'];
                 $datos = collect($valores)->except(['departamento', 'stock_actual'])->all()
