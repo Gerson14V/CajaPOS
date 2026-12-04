@@ -9,6 +9,7 @@ use App\Models\MovimientoCaja;
 use App\Models\Producto;
 use App\Models\TurnoCaja;
 use App\Models\Usuario;
+use App\Models\Venta;
 use App\Services\BackupService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -438,6 +439,27 @@ class CajaPosCoreTest extends TestCase
             'estado' => 'completada', 'items' => [['producto_id' => $prod->id, 'cantidad' => 1]],
             'pagos' => [['metodo_pago' => 'efectivo', 'monto' => 700]],
         ])->assertStatus(201)->assertJsonPath('numero_dia', 1);
+
+        Carbon::setTestNow();
+    }
+
+    public function test_ticket_en_espera_de_otro_dia_vuelto_a_guardar_queda_con_la_fecha_de_hoy(): void
+    {
+        Carbon::setTestNow('2026-11-23 18:00:00');
+        [$prod, $turnoId] = $this->prepararCaja();
+        $item = [['producto_id' => $prod->id, 'cantidad' => 1]];
+        $espera = $this->postJson('/api/ventas', [
+            'idempotency_key' => 'r-espera', 'turno_id' => $turnoId, 'estado' => 'en_espera', 'items' => $item,
+        ])->assertStatus(201);
+
+        Carbon::setTestNow('2026-11-24 07:00:00');
+        $this->postJson('/api/ventas', [
+            'idempotency_key' => 'r-espera-2', 'venta_en_espera_id' => $espera->json('id'), 'turno_id' => $turnoId,
+            'estado' => 'en_espera', 'items' => $item,
+        ])->assertStatus(201)->assertJsonPath('numero_dia', 1);
+
+        // El número es el de hoy, así que la fecha también: no duplica el #1 de ayer
+        $this->assertSame('2026-11-24', Venta::find($espera->json('id'))->created_at->toDateString());
 
         Carbon::setTestNow();
     }
