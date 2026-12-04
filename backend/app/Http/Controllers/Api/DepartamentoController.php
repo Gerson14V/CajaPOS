@@ -39,11 +39,12 @@ class DepartamentoController extends Controller
     public function update(Request $request, Departamento $departamento): JsonResponse
     {
         $datos = $request->validate([
-            'nombre' => 'sometimes|string|max:100|unique:departamentos,nombre,' . $departamento->id,
+            'nombre' => 'sometimes|string|max:100|unique:departamentos,nombre,'.$departamento->id,
             'activo' => 'sometimes|boolean',
         ]);
 
         $departamento->update($datos);
+
         return response()->json($departamento);
     }
 

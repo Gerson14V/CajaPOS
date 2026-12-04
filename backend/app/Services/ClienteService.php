@@ -98,7 +98,7 @@ class ClienteService
     public function recalcularSaldo(int $clienteId): void
     {
         $cliente = Cliente::lockForUpdate()->find($clienteId);
-        if (!$cliente) {
+        if (! $cliente) {
             return;
         }
 

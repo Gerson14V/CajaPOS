@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\File;
 /** Exportar e importar productos: cada acción se lanza como proceso aparte (202) y se consulta su estado. */
 class ProductoCsvController extends Controller
 {
-    public function __construct(private ProductosCsvService $productosCsv)
-    {
-    }
+    public function __construct(private ProductosCsvService $productosCsv) {}
 
     public function tarea(): JsonResponse
     {

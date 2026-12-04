@@ -12,7 +12,7 @@ class EnsureAdmin
     {
         $user = $request->user();
 
-        if (!$user || !$user->activo || $user->rol !== 'admin') {
+        if (! $user || ! $user->activo || $user->rol !== 'admin') {
             return response()->json([
                 'message' => 'Acceso denegado. Esta acción requiere permisos de Administrador.',
             ], 403);

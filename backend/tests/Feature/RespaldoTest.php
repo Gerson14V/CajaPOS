@@ -21,14 +21,14 @@ class RespaldoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->carpeta = storage_path('framework/testing/respaldos_' . uniqid());
+        $this->carpeta = storage_path('framework/testing/respaldos_'.uniqid());
         ConfiguracionSistema::create(['clave' => 'ruta_respaldo_local', 'valor' => $this->carpeta]);
     }
 
     protected function tearDown(): void
     {
         File::deleteDirectory($this->carpeta);
-        File::deleteDirectory($this->carpeta . '_usb');
+        File::deleteDirectory($this->carpeta.'_usb');
         parent::tearDown();
     }
 
@@ -39,14 +39,14 @@ class RespaldoTest extends TestCase
 
     public function test_comando_copia_la_base_a_local_y_usb_y_conserva_los_ultimos_30(): void
     {
-        File::makeDirectory($this->carpeta . '_usb', 0755, true);
-        ConfiguracionSistema::create(['clave' => 'ruta_respaldo_usb', 'valor' => $this->carpeta . '_usb']);
+        File::makeDirectory($this->carpeta.'_usb', 0755, true);
+        ConfiguracionSistema::create(['clave' => 'ruta_respaldo_usb', 'valor' => $this->carpeta.'_usb']);
         // 32 respaldos viejos en cada carpeta: al sumar uno nuevo deben quedar 30
         File::makeDirectory($this->carpeta, 0755, true);
-        foreach ([$this->carpeta, $this->carpeta . '_usb'] as $dir) {
+        foreach ([$this->carpeta, $this->carpeta.'_usb'] as $dir) {
             for ($i = 1; $i <= 32; $i++) {
                 $fecha = strtotime('2020-01-01 08:00:00') + ($i - 1) * 86400;
-                $viejo = "{$dir}/cajapos_" . date('Y-m-d_H-i-s', $fecha) . '_cierre_turno.sqlite';
+                $viejo = "{$dir}/cajapos_".date('Y-m-d_H-i-s', $fecha).'_cierre_turno.sqlite';
                 File::put($viejo, 'viejo');
                 touch($viejo, $fecha);
             }
@@ -54,7 +54,7 @@ class RespaldoTest extends TestCase
 
         $this->artisan('cajapos:respaldo', ['motivo' => 'manual'])->assertExitCode(0);
 
-        foreach ([$this->carpeta, $this->carpeta . '_usb'] as $dir) {
+        foreach ([$this->carpeta, $this->carpeta.'_usb'] as $dir) {
             $archivos = glob("{$dir}/cajapos_*.sqlite");
             $this->assertCount(30, $archivos);
             $this->assertFileDoesNotExist("{$dir}/cajapos_2020-01-01_08-00-00_cierre_turno.sqlite");
@@ -127,9 +127,9 @@ class RespaldoTest extends TestCase
     public function test_respaldo_crea_subcarpeta_en_usb_si_unidad_esta_montada_y_omite_si_no(): void
     {
         // Unidad USB montada, pero el usuario aún no creó la subcarpeta Respaldos_CajaPOS
-        $usbMontada = $this->carpeta . '_usb';
+        $usbMontada = $this->carpeta.'_usb';
         File::makeDirectory($usbMontada, 0755, true);
-        $subcarpeta = $usbMontada . '/Respaldos_CajaPOS';
+        $subcarpeta = $usbMontada.'/Respaldos_CajaPOS';
         ConfiguracionSistema::create(['clave' => 'ruta_respaldo_usb', 'valor' => $subcarpeta]);
 
         $resultado = app(BackupService::class)->ejecutar('manual');
@@ -139,7 +139,7 @@ class RespaldoTest extends TestCase
         $this->assertCount(0, glob("{$subcarpeta}/*.tmp"));
 
         // Unidad USB desconectada (carpeta padre no existe): no crea directorios falsos y no falla el respaldo local
-        $usbDesconectada = $this->carpeta . '_no_montada/Respaldos_CajaPOS';
+        $usbDesconectada = $this->carpeta.'_no_montada/Respaldos_CajaPOS';
         ConfiguracionSistema::where('clave', 'ruta_respaldo_usb')->update(['valor' => $usbDesconectada]);
 
         $resultado2 = app(BackupService::class)->ejecutar('manual');

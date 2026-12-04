@@ -14,7 +14,7 @@ class ProcesoSegundoPlano
         $partes = [escapeshellarg(PHP_BINARY)];
         // El proceso hijo usa el mismo php.ini que el servidor (extensiones como pdo_sqlite)
         if ($ini = php_ini_loaded_file()) {
-            $partes[] = '-c ' . escapeshellarg($ini);
+            $partes[] = '-c '.escapeshellarg($ini);
         }
         // Comandos cortos de artisan no necesitan reservar memoria de OPcache (48 MB en 4 GB RAM)
         $partes[] = '-d opcache.enable_cli=0';
@@ -26,9 +26,9 @@ class ProcesoSegundoPlano
         $linea = implode(' ', $partes);
 
         if (PHP_OS_FAMILY === 'Windows') {
-            pclose(popen('start "" /B ' . $linea . ' > NUL 2>&1', 'r'));
+            pclose(popen('start "" /B '.$linea.' > NUL 2>&1', 'r'));
         } else {
-            exec($linea . ' > /dev/null 2>&1 &');
+            exec($linea.' > /dev/null 2>&1 &');
         }
     }
 }

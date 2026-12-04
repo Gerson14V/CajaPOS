@@ -12,9 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class TurnoCajaService
 {
-    public function __construct(private ClienteService $clientes)
-    {
-    }
+    public function __construct(private ClienteService $clientes) {}
 
     public function abrirTurno(int $usuarioId, float $montoInicial): TurnoCaja
     {
@@ -75,7 +73,7 @@ class TurnoCajaService
 
     public function registrarMovimientoCaja(array $datos): MovimientoCaja
     {
-        $idempotencyKey = !empty($datos['idempotency_key']) ? trim((string) $datos['idempotency_key']) : null;
+        $idempotencyKey = ! empty($datos['idempotency_key']) ? trim((string) $datos['idempotency_key']) : null;
 
         // Reintento de una petición que ya se guardó: devolver el mismo movimiento sin duplicarlo
         if ($idempotencyKey !== null) {
@@ -108,7 +106,7 @@ class TurnoCajaService
                 $efectivoEnCaja = $this->calcularEfectivoDisponible($turno);
                 if ($monto > $efectivoEnCaja) {
                     throw ValidationException::withMessages([
-                        'monto' => "Fondos insuficientes en caja. Efectivo disponible actual: ₡" . number_format($efectivoEnCaja, 2) . " (Intentó retirar: ₡" . number_format($monto, 2) . ").",
+                        'monto' => 'Fondos insuficientes en caja. Efectivo disponible actual: ₡'.number_format($efectivoEnCaja, 2).' (Intentó retirar: ₡'.number_format($monto, 2).').',
                     ]);
                 }
             }
@@ -119,7 +117,7 @@ class TurnoCajaService
                 ]);
             }
 
-            if (!empty($datos['cliente_id'])) {
+            if (! empty($datos['cliente_id'])) {
                 $cliente = Cliente::lockForUpdate()->findOrFail($datos['cliente_id']);
                 $deudaActual = round((float) $cliente->saldo_deudor, 2);
 
@@ -131,11 +129,11 @@ class TurnoCajaService
                     }
                     if ($monto > $deudaActual) {
                         throw ValidationException::withMessages([
-                            'monto' => "No se puede abonar más de lo que debe. Deuda actual de {$cliente->nombre}: ₡" . number_format($deudaActual, 2) . ".",
+                            'monto' => "No se puede abonar más de lo que debe. Deuda actual de {$cliente->nombre}: ₡".number_format($deudaActual, 2).'.',
                         ]);
                     }
                 } elseif ($datos['tipo'] === 'prestamo_cliente') {
-                    if (!$cliente->activo) {
+                    if (! $cliente->activo) {
                         throw ValidationException::withMessages([
                             'cliente_id' => "El cliente {$cliente->nombre} fue desactivado y no puede recibir préstamos.",
                         ]);
@@ -154,7 +152,7 @@ class TurnoCajaService
                 'idempotency_key' => $idempotencyKey,
             ]);
 
-            if (!empty($datos['cliente_id'])) {
+            if (! empty($datos['cliente_id'])) {
                 $this->clientes->recalcularSaldo((int) $datos['cliente_id']);
             }
 
@@ -198,7 +196,7 @@ class TurnoCajaService
                 return [
                     'fecha' => $fecha,
                     'cantidad_tickets' => (int) ($ticketsPorDia[$fecha] ?? 0),
-                    'estado' => !$dentroDelTurnoAbierto ? 'cerrado' : ($fecha === $hoy ? 'abierto' : 'sin_cierre'),
+                    'estado' => ! $dentroDelTurnoAbierto ? 'cerrado' : ($fecha === $hoy ? 'abierto' : 'sin_cierre'),
                 ];
             })->values()->all();
     }
@@ -220,7 +218,7 @@ class TurnoCajaService
 
         $hayVentas = DB::table('ventas')->whereBetween('created_at', [$desde, $hasta])->exists();
 
-        if ($desde->isFuture() || ($turnos->isEmpty() && !$hayVentas)) {
+        if ($desde->isFuture() || ($turnos->isEmpty() && ! $hayVentas)) {
             return [
                 'es_corte_dia' => true,
                 'sin_datos' => true,

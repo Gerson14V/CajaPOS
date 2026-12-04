@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Venta;
 use App\Services\BackupService;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
@@ -70,13 +69,13 @@ class ReporteBackupController extends Controller
             ->where('ventas.estado', 'completada')
             ->whereBetween('ventas.created_at', [$desde, $hasta])
             ->whereNotNull('detalle_ventas.producto_id')
-            ->selectRaw("
+            ->selectRaw('
                 detalle_ventas.producto_id,
                 SUM(detalle_ventas.cantidad) as unidades_vendidas,
                 SUM(detalle_ventas.subtotal) as total_ventas,
                 SUM(detalle_ventas.cantidad * detalle_ventas.costo_unitario_historico) as costo_total,
                 SUM(detalle_ventas.subtotal - (detalle_ventas.cantidad * detalle_ventas.costo_unitario_historico)) as ganancia
-            ")
+            ')
             ->groupBy('detalle_ventas.producto_id')
             ->get()
             ->keyBy('producto_id');
@@ -92,7 +91,7 @@ class ReporteBackupController extends Controller
         $productosConsulta = DB::table('productos')
             ->where(function ($q) use ($idsProductosVendidos) {
                 $q->where('activo', true);
-                if (!empty($idsProductosVendidos)) {
+                if (! empty($idsProductosVendidos)) {
                     $q->orWhereIn('id', $idsProductosVendidos);
                 }
             })
@@ -109,7 +108,7 @@ class ReporteBackupController extends Controller
         $departamentosConsulta = DB::table('departamentos')
             ->where(function ($q) use ($idsDepartamentosConVentas) {
                 $q->where('activo', true);
-                if (!empty($idsDepartamentosConVentas)) {
+                if (! empty($idsDepartamentosConVentas)) {
                     $q->orWhereIn('id', $idsDepartamentosConVentas);
                 }
             })
@@ -152,13 +151,13 @@ class ReporteBackupController extends Controller
             ->where('ventas.estado', 'completada')
             ->whereBetween('ventas.created_at', [$desde, $hasta])
             ->whereNull('detalle_ventas.producto_id')
-            ->selectRaw("
+            ->selectRaw('
                 detalle_ventas.descripcion_producto as nombre,
                 SUM(detalle_ventas.cantidad) as unidades_vendidas,
                 SUM(detalle_ventas.subtotal) as total_ventas,
                 SUM(detalle_ventas.cantidad * detalle_ventas.costo_unitario_historico) as costo_total,
                 SUM(detalle_ventas.subtotal - (detalle_ventas.cantidad * detalle_ventas.costo_unitario_historico)) as ganancia
-            ")
+            ')
             ->groupBy('detalle_ventas.descripcion_producto')
             ->orderByDesc('unidades_vendidas')
             ->get();
@@ -190,12 +189,12 @@ class ReporteBackupController extends Controller
             ->join('ventas', 'detalle_ventas.venta_id', '=', 'ventas.id')
             ->where('ventas.estado', 'completada')
             ->whereBetween('ventas.created_at', [$desde, $hasta])
-            ->selectRaw("
+            ->selectRaw('
                 detalle_ventas.descripcion_producto as producto,
                 SUM(detalle_ventas.cantidad) as unidades,
                 SUM(detalle_ventas.subtotal) as total_ventas,
                 SUM(detalle_ventas.subtotal - (detalle_ventas.cantidad * detalle_ventas.costo_unitario_historico)) as ganancia
-            ")
+            ')
             ->groupBy('detalle_ventas.descripcion_producto')
             ->orderByDesc('unidades')
             ->limit(10)
@@ -204,7 +203,7 @@ class ReporteBackupController extends Controller
         $ventasPorDia = DB::table('ventas')
             ->where('estado', 'completada')
             ->whereBetween('created_at', [$desde, $hasta])
-            ->selectRaw("DATE(created_at) as fecha, SUM(total) as total_ventas, COUNT(id) as cantidad")
+            ->selectRaw('DATE(created_at) as fecha, SUM(total) as total_ventas, COUNT(id) as cantidad')
             ->groupBy('fecha')
             ->orderBy('fecha')
             ->get();

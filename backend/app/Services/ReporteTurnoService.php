@@ -17,9 +17,7 @@ class ReporteTurnoService
         'total', 'efectivo', 'tarjeta', 'sinpe', 'credito',
     ];
 
-    public function __construct(private CsvService $csv)
-    {
-    }
+    public function __construct(private CsvService $csv) {}
 
     public function carpeta(): string
     {
@@ -33,8 +31,8 @@ class ReporteTurnoService
 
     public function generarCsv(TurnoCaja $turno): string
     {
-        $ruta = $this->carpeta() . DIRECTORY_SEPARATOR
-            . 'turno_' . $turno->fecha_apertura->format('Y-m-d') . '_' . ($turno->numero_dia ?? $turno->id) . '.csv';
+        $ruta = $this->carpeta().DIRECTORY_SEPARATOR
+            .'turno_'.$turno->fecha_apertura->format('Y-m-d').'_'.($turno->numero_dia ?? $turno->id).'.csv';
 
         $this->csv->escribir($ruta, self::ENCABEZADOS, $this->filas($turno));
         Log::info("Reporte CSV del turno {$turno->id}: {$ruta}");

@@ -15,9 +15,7 @@ class BackupService
 {
     private const MAX_RESPALDOS = 30;
 
-    public function __construct(private ProcesoSegundoPlano $procesos)
-    {
-    }
+    public function __construct(private ProcesoSegundoPlano $procesos) {}
 
     /** Inicia el comando de respaldo como proceso aparte y vuelve de inmediato. */
     public function lanzarEnSegundoPlano(string $motivo): void
@@ -34,7 +32,7 @@ class BackupService
         try {
             $resultado = $this->generarRespaldo($motivo);
         } catch (\Throwable $e) {
-            Log::error("No se pudo generar el respaldo ({$motivo}): " . $e->getMessage());
+            Log::error("No se pudo generar el respaldo ({$motivo}): ".$e->getMessage());
             $resultado = ['error' => $e->getMessage()];
         }
 
@@ -43,7 +41,7 @@ class BackupService
             ['clave' => 'ultimo_respaldo'],
             ['valor' => json_encode($resultado, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]
         );
-        if ($motivo === 'diario' && !isset($resultado['error'])) {
+        if ($motivo === 'diario' && ! isset($resultado['error'])) {
             ConfiguracionSistema::updateOrCreate(['clave' => 'ultimo_respaldo_diario'], ['valor' => now()->toDateString()]);
         }
 
@@ -67,17 +65,17 @@ class BackupService
         if ($rutaLocalDir === '' || (PHP_OS_FAMILY === 'Windows' && str_starts_with($rutaLocalDir, '/'))) {
             $rutaLocalDir = storage_path('app/backups');
         }
-        if (!File::exists($rutaLocalDir)) {
+        if (! File::exists($rutaLocalDir)) {
             File::makeDirectory($rutaLocalDir, 0755, true);
         }
 
         // VACUUM INTO falla si el archivo existe: dos respaldos en el mismo segundo llevan -2, -3...
-        $base = 'cajapos_' . now()->format('Y-m-d_H-i-s') . "_{$motivo}";
+        $base = 'cajapos_'.now()->format('Y-m-d_H-i-s')."_{$motivo}";
         $nombreArchivo = "{$base}.sqlite";
-        for ($n = 2; File::exists($rutaLocalDir . DIRECTORY_SEPARATOR . $nombreArchivo); $n++) {
+        for ($n = 2; File::exists($rutaLocalDir.DIRECTORY_SEPARATOR.$nombreArchivo); $n++) {
             $nombreArchivo = "{$base}-{$n}.sqlite";
         }
-        $rutaArchivoLocal = rtrim($rutaLocalDir, '/\\') . DIRECTORY_SEPARATOR . $nombreArchivo;
+        $rutaArchivoLocal = rtrim($rutaLocalDir, '/\\').DIRECTORY_SEPARATOR.$nombreArchivo;
 
         // VACUUM INTO crea una copia íntegra y compactada de SQLite incluso en modo WAL activo
         $rutaEscapada = str_replace("'", "''", $rutaArchivoLocal);
@@ -91,13 +89,13 @@ class BackupService
         if ($rutaUsbDir !== '') {
             $temporalUsb = null;
             try {
-                if (!File::isDirectory($rutaUsbDir) && $this->unidadUsbDisponible($rutaUsbDir)) {
+                if (! File::isDirectory($rutaUsbDir) && $this->unidadUsbDisponible($rutaUsbDir)) {
                     File::makeDirectory($rutaUsbDir, 0755, true);
                 }
 
                 if (File::isDirectory($rutaUsbDir) && File::isWritable($rutaUsbDir)) {
-                    $destinoUsb = rtrim($rutaUsbDir, '/\\') . DIRECTORY_SEPARATOR . $nombreArchivo;
-                    $temporalUsb = $destinoUsb . '.tmp';
+                    $destinoUsb = rtrim($rutaUsbDir, '/\\').DIRECTORY_SEPARATOR.$nombreArchivo;
+                    $temporalUsb = $destinoUsb.'.tmp';
                     File::copy($rutaArchivoLocal, $temporalUsb);
                     File::move($temporalUsb, $destinoUsb);
                     $this->rotarRespaldosAntiguos($rutaUsbDir);
@@ -109,7 +107,7 @@ class BackupService
                 if ($temporalUsb !== null && File::exists($temporalUsb)) {
                     @unlink($temporalUsb);
                 }
-                Log::warning("No se pudo copiar respaldo a USB ({$rutaUsbDir}): " . $e->getMessage());
+                Log::warning("No se pudo copiar respaldo a USB ({$rutaUsbDir}): ".$e->getMessage());
             }
         }
 
@@ -128,7 +126,7 @@ class BackupService
     private function unidadUsbDisponible(string $rutaUsbDir): bool
     {
         if (preg_match('/^[A-Za-z]:[\\\\\/]/', $rutaUsbDir)) {
-            $raizUnidad = substr($rutaUsbDir, 0, 2) . DIRECTORY_SEPARATOR;
+            $raizUnidad = substr($rutaUsbDir, 0, 2).DIRECTORY_SEPARATOR;
 
             return File::isDirectory($raizUnidad) && File::isWritable($raizUnidad);
         }
@@ -141,8 +139,8 @@ class BackupService
     private function rotarRespaldosAntiguos(string $directorio): void
     {
         try {
-            $archivos = glob(rtrim($directorio, '/\\') . DIRECTORY_SEPARATOR . 'cajapos_*.sqlite');
-            if (!$archivos || count($archivos) <= self::MAX_RESPALDOS) {
+            $archivos = glob(rtrim($directorio, '/\\').DIRECTORY_SEPARATOR.'cajapos_*.sqlite');
+            if (! $archivos || count($archivos) <= self::MAX_RESPALDOS) {
                 return;
             }
 
@@ -152,7 +150,7 @@ class BackupService
                 @unlink($viejo);
             }
         } catch (\Throwable $e) {
-            Log::warning('Error al rotar respaldos antiguos: ' . $e->getMessage());
+            Log::warning('Error al rotar respaldos antiguos: '.$e->getMessage());
         }
     }
 }

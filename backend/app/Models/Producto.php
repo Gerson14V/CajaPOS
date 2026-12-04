@@ -52,7 +52,7 @@ class Producto extends Model
 
         for ($i = 1; $i <= 99; $i++) {
             $codigo = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
-            if (!in_array($codigo, $usados, true)) {
+            if (! in_array($codigo, $usados, true)) {
                 return $codigo;
             }
         }

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 
 // Lo lanzan el cierre de turno, el botón de Configuración y el lanzador de Windows
 Artisan::command('cajapos:respaldo {motivo=manual}', function (BackupService $respaldos, string $motivo) {
-    if (!preg_match('/^[a-z_]{1,20}$/', $motivo)) {
+    if (! preg_match('/^[a-z_]{1,20}$/', $motivo)) {
         $this->error('Motivo inválido: use solo letras minúsculas y guion bajo.');
 
         return 1;
@@ -17,12 +17,12 @@ Artisan::command('cajapos:respaldo {motivo=manual}', function (BackupService $re
 
     $resultado = $respaldos->ejecutar($motivo);
     if (isset($resultado['error'])) {
-        $this->error('No se pudo generar el respaldo: ' . $resultado['error']);
+        $this->error('No se pudo generar el respaldo: '.$resultado['error']);
 
         return 1;
     }
 
-    $this->info("Respaldo guardado en {$resultado['ruta_local']}" . ($resultado['copiado_usb'] ? ' y en la USB' : ''));
+    $this->info("Respaldo guardado en {$resultado['ruta_local']}".($resultado['copiado_usb'] ? ' y en la USB' : ''));
 
     return 0;
 })->purpose('Copia completa de la base de datos (carpeta local + USB), conserva los últimos 30');
@@ -30,17 +30,17 @@ Artisan::command('cajapos:respaldo {motivo=manual}', function (BackupService $re
 // Lo lanza el cierre de turno como proceso aparte
 Artisan::command('cajapos:reporte-turno {turno}', function (ReporteTurnoService $reportes, string $turno) {
     $modelo = TurnoCaja::find($turno);
-    if (!$modelo) {
+    if (! $modelo) {
         $this->error("No existe el turno {$turno}.");
 
         return 1;
     }
 
     try {
-        $this->info('Reporte guardado en ' . $reportes->generarCsv($modelo));
-    } catch (\Throwable $e) {
-        Log::error("No se pudo generar el CSV del turno {$turno}: " . $e->getMessage());
-        $this->error('No se pudo generar el reporte: ' . $e->getMessage());
+        $this->info('Reporte guardado en '.$reportes->generarCsv($modelo));
+    } catch (Throwable $e) {
+        Log::error("No se pudo generar el CSV del turno {$turno}: ".$e->getMessage());
+        $this->error('No se pudo generar el reporte: '.$e->getMessage());
 
         return 1;
     }
@@ -50,7 +50,7 @@ Artisan::command('cajapos:reporte-turno {turno}', function (ReporteTurnoService 
 
 // Lo lanza Configuración > Productos CSV como proceso aparte
 Artisan::command('cajapos:productos-csv {accion} {usuario?}', function (ProductosCsvService $productosCsv, string $accion, ?string $usuario = null) {
-    if (!in_array($accion, ['exportar', 'analizar', 'aplicar'], true)) {
+    if (! in_array($accion, ['exportar', 'analizar', 'aplicar'], true)) {
         $this->error('Acción inválida: use exportar, analizar o aplicar.');
 
         return 1;

@@ -28,7 +28,7 @@ class ReporteTurnoCsvTest extends TestCase
 
     public function test_cierre_de_turno_genera_el_csv_del_turno_en_segundo_plano(): void
     {
-        $carpeta = storage_path('framework/testing/reportes_' . uniqid());
+        $carpeta = storage_path('framework/testing/reportes_'.uniqid());
         ConfiguracionSistema::create(['clave' => 'ruta_reportes_csv', 'valor' => $carpeta]);
         Sanctum::actingAs($this->admin);
 

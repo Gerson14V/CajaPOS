@@ -41,8 +41,7 @@ class ProductosCsvService
         private InventarioService $inventario,
         private ProcesoSegundoPlano $procesos,
         private ReporteTurnoService $reportes,
-    ) {
-    }
+    ) {}
 
     public function rutaArchivoImportar(): string
     {
@@ -67,7 +66,7 @@ class ProductosCsvService
             && Carbon::parse($tarea['inicio'])->diffInSeconds(now()) < self::SEGUNDOS_TAREA_CAIDA) {
             throw ValidationException::withMessages(['archivo' => 'Ya hay una tarea de productos CSV en proceso. Espere a que termine.']);
         }
-        if ($accion === 'aplicar' && !($tarea && $tarea['accion'] === 'analizar' && $tarea['estado'] === 'listo'
+        if ($accion === 'aplicar' && ! ($tarea && $tarea['accion'] === 'analizar' && $tarea['estado'] === 'listo'
             && $tarea['resultado']['resumen']['errores'] === 0 && File::exists($this->rutaArchivoImportar()))) {
             throw ValidationException::withMessages(['archivo' => 'Primero elija el archivo y revise la vista previa sin errores.']);
         }
@@ -96,9 +95,9 @@ class ProductosCsvService
             $tarea['estado'] = 'error';
             $tarea['error'] = collect($e->errors())->flatten()->first();
         } catch (\Throwable $e) {
-            Log::error("Productos CSV ({$accion}): " . $e->getMessage());
+            Log::error("Productos CSV ({$accion}): ".$e->getMessage());
             $tarea['estado'] = 'error';
-            $tarea['error'] = 'No se pudo completar: ' . $e->getMessage();
+            $tarea['error'] = 'No se pudo completar: '.$e->getMessage();
         }
 
         $this->guardarTarea($tarea + ['fin' => now()->toDateTimeString()]);
@@ -110,14 +109,14 @@ class ProductosCsvService
     {
         $ruta = storage_path('app/importaciones/tarea.json');
         File::ensureDirectoryExists(dirname($ruta));
-        File::put($ruta . '.tmp', json_encode($tarea, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        File::move($ruta . '.tmp', $ruta);
+        File::put($ruta.'.tmp', json_encode($tarea, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        File::move($ruta.'.tmp', $ruta);
     }
 
     /** Guarda el catálogo en la carpeta de reportes y devuelve la ruta del archivo. */
     public function guardarExportacion(): string
     {
-        $ruta = $this->reportes->carpeta() . DIRECTORY_SEPARATOR . 'productos_' . now()->format('Y-m-d_H-i-s') . '.csv';
+        $ruta = $this->reportes->carpeta().DIRECTORY_SEPARATOR.'productos_'.now()->format('Y-m-d_H-i-s').'.csv';
         $this->csv->escribir($ruta, self::ENCABEZADOS, $this->filasExportacion());
 
         return $ruta;
@@ -153,7 +152,7 @@ class ProductosCsvService
     public function analizar(string $contenido): array
     {
         $filas = $this->csv->leer($contenido, self::ENCABEZADOS);
-        if (!$filas) {
+        if (! $filas) {
             throw ValidationException::withMessages(['archivo' => 'El archivo no tiene productos.']);
         }
 
@@ -174,9 +173,9 @@ class ProductosCsvService
             }
 
             $cambios = [];
-            if (!$errores) {
+            if (! $errores) {
                 $clave = mb_strtolower($valores['departamento']);
-                if (!isset($departamentos[$clave]) && !isset($departamentosNuevos[$clave])) {
+                if (! isset($departamentos[$clave]) && ! isset($departamentosNuevos[$clave])) {
                     $departamentosNuevos[$clave] = $valores['departamento'];
                 }
                 $cambios = $existente ? $this->cambios($existente, $valores) : [];
@@ -186,7 +185,7 @@ class ProductosCsvService
                 'linea' => $linea,
                 'codigo_barras' => $datos['codigo_barras'],
                 'nombre' => $datos['nombre'],
-                'accion' => $errores ? 'error' : (!$existente ? 'crear' : ($cambios ? 'actualizar' : 'sin_cambios')),
+                'accion' => $errores ? 'error' : (! $existente ? 'crear' : ($cambios ? 'actualizar' : 'sin_cambios')),
                 'cambios' => $cambios,
                 'errores' => $errores,
                 'valores' => $errores ? null : $valores,
@@ -281,6 +280,7 @@ class ProductosCsvService
         foreach (['precio_compra', 'precio_venta'] as $campo) {
             if ($datos[$campo] === '' && $campo === 'precio_compra') {
                 $valores[$campo] = $actual[$campo];
+
                 continue;
             }
             $numero = CsvService::leerNumero($datos[$campo]);
@@ -295,6 +295,7 @@ class ProductosCsvService
             // exportado horas antes desharía las ventas del día. Se ajustan con Entradas o Ajustes.
             if ($datos[$campo] === '' || ($campo === 'stock_actual' && $existente)) {
                 $valores[$campo] = $actual[$campo];
+
                 continue;
             }
             $numero = CsvService::leerNumero($datos[$campo]);

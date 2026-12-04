@@ -90,13 +90,13 @@ class UsuarioConfigController extends Controller
         $usuario = Usuario::where('username', $nombreUsuario)->first()
             ?? Usuario::whereRaw('LOWER(username) = ?', [mb_strtolower($nombreUsuario)])->first();
 
-        if (!$usuario) {
+        if (! $usuario) {
             throw ValidationException::withMessages([
                 'credenciales' => "No existe el usuario \"{$nombreUsuario}\". Revise cómo está escrito.",
             ]);
         }
 
-        if (!Hash::check($datos['password'], $usuario->password)) {
+        if (! Hash::check($datos['password'], $usuario->password)) {
             throw ValidationException::withMessages([
                 'credenciales' => "La contraseña de \"{$usuario->username}\" no es correcta. Revise que Bloq Mayús esté apagado.",
             ]);
@@ -107,7 +107,7 @@ class UsuarioConfigController extends Controller
             $usuario->forceFill(['password' => $datos['password']])->save();
         }
 
-        if (!$usuario->activo) {
+        if (! $usuario->activo) {
             throw ValidationException::withMessages([
                 'credenciales' => 'Esta cuenta de usuario fue eliminada o desactivada.',
             ]);
@@ -219,6 +219,7 @@ class UsuarioConfigController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $request->user()?->currentAccessToken()?->delete();
+
         return response()->json(['mensaje' => 'Sesión cerrada correctamente.']);
     }
 
@@ -249,6 +250,7 @@ class UsuarioConfigController extends Controller
         ]);
 
         $usuario = Usuario::create($datos);
+
         return response()->json($usuario, 201);
     }
 
@@ -263,7 +265,7 @@ class UsuarioConfigController extends Controller
         $datos = $request->validate([
             'nombre' => 'sometimes|required|string|max:100',
             'username' => [
-                'sometimes', 'required', 'string', 'max:50', 'unique:usuarios,username,' . $usuario->id,
+                'sometimes', 'required', 'string', 'max:50', 'unique:usuarios,username,'.$usuario->id,
                 function (string $atributo, mixed $valor, \Closure $falla) use ($usuario) {
                     if (Usuario::where('id', '!=', $usuario->id)->whereRaw('LOWER(username) = ?', [mb_strtolower((string) $valor)])->exists()) {
                         $falla('Ya existe un registro con ese usuario.');
@@ -276,7 +278,7 @@ class UsuarioConfigController extends Controller
             'tema_preferido' => 'sometimes|in:light,dark',
         ]);
 
-        $quiereDesactivar = array_key_exists('activo', $datos) && !$datos['activo'];
+        $quiereDesactivar = array_key_exists('activo', $datos) && ! $datos['activo'];
 
         if ($quiereDesactivar && $request->user()?->id === $usuario->id) {
             throw ValidationException::withMessages([
@@ -351,11 +353,11 @@ class UsuarioConfigController extends Controller
             || DB::table('movimientos_inventario')->where('usuario_id', $usuario->id)->exists();
 
         if ($tieneHistorial) {
-            $sufijo = '_del_' . $usuario->id . '_' . time();
+            $sufijo = '_del_'.$usuario->id.'_'.time();
             $baseUser = substr($usuario->username, 0, max(1, 50 - strlen($sufijo)));
             $usuario->update([
                 'activo' => false,
-                'username' => $baseUser . $sufijo,
+                'username' => $baseUser.$sufijo,
             ]);
         } else {
             $usuario->delete();
@@ -367,6 +369,7 @@ class UsuarioConfigController extends Controller
     public function obtenerConfiguracion(): JsonResponse
     {
         $config = ConfiguracionSistema::pluck('valor', 'clave');
+
         return response()->json($config);
     }
 
@@ -392,7 +395,7 @@ class UsuarioConfigController extends Controller
         // primero y luego se guarda en una sola transacción para no dejar cambios a medias.
         $aGuardar = [];
         foreach ($request->input('configuraciones') as $clave => $valor) {
-            if (!in_array($clave, self::CLAVES_CONFIG_PERMITIDAS, true)) {
+            if (! in_array($clave, self::CLAVES_CONFIG_PERMITIDAS, true)) {
                 continue;
             }
 
@@ -432,13 +435,13 @@ class UsuarioConfigController extends Controller
         }
 
         $esAbsoluta = str_starts_with($rutaNorm, '/') || (bool) preg_match('/^[a-z]:\//', $rutaNorm);
-        if (!$esAbsoluta) {
+        if (! $esAbsoluta) {
             throw ValidationException::withMessages([
                 $clave => 'Indique una ruta completa (por ejemplo C:\\Respaldos_CajaPOS) o déjela vacía.',
             ]);
         }
 
-        if ($rutaNorm === $publicNorm || str_starts_with($rutaNorm, $publicNorm . '/')) {
+        if ($rutaNorm === $publicNorm || str_starts_with($rutaNorm, $publicNorm.'/')) {
             throw ValidationException::withMessages([
                 $clave => 'Por seguridad, las rutas de respaldo o reportes no pueden apuntar dentro del directorio público.',
             ]);
@@ -447,7 +450,7 @@ class UsuarioConfigController extends Controller
         // Resuelve el ancestro existente más cercano para detectar enlaces simbólicos hacia public/
         $probe = $valorStr;
         $resto = [];
-        while ($probe !== '' && !file_exists($probe)) {
+        while ($probe !== '' && ! file_exists($probe)) {
             $padre = dirname($probe);
             if ($padre === $probe) {
                 break;
@@ -458,9 +461,9 @@ class UsuarioConfigController extends Controller
         if ($probe !== '' && ($real = realpath($probe))) {
             $realNorm = rtrim(strtolower(str_replace('\\', '/', $real)), '/');
             if ($resto) {
-                $realNorm .= '/' . strtolower(implode('/', array_reverse($resto)));
+                $realNorm .= '/'.strtolower(implode('/', array_reverse($resto)));
             }
-            if ($realNorm === $publicNorm || str_starts_with($realNorm, $publicNorm . '/')) {
+            if ($realNorm === $publicNorm || str_starts_with($realNorm, $publicNorm.'/')) {
                 throw ValidationException::withMessages([
                     $clave => 'Por seguridad, las rutas de respaldo o reportes no pueden apuntar dentro del directorio público.',
                 ]);
@@ -475,7 +478,7 @@ class UsuarioConfigController extends Controller
      */
     private function sincronizarMarcaImpresionSilenciosa(bool $activa): void
     {
-        $marca = dirname(base_path()) . DIRECTORY_SEPARATOR . 'impresion_silenciosa.activar';
+        $marca = dirname(base_path()).DIRECTORY_SEPARATOR.'impresion_silenciosa.activar';
         try {
             if ($activa) {
                 @file_put_contents($marca, "Creado desde Configuracion > Impresora de CajaPOS\n");

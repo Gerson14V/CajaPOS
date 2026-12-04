@@ -6,8 +6,10 @@ use App\Models\Departamento;
 use App\Models\MovimientoInventario;
 use App\Models\Producto;
 use App\Models\Usuario;
+use App\Services\CsvService;
 use App\Services\ProductosCsvService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -52,7 +54,7 @@ class ProductosCsvTest extends TestCase
 
         $csv = $this->servicio()->exportar();
 
-        $this->assertStringStartsWith("\xEF\xBB\xBF" . implode(';', ProductosCsvService::ENCABEZADOS), $csv);
+        $this->assertStringStartsWith("\xEF\xBB\xBF".implode(';', ProductosCsvService::ENCABEZADOS), $csv);
         $this->assertStringContainsString('1250,5', $csv);
         // Los ceros a la izquierda del código se conservan (va como texto)
         $this->assertStringContainsString("\n0012;", $csv);
@@ -74,10 +76,10 @@ class ProductosCsvTest extends TestCase
         $general = Departamento::create(['nombre' => 'General', 'activo' => true]);
         $leche = $this->producto('100', 'Leche', $general);
 
-        $csv = "\xEF\xBB\xBF" . implode(';', ProductosCsvService::ENCABEZADOS) . "\r\n"
-            . "100;Leche entera;general;850;1.300,00;si;25;3;si;si\r\n"
-            . "200;Galletas;Abarrotes;400;650;;7;;;\r\n"
-            . "\r\n";
+        $csv = "\xEF\xBB\xBF".implode(';', ProductosCsvService::ENCABEZADOS)."\r\n"
+            ."100;Leche entera;general;850;1.300,00;si;25;3;si;si\r\n"
+            ."200;Galletas;Abarrotes;400;650;;7;;;\r\n"
+            ."\r\n";
 
         $analisis = $this->servicio()->analizar($csv);
         $this->assertSame(['crear' => 1, 'actualizar' => 1, 'sin_cambios' => 0, 'errores' => 0], $analisis['resumen']);
@@ -114,13 +116,13 @@ class ProductosCsvTest extends TestCase
         $general = Departamento::create(['nombre' => 'General', 'activo' => true]);
         $leche = $this->producto('100', 'Leche', $general, ['stock_actual' => 10]);
 
-        $csv = implode(';', ProductosCsvService::ENCABEZADOS) . "\n"
-            . "100;Leche fresca;General;800;1350;si;10;2;no;si\n";
+        $csv = implode(';', ProductosCsvService::ENCABEZADOS)."\n"
+            ."100;Leche fresca;General;800;1350;si;10;2;no;si\n";
 
         // Simula una venta concurrente que descuenta stock justo antes de actualizar el producto
         Producto::updating(function (Producto $p) use ($leche) {
             if ($p->id === $leche->id) {
-                \Illuminate\Support\Facades\DB::table('productos')->where('id', $leche->id)->update(['stock_actual' => 8]);
+                DB::table('productos')->where('id', $leche->id)->update(['stock_actual' => 8]);
             }
         });
 
@@ -138,11 +140,11 @@ class ProductosCsvTest extends TestCase
 
     public function test_vista_previa_muestra_errores_por_fila_y_no_se_aplica_nada(): void
     {
-        $csv = implode(';', ProductosCsvService::ENCABEZADOS) . "\n"
-            . "300;Arroz;General;500;abc;si;1,5;0;no;si\n"
-            . "301;;General;500;900;talvez;5;0;no;si\n"
-            . "300;Arroz repetido;General;500;900;si;5;0;no;si\n"
-            . "302;Frijoles;General;500;900;si;5;0;no;si\n";
+        $csv = implode(';', ProductosCsvService::ENCABEZADOS)."\n"
+            ."300;Arroz;General;500;abc;si;1,5;0;no;si\n"
+            ."301;;General;500;900;talvez;5;0;no;si\n"
+            ."300;Arroz repetido;General;500;900;si;5;0;no;si\n"
+            ."302;Frijoles;General;500;900;si;5;0;no;si\n";
 
         $analisis = $this->servicio()->analizar($csv);
 
@@ -177,7 +179,7 @@ class ProductosCsvTest extends TestCase
         // Departamento borrado desde la caja: queda inactivo y no aparece en las listas
         Departamento::create(['nombre' => 'Bebidas', 'activo' => false]);
 
-        $csv = implode(';', ProductosCsvService::ENCABEZADOS) . "\n" . "700;Jugo;bebidas;300;600;si;5;1;no;si\n";
+        $csv = implode(';', ProductosCsvService::ENCABEZADOS)."\n"."700;Jugo;bebidas;300;600;si;5;1;no;si\n";
         $this->servicio()->aplicar($csv, $this->admin->id);
 
         $jugo = Producto::where('codigo_barras', '700')->firstOrFail();
@@ -207,15 +209,15 @@ class ProductosCsvTest extends TestCase
     public function test_leer_numero_entiende_el_punto_de_miles(): void
     {
         // En Costa Rica "1.500" son mil quinientos colones, no uno y medio
-        $this->assertSame(1500.0, \App\Services\CsvService::leerNumero('1.500'));
-        $this->assertSame(12345678.0, \App\Services\CsvService::leerNumero('12.345.678'));
-        $this->assertSame(1500.5, \App\Services\CsvService::leerNumero('1.500,50'));
-        $this->assertSame(1500.5, \App\Services\CsvService::leerNumero('1,500.50'));
-        $this->assertSame(1234567.89, \App\Services\CsvService::leerNumero('1,234,567.89'));
-        $this->assertSame(0.5, \App\Services\CsvService::leerNumero('0.500'));
-        $this->assertSame(1500.75, \App\Services\CsvService::leerNumero('1500.75'));
-        $this->assertSame(2.5, \App\Services\CsvService::leerNumero('2.5'));
-        $this->assertSame(1500.0, \App\Services\CsvService::leerNumero('₡1 500'));
-        $this->assertNull(\App\Services\CsvService::leerNumero('abc'));
+        $this->assertSame(1500.0, CsvService::leerNumero('1.500'));
+        $this->assertSame(12345678.0, CsvService::leerNumero('12.345.678'));
+        $this->assertSame(1500.5, CsvService::leerNumero('1.500,50'));
+        $this->assertSame(1500.5, CsvService::leerNumero('1,500.50'));
+        $this->assertSame(1234567.89, CsvService::leerNumero('1,234,567.89'));
+        $this->assertSame(0.5, CsvService::leerNumero('0.500'));
+        $this->assertSame(1500.75, CsvService::leerNumero('1500.75'));
+        $this->assertSame(2.5, CsvService::leerNumero('2.5'));
+        $this->assertSame(1500.0, CsvService::leerNumero('₡1 500'));
+        $this->assertNull(CsvService::leerNumero('abc'));
     }
 }

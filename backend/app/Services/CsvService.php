@@ -32,8 +32,8 @@ class CsvService
     public function escribir(string $ruta, array $encabezados, iterable $filas): void
     {
         File::ensureDirectoryExists(dirname($ruta));
-        File::put($ruta . '.tmp', $this->aTexto($encabezados, $filas));
-        File::move($ruta . '.tmp', $ruta);
+        File::put($ruta.'.tmp', $this->aTexto($encabezados, $filas));
+        File::move($ruta.'.tmp', $ruta);
     }
 
     /**
@@ -45,7 +45,7 @@ class CsvService
         if (str_starts_with($contenido, self::BOM)) {
             $contenido = substr($contenido, strlen(self::BOM));
         }
-        if (!mb_check_encoding($contenido, 'UTF-8')) {
+        if (! mb_check_encoding($contenido, 'UTF-8')) {
             // Excel en Windows a veces guarda "CSV (delimitado por comas)" en Windows-1252
             $contenido = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
         }
@@ -55,7 +55,7 @@ class CsvService
         $faltantes = array_diff($encabezadosEsperados, $encabezados);
         if ($faltantes) {
             throw ValidationException::withMessages([
-                'archivo' => 'El archivo no tiene las columnas esperadas (separadas por punto y coma). Faltan: ' . implode(', ', $faltantes) . '.',
+                'archivo' => 'El archivo no tiene las columnas esperadas (separadas por punto y coma). Faltan: '.implode(', ', $faltantes).'.',
             ]);
         }
 
@@ -82,7 +82,7 @@ class CsvService
      */
     private static function textoSeguro(string $texto): string
     {
-        return preg_match('/^[=+\-@\t\r]/', $texto) ? "'" . $texto : $texto;
+        return preg_match('/^[=+\-@\t\r]/', $texto) ? "'".$texto : $texto;
     }
 
     public static function numero(float $valor): string

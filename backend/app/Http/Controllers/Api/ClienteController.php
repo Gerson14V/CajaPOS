@@ -28,6 +28,7 @@ class ClienteController extends Controller
         ]);
 
         $cliente = Cliente::create($datos);
+
         return response()->json($cliente, 201);
     }
 
@@ -40,13 +41,14 @@ class ClienteController extends Controller
             'activo' => 'sometimes|boolean',
         ]);
 
-        if (array_key_exists('activo', $datos) && !$datos['activo'] && (float) $cliente->saldo_deudor > 0) {
+        if (array_key_exists('activo', $datos) && ! $datos['activo'] && (float) $cliente->saldo_deudor > 0) {
             throw ValidationException::withMessages([
-                'activo' => "No se puede desactivar a {$cliente->nombre} porque tiene una deuda pendiente de ₡" . number_format((float) $cliente->saldo_deudor, 2) . ". Debe saldar su cuenta primero.",
+                'activo' => "No se puede desactivar a {$cliente->nombre} porque tiene una deuda pendiente de ₡".number_format((float) $cliente->saldo_deudor, 2).'. Debe saldar su cuenta primero.',
             ]);
         }
 
         $cliente->update($datos);
+
         return response()->json($cliente);
     }
 
@@ -54,7 +56,7 @@ class ClienteController extends Controller
     {
         if ((float) $cliente->saldo_deudor > 0) {
             throw ValidationException::withMessages([
-                'cliente' => "No se puede eliminar a {$cliente->nombre} porque tiene una deuda pendiente de ₡" . number_format((float) $cliente->saldo_deudor, 2) . ". Debe saldar su cuenta primero.",
+                'cliente' => "No se puede eliminar a {$cliente->nombre} porque tiene una deuda pendiente de ₡".number_format((float) $cliente->saldo_deudor, 2).'. Debe saldar su cuenta primero.',
             ]);
         }
 

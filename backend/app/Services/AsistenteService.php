@@ -24,7 +24,7 @@ class AsistenteService
     /** Guarda todo junto: si algo falla no queda una configuración a medias. */
     public function completar(Usuario $admin, array $datos): void
     {
-        if (!$this->pendiente()) {
+        if (! $this->pendiente()) {
             throw ValidationException::withMessages([
                 'asistente' => 'La configuración inicial ya se completó. Los cambios se hacen en Ajustes.',
             ]);

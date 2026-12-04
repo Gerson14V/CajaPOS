@@ -27,7 +27,7 @@ class ProductosCsvTareaTest extends TestCase
     {
         parent::setUp();
         // Carpeta de storage propia: la prueba no toca los archivos del equipo
-        $this->almacen = storage_path('framework/testing/storage_' . uniqid());
+        $this->almacen = storage_path('framework/testing/storage_'.uniqid());
         $this->app->useStoragePath($this->almacen);
         $this->admin = Usuario::create(['nombre' => 'Admin', 'username' => 'admin', 'password' => '1234', 'rol' => 'admin', 'activo' => true]);
         Sanctum::actingAs($this->admin);
@@ -41,7 +41,7 @@ class ProductosCsvTareaTest extends TestCase
 
     private function archivo(string $filas): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('productos.csv', implode(';', ProductosCsvService::ENCABEZADOS) . "\n" . $filas);
+        return UploadedFile::fake()->createWithContent('productos.csv', implode(';', ProductosCsvService::ENCABEZADOS)."\n".$filas);
     }
 
     public function test_subir_revisar_y_aplicar_en_procesos_aparte(): void
@@ -89,7 +89,7 @@ class ProductosCsvTareaTest extends TestCase
 
     public function test_exportar_guarda_el_catalogo_en_la_carpeta_de_reportes(): void
     {
-        $carpeta = $this->almacen . '/reportes_prueba';
+        $carpeta = $this->almacen.'/reportes_prueba';
         ConfiguracionSistema::create(['clave' => 'ruta_reportes_csv', 'valor' => $carpeta]);
         $dep = Departamento::create(['nombre' => 'General', 'activo' => true]);
         Producto::create(['departamento_id' => $dep->id, 'codigo_barras' => '1', 'nombre' => 'Pan', 'precio_compra' => 0, 'precio_venta' => 500, 'controlar_stock' => false]);
