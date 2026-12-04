@@ -1,7 +1,8 @@
 # CajaPOS
 
-Punto de venta para negocios pequeños de Costa Rica (pulperías, minisúper, panaderías y similares).
-Funciona **100 % sin internet** en una sola PC con Windows, incluso con 4 GB de RAM.
+Punto de venta para negocios pequeños de Costa Rica: pulperías, minisúper, panaderías y similares.
+Funciona **100 % sin internet** en una sola PC con Windows, incluso con 4 GB de RAM, y se instala con un
+instalador normal de Windows.
 
 ![Pantalla de ventas](docs/capturas/ventas.png)
 
@@ -12,34 +13,19 @@ Funciona **100 % sin internet** en una sola PC con Windows, incluso con 4 GB de 
   (F1–F12, Enter, Esc).
 - **Turnos de caja:** apertura con fondo, entradas y salidas, tiquetes en espera y corte con conteo de
   billetes y monedas.
-- **Clientes y fiados:** saldo, abonos y préstamos, con historial por cliente.
+- **Clientes y fiados:** saldo, abonos y préstamos, con estado de cuenta por cliente.
 - **Productos e inventario:** existencias con kardex, alertas de producto por agotarse y departamentos.
-- **Reportes:** corte por turno o por día, ventas por periodo y por departamento.
+- **Reportes:** corte por turno o por día, ventas por periodo, por departamento y por proveedor.
 - **Personalización:** asistente de primer arranque, logo del negocio y 8 temas de color en modo claro y
   oscuro.
-- **Datos seguros:** respaldos automáticos (al iniciar y al cerrar cada turno) en la PC y en una USB, y
-  CSV del turno para Excel. El catálogo se exporta e importa en CSV con vista previa de errores.
+- **Datos seguros:** respaldos automáticos en la PC y en una USB, CSV del turno para Excel, y exportación e
+  importación del catálogo en CSV con vista previa de errores.
 
 El tiquete es un comprobante interno: no es factura electrónica ni calcula impuestos.
 
-## Decisiones técnicas
-
-El sistema corre con PHP portable (`php -S`, **un solo hilo**) y la interfaz en una ventana de Edge en
-modo aplicación. Eso define casi todo el diseño:
-
-- **El catálogo vive en memoria del navegador.** Buscar o agregar un producto no llama al servidor; solo el
-  cobro lo hace. Con un año de datos (3 000 productos, 58 000 ventas), ninguna petición de la pantalla de
-  ventas pasa de ~31 ms.
-- **Nada pesado dentro de una petición.** Respaldos, CSV del turno e importación de productos se lanzan
-  como procesos `artisan` aparte (`ProcesoSegundoPlano`), y la pantalla consulta su estado.
-- **SQLite resistente a cortes de luz:** `journal_mode=WAL` y `synchronous=FULL`. El cobro y los
-  movimientos de caja usan claves de idempotencia: se reintentan solos sin registrar nada dos veces.
-- **El carrito sobrevive a un cierre inesperado:** se guarda en `localStorage` y, al volver, se ofrece
-  recuperarlo o descartarlo.
-- **Lógica de negocio en servicios** (`backend/app/Services`), controladores delgados y pruebas de feature
-  para cada funcionalidad.
-
 ## Capturas
+
+<!-- Capturas en docs/capturas/ -->
 
 | Abrir o continuar el turno | Cobro |
 |---|---|
@@ -47,23 +33,53 @@ modo aplicación. Eso define casi todo el diseño:
 | **Corte de caja** | **Ajustes: tema de color** |
 | ![Corte](docs/capturas/corte.png) | ![Ajustes](docs/capturas/ajustes.png) |
 
-## Stack
+## Stack y arquitectura
 
 | Parte | Tecnología |
 |---|---|
-| Backend | Laravel 13 (PHP 8.3) como API REST, Sanctum |
+| Backend | Laravel 13 (PHP 8.3) como API REST, autenticación con Sanctum |
 | Frontend | React 19, TypeScript, Vite, Bootstrap 5 con CSS propio, fuente empaquetada localmente |
-| Base de datos | SQLite local |
-| Instalador | Inno Setup 6, con PHP portable y lanzador VBS |
-
-## Estructura
+| Base de datos | SQLite en un archivo local |
+| Ejecución | PHP portable con `php -S 127.0.0.1:8000` y la interfaz en Edge en modo `--app` |
+| Instalador | Inno Setup 6, con lanzador VBS que respalda, migra y supervisa el servidor |
 
 ```
-backend/    API Laravel: Services, Controllers/Api, migraciones y pruebas de feature
-frontend/   Interfaz React (módulos de ventas, clientes, productos, corte, ajustes)
-windows/    Lanzador, configuración de PHP e instalador (CajaPOS_Setup.iss)
+Edge --app  ──HTTP local──▶  php -S (Laravel API)  ──▶  SQLite (database.sqlite)
+  React                          │
+  catálogo en memoria            └──▶ procesos artisan aparte: respaldos, CSV
+```
+
+```
+backend/    API Laravel: Services (lógica), Controllers/Api (delgados), migraciones y pruebas de feature
+frontend/   Interfaz React: ventas, clientes, productos, proveedores, corte y ajustes
+windows/    Lanzador, configuración de PHP, actualizador e instalador (CajaPOS_Setup.iss)
 scripts/    Preparación de la app de producción para empaquetar
+docs/       Plan de trabajo, informes de revisión y capturas
 ```
+
+## Decisiones técnicas
+
+- **Sin internet.** Muchos negocios no tienen conexión estable. No hay CDN, fuentes remotas, APIs externas
+  ni telemetría: todo va dentro del instalador.
+- **Hardware modesto.** La meta es una PC con Windows 11 y 4 GB de RAM. Por eso PHP portable en lugar de
+  un servidor web completo, sin dependencias pesadas, y OPcache apagado en los procesos de fondo.
+- **Una sola caja.** Una PC por negocio, sin red ni sincronización. Simplifica la base de datos y elimina
+  conflictos entre terminales.
+- **Servidor de un solo hilo.** `php -S` atiende una petición a la vez, así que:
+  - el catálogo vive en memoria del navegador: buscar o agregar un producto no llama al servidor, solo el
+    cobro lo hace;
+  - nada pesado corre dentro de una petición: respaldos, CSV del turno e importación de productos se
+    lanzan como procesos `artisan` aparte y la pantalla consulta su estado.
+- **SQLite resistente a cortes de luz:** `journal_mode=WAL` (lecturas sin bloquear la escritura) y
+  `synchronous=FULL` (lo cobrado queda en disco aunque se vaya la luz). El cobro y los movimientos de caja
+  usan claves de idempotencia: se reintentan sin registrar nada dos veces.
+- **Respaldos automáticos:** copia completa de la base al iniciar el sistema (antes de migrar), al cerrar
+  cada turno y con un botón manual. Se guardan en la PC y en la USB si está conectada, y se conservan los
+  últimos 30.
+- **El carrito sobrevive a un cierre inesperado:** se guarda en `localStorage` y al volver se ofrece
+  recuperarlo.
+- **Cantidades enteras y sin impuestos:** a propósito, para mantener el sistema simple para negocios
+  pequeños.
 
 ## Desarrollo
 
@@ -97,5 +113,5 @@ La versión sale de ese archivo y debe tener su etiqueta git `vX.Y.Z`.
 
 ## Licencia
 
-© 2026 Gerson14V. **Todos los derechos reservados.** El código se publica solo como portafolio: no se
-concede permiso para usarlo, copiarlo, modificarlo ni distribuirlo.
+© 2026 Gerson14V. **Todos los derechos reservados. Código publicado solo como portafolio.**
+No se concede permiso para usarlo, copiarlo, modificarlo ni distribuirlo.
