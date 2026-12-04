@@ -218,6 +218,7 @@ class ReporteBackupController extends Controller
 
         $anulaciones = DB::table('ventas')
             ->where('estado', 'anulada')
+            ->tap(fn ($q) => TurnoCajaService::sinEsperasDescartadas($q))
             ->whereBetween('created_at', [$desde, $hasta])
             ->selectRaw('COUNT(id) as cantidad, COALESCE(SUM(total), 0) as monto')
             ->first();

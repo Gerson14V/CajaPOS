@@ -156,6 +156,25 @@ class FlujosCajaTest extends TestCase
         $this->assertSame(8, (int) $this->prod->fresh()->stock_actual);
     }
 
+    public function test_tickets_en_espera_descartados_al_cerrar_no_cuentan_como_anulaciones(): void
+    {
+        $venta = $this->venta();
+        $this->postJson("/api/ventas/{$venta['id']}/anular", ['motivo_anulacion' => 'Error'])->assertStatus(200);
+        $this->postJson('/api/ventas', [
+            'idempotency_key' => 'espera', 'turno_id' => $this->turnoId, 'estado' => 'en_espera',
+            'items' => [['producto_id' => $this->prod->id, 'cantidad' => 3]],
+        ])->assertStatus(201);
+        $this->postJson("/api/turnos/{$this->turnoId}/cerrar", ['total_efectivo_contado' => 5000])->assertStatus(200);
+
+        // Nunca se cobró: no es una venta anulada y no debe inflar el monto anulado del corte
+        $this->getJson("/api/turnos/{$this->turnoId}/resumen")
+            ->assertJsonPath('anulaciones.cantidad', 1)
+            ->assertJsonPath('anulaciones.monto_total_anulado', 2000);
+        $hoy = now()->toDateString();
+        $this->getJson("/api/reportes/ventas-periodo?desde={$hoy}&hasta={$hoy}")
+            ->assertJsonPath('anulaciones.cantidad', 1);
+    }
+
     public function test_no_se_puede_anular_fiado_que_ya_tiene_abonos(): void
     {
         $cliente = Cliente::create(['nombre' => 'Ana']);

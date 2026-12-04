@@ -12,6 +12,14 @@ use Illuminate\Validation\ValidationException;
 
 class TurnoCajaService
 {
+    /** Tickets en espera que nunca se cobraron: se cierran como anulados, pero no son anulaciones de ventas. */
+    public const MOTIVO_ESPERA_DESCARTADA = 'Ticket en espera descartado automáticamente al cerrar turno';
+
+    public static function sinEsperasDescartadas($consulta): void
+    {
+        $consulta->where(fn ($q) => $q->whereNull('motivo_anulacion')->orWhere('motivo_anulacion', '!=', self::MOTIVO_ESPERA_DESCARTADA));
+    }
+
     public function __construct(private ClienteService $clientes) {}
 
     public function abrirTurno(int $usuarioId, float $montoInicial): TurnoCaja
@@ -370,6 +378,7 @@ class TurnoCajaService
         $ventasAnuladas = Venta::with(['anuladaPor:id,nombre', 'detalles'])
             ->tap(fn ($q) => $this->filtrarAlcance($q, 'ventas', $alcance))
             ->where('estado', 'anulada')
+            ->tap(fn ($q) => self::sinEsperasDescartadas($q))
             ->latest('fecha_anulacion')
             ->get();
 
@@ -425,7 +434,7 @@ class TurnoCajaService
                 ->where('estado', 'en_espera')
                 ->update([
                     'estado' => 'anulada',
-                    'motivo_anulacion' => 'Ticket en espera descartado automáticamente al cerrar turno',
+                    'motivo_anulacion' => self::MOTIVO_ESPERA_DESCARTADA,
                     'fecha_anulacion' => now(),
                 ]);
 
