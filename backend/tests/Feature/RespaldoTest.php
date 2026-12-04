@@ -37,6 +37,24 @@ class RespaldoTest extends TestCase
         return Usuario::create(['nombre' => 'Admin', 'username' => 'admin', 'password' => '1234', 'rol' => 'admin', 'activo' => true]);
     }
 
+    public function test_rota_respaldos_aunque_la_ruta_tenga_corchetes(): void
+    {
+        // glob() trata [ ] como patrón y no encontraba nada: los respaldos crecían sin límite
+        $dir = $this->carpeta.'/Respaldos [caja]';
+        ConfiguracionSistema::where('clave', 'ruta_respaldo_local')->update(['valor' => $dir]);
+        File::makeDirectory($dir, 0755, true);
+        for ($i = 1; $i <= 31; $i++) {
+            $viejo = "{$dir}/cajapos_2020-01-".sprintf('%02d', $i).'_08-00-00_cierre_turno.sqlite';
+            File::put($viejo, 'viejo');
+            touch($viejo, strtotime('2020-01-01') + $i * 86400);
+        }
+
+        $this->artisan('cajapos:respaldo', ['motivo' => 'manual'])->assertExitCode(0);
+
+        $this->assertCount(30, preg_grep('/^cajapos_.*\.sqlite$/', scandir($dir)));
+        $this->assertFileDoesNotExist("{$dir}/cajapos_2020-01-01_08-00-00_cierre_turno.sqlite");
+    }
+
     public function test_comando_copia_la_base_a_local_y_usb_y_conserva_los_ultimos_30(): void
     {
         File::makeDirectory($this->carpeta.'_usb', 0755, true);

@@ -139,7 +139,11 @@ class BackupService
     private function rotarRespaldosAntiguos(string $directorio): void
     {
         try {
-            $archivos = glob(rtrim($directorio, '/\\').DIRECTORY_SEPARATOR.'cajapos_*.sqlite');
+            // Sin glob(): trataría los [ ] de la ruta como patrón y no encontraría nada
+            $archivos = array_map(fn ($f) => $f->getPathname(), array_filter(
+                File::files($directorio),
+                fn ($f) => preg_match('/^cajapos_.*\.sqlite$/', $f->getFilename())
+            ));
             if (! $archivos || count($archivos) <= self::MAX_RESPALDOS) {
                 return;
             }
