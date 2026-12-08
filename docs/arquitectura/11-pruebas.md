@@ -1,0 +1,62 @@
+# 11 · Pruebas
+
+## Cómo correrlas
+
+```sh
+cd backend && php artisan test          # 66 pruebas de feature
+./vendor/bin/pint --test                # formato del código PHP
+
+cd frontend && npm run lint             # ESLint
+npm run build                           # tsc -b (TypeScript estricto) + vite build
+```
+
+La regla del proyecto: antes de dar una tarea por terminada deben pasar `php artisan test`, `npm run lint` y
+`npm run build`. `empaquetar_actualizacion.sh` corre las pruebas antes de armar el paquete.
+
+## Configuración
+
+- `backend/phpunit.xml`: una sola suite, **`Feature`** (`tests/Feature`). La base es **SQLite en memoria**
+  (`DB_DATABASE=:memory:`), con `BCRYPT_ROUNDS=4` para que sea rápido, `APP_LOCALE=es` (los mensajes se
+  prueban en español) y caché, sesión y correo en memoria.
+- `tests/TestCase.php`: en **todas** las pruebas se reemplaza `ProcesoSegundoPlano` por un mock. Así nunca se
+  lanzan procesos reales: el proceso hijo usaría la base del `.env`, no la de prueba. Las pruebas verifican
+  que el proceso **se lance** y, aparte, ejecutan lo que ese proceso haría.
+- Casi todas usan `RefreshDatabase`. `RespaldoTest` usa `DatabaseMigrations`, porque SQLite no permite
+  `VACUUM INTO` dentro de una transacción.
+- Son pruebas de feature (peticiones HTTP a la API con Sanctum), no unitarias: prueban el comportamiento
+  que ve la caja.
+
+## Qué cubre cada archivo
+
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `AsistenteTest` | 4 | Sin completar el asistente nadie abre turno; solo el admin lo completa; la contraseña temporal deja de servir; no se puede repetir; validación sin guardar nada a medias; la base sembrada no trae rutas del equipo donde se armó. |
+| `CajaPosCoreTest` | 23 | API protegida por Sanctum y roles; la venta usa el precio de la base, es idempotente y recalcula el crédito; anulación devuelve existencias y saldo; existencias actualizadas en la respuesta; movimiento de caja reintentado no se duplica; salida mayor al efectivo rechazada; corte con estadísticas, top de productos y abonos por SINPE y tarjeta; respaldo diario una sola vez y fuera del login; errores de turno cerrado o duplicado; eliminar cajero con historial lo desactiva; cambiar contraseña cierra las otras sesiones; proveedor eliminado se puede volver a crear; validaciones en español; turno de varios días (numeración y corte por día); tickets en espera de otro día (número y fecha); estabilidad de productos, clientes, fechas y autoeliminación; ingreso que tolera mayúsculas y espacios; rehash de contraseñas; sesión que vence a las 20 h; número de turno que reinicia cada día; reporte de proveedores con eliminados; desactivar por PUT con las validaciones de borrar; usuarios sin duplicados por mayúsculas. |
+| `ClientesTest` | 1 | Lista de clientes con su último movimiento y el filtro de deuda. |
+| `FlujosCajaTest` | 9 | Anular devuelve existencias y deuda, y no se anula dos veces; ticket en espera no descuenta hasta cobrarse y conserva su número; el mismo producto en dos líneas no supera las existencias; pagos que no cuadran o fiado sin cliente no guardan nada; préstamo y abono mueven deuda y gaveta; no se vende ni anula con el turno cerrado; tickets en espera descartados no cuentan como anulaciones; no se anula un fiado con abonos; entradas mal formadas responden 422 y no 500. |
+| `PersonalizacionTest` | 8 | Tema predefinido (visible antes del ingreso) y rechazo de uno inventado sin guardar nada; rutas de configuración (permite `C:\Users\Public`, rechaza relativas y dentro de `public/`, guardado atómico); modo claro u oscuro por usuario; el cajero no cambia el tema; subir, reemplazar, validar y quitar el logo. |
+| `ProductosCsvTareaTest` | 4 | Subir, analizar y aplicar en procesos aparte; no se inicia otra tarea mientras una corre; no se aplica una vista previa con errores; exportar a la carpeta de reportes; el cajero no tiene acceso. |
+| `ProductosCsvTest` | 8 | Exportar e importar ida y vuelta sin perder datos (ceros a la izquierda incluidos); importar actualiza por código, crea departamentos y no toca existencias de productos existentes; no revierte una venta concurrente; errores por fila sin aplicar nada; columnas faltantes; reactiva un departamento eliminado; neutraliza fórmulas de Excel; lee números con punto o coma de miles. |
+| `ReporteTurnoCsvTest` | 1 | El cierre lanza el CSV del turno y el CSV generado es correcto (incluye el ticket en espera anulado con su motivo). |
+| `RespaldoTest` | 7 | Copia local y USB conservando 30; rotación con corchetes en la ruta; error registrado en `ultimo_respaldo`; cierre y botón manual lanzan el respaldo en segundo plano; respaldo diario una vez al día; dos respaldos en el mismo segundo no se pisan; crea la subcarpeta de la USB si la unidad está montada y no crea nada si no lo está. |
+| `ExampleTest` | 1 | La app responde en `/` (plantilla de Laravel). |
+
+**Total: 66 pruebas.**
+
+## Lo que no está cubierto
+
+- **Frontend sin pruebas automáticas.** No hay pruebas unitarias ni de interfaz (no hay Vitest, Jest ni
+  Playwright en `package.json`). La calidad del frontend se apoya en TypeScript estricto, ESLint y
+  verificación manual. Durante el desarrollo se hicieron pruebas manuales y de punta a punta con scripts
+  temporales que no están en el repositorio.
+- **Scripts de Windows** (`.vbs`, `.bat`, `.ps1`, `.iss`): no tienen pruebas y solo se pueden comprobar en
+  un equipo con Windows.
+- **Empaquetado** (`empaquetar_*.sh`, `preparar_app.sh`): sin pruebas; se verifica revisando el ZIP generado.
+- **Impresión** de tiquetes y corte: depende del navegador y de la impresora térmica.
+- **Concurrencia real:** las pruebas simulan una venta durante una importación, pero no ejecutan procesos
+  en paralelo contra un archivo SQLite real.
+- **Rendimiento con volumen:** no hay pruebas automáticas de carga. Las optimizaciones (consultas sin
+  Eloquent, catálogo en memoria) se midieron a mano durante el desarrollo; las cifras y los datos usados
+  no quedaron registrados en el repositorio (no determinado).
+- **Migraciones con datos viejos:** las migraciones que renumeran (`numero_dia`) no tienen una prueba
+  propia con datos previos.
