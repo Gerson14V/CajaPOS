@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Services\ProductosCsvService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\File;
 
 /** Exportar e importar productos: cada acción se lanza como proceso aparte (202) y se consulta su estado. */
 class ProductoCsvController extends Controller
@@ -33,11 +32,20 @@ class ProductoCsvController extends Controller
         );
 
         // Guardar el archivo es rápido; leerlo y validarlo lo hace el proceso aparte
-        $this->productosCsv->iniciar('analizar', null, function () use ($request) {
-            $destino = $this->productosCsv->rutaArchivoImportar();
-            File::ensureDirectoryExists(dirname($destino));
-            File::copy($request->file('archivo')->getRealPath(), $destino);
-        });
+        $this->productosCsv->subir($request->file('archivo')->getRealPath());
+
+        return response()->json(['tarea' => $this->productosCsv->tarea()], 202);
+    }
+
+    /** Paso "Asignar columnas": qué columna del archivo es cada campo; se vuelve a analizar aparte. */
+    public function analizar(Request $request): JsonResponse
+    {
+        $datos = $request->validate([
+            'encabezado' => 'required|boolean',
+            'asignacion' => 'required|array',
+            'asignacion.*' => 'nullable|integer|min:0',
+        ]);
+        $this->productosCsv->reanalizar($datos);
 
         return response()->json(['tarea' => $this->productosCsv->tarea()], 202);
     }

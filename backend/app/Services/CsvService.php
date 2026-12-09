@@ -36,44 +36,103 @@ class CsvService
         File::move($ruta.'.tmp', $ruta);
     }
 
-    /**
-     * Lee el contenido y devuelve cada fila como [linea, datos por encabezado].
-     * Las líneas en blanco se ignoran.
-     */
-    public function leer(string $contenido, array $encabezadosEsperados): array
-    {
-        if (str_starts_with($contenido, self::BOM)) {
-            $contenido = substr($contenido, strlen(self::BOM));
-        }
-        if (! mb_check_encoding($contenido, 'UTF-8')) {
-            // Excel en Windows a veces guarda "CSV (delimitado por comas)" en Windows-1252
-            $contenido = mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252');
-        }
+    public const SEPARADORES = [';' => 'punto y coma', "\t" => 'tabulación', ',' => 'coma'];
 
-        $lineas = preg_split('/\r\n|\n|\r/', $contenido);
-        $encabezados = array_map(fn ($e) => mb_strtolower(trim($e)), str_getcsv(array_shift($lineas) ?? '', ';', '"', ''));
-        $faltantes = array_diff($encabezadosEsperados, $encabezados);
-        if ($faltantes) {
+    /**
+     * Lee un CSV de cualquier sistema: detecta la codificación y el separador, y
+     * devuelve cada fila con su número (el de la fila en Excel) y sus celdas limpias.
+     * Las filas en blanco se saltan; las celdas entre comillas pueden tener saltos de línea.
+     *
+     * @return array{codificacion: string, separador: string, filas: list<array{linea: int, celdas: list<string>}>}
+     */
+    public function leerArchivo(string $contenido): array
+    {
+        [$texto, $codificacion] = $this->decodificar($contenido);
+        // Finales de línea de Windows, Linux o Mac antiguo: todos como \n
+        $texto = str_replace(["\r\n", "\r"], "\n", $texto);
+        $separador = $this->detectarSeparador($texto);
+
+        $flujo = fopen('php://temp', 'r+');
+        fwrite($flujo, $texto);
+        rewind($flujo);
+        $filas = [];
+        $numero = 0;
+        while (($celdas = fgetcsv($flujo, null, $separador, '"', '')) !== false) {
+            $numero++;
+            $limpias = array_map(
+                // Espacio duro de Excel como espacio normal; quita el apóstrofo que textoSeguro() agregó al exportar
+                fn ($v) => preg_replace('/^\'(?=[=+\-@])/', '', trim(str_replace("\u{A0}", ' ', (string) $v))),
+                $celdas
+            );
+            if (implode('', $limpias) !== '') {
+                $filas[] = ['linea' => $numero, 'celdas' => $limpias];
+            }
+        }
+        fclose($flujo);
+
+        return ['codificacion' => $codificacion, 'separador' => $separador, 'filas' => $filas];
+    }
+
+    /** @return array{0: string, 1: string} texto en UTF-8 y nombre de la codificación original */
+    private function decodificar(string $contenido): array
+    {
+        if (str_starts_with($contenido, "PK\x03\x04")) {
             throw ValidationException::withMessages([
-                'archivo' => 'El archivo no tiene las columnas esperadas (separadas por punto y coma). Faltan: '.implode(', ', $faltantes).'.',
+                'archivo' => 'Es un libro de Excel (.xlsx), no un CSV. Ábralo en Excel y use Guardar como › "CSV UTF-8".',
             ]);
         }
-
-        $filas = [];
-        foreach ($lineas as $i => $linea) {
-            if (trim($linea, " \t;") === '') {
-                continue;
+        // Excel "Texto Unicode" guarda en UTF-16 con su marca al inicio
+        foreach (["\xFF\xFE" => 'UTF-16LE', "\xFE\xFF" => 'UTF-16BE'] as $marca => $codificacion) {
+            if (str_starts_with($contenido, $marca)) {
+                return [mb_convert_encoding(substr($contenido, 2), 'UTF-8', $codificacion), 'UTF-16'];
             }
-            $valores = str_getcsv($linea, ';', '"', '');
-            $datos = [];
-            foreach ($encabezados as $j => $encabezado) {
-                // Quita el apóstrofo que textoSeguro() agregó al exportar
-                $datos[$encabezado] = preg_replace('/^\'(?=[=+\-@])/', '', trim($valores[$j] ?? ''));
-            }
-            $filas[] = ['linea' => $i + 2, 'datos' => $datos];
+        }
+        if (str_contains($contenido, "\0")) {
+            throw ValidationException::withMessages([
+                'archivo' => 'El archivo no es un CSV de texto. Expórtelo desde el otro sistema o desde Excel como CSV.',
+            ]);
+        }
+        if (str_starts_with($contenido, self::BOM)) {
+            return [substr($contenido, strlen(self::BOM)), 'UTF-8 con BOM'];
+        }
+        if (mb_check_encoding($contenido, 'UTF-8')) {
+            return [$contenido, 'UTF-8'];
         }
 
-        return $filas;
+        // Excel en Windows guarda "CSV (delimitado por comas)" en Windows-1252
+        return [mb_convert_encoding($contenido, 'UTF-8', 'Windows-1252'), 'Windows-1252'];
+    }
+
+    /**
+     * El separador que divide las primeras filas en la misma cantidad de columnas
+     * (al menos dos). Una coma decimal ("1500,50") no lo confunde: cambia de fila en fila.
+     */
+    private function detectarSeparador(string $texto): string
+    {
+        $lineas = array_slice(array_values(array_filter(explode("\n", $texto), fn ($l) => trim($l) !== '')), 0, 20);
+        if (! $lineas) {
+            throw ValidationException::withMessages(['archivo' => 'El archivo está vacío.']);
+        }
+
+        $mejor = null;
+        $mejorPuntaje = 0;
+        foreach (array_keys(self::SEPARADORES) as $separador) {
+            $frecuencias = array_count_values(array_map(fn ($l) => count(str_getcsv($l, $separador, '"', '')), $lineas));
+            arsort($frecuencias);
+            $columnas = array_key_first($frecuencias);
+            if ($columnas < 2) {
+                continue;
+            }
+            // Primero cuántas filas coinciden; a igualdad, más columnas
+            $puntaje = $frecuencias[$columnas] / count($lineas) * 1000 + $columnas;
+            if ($puntaje > $mejorPuntaje) {
+                [$mejor, $mejorPuntaje] = [$separador, $puntaje];
+            }
+        }
+
+        return $mejor ?? throw ValidationException::withMessages([
+            'archivo' => 'No se encontraron columnas: el archivo debe tener las columnas separadas por punto y coma, coma o tabulación.',
+        ]);
     }
 
     /**

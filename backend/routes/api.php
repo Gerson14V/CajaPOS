@@ -71,6 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('productos-csv/tarea', [ProductoCsvController::class, 'tarea']);
         Route::post('productos-csv/exportar', [ProductoCsvController::class, 'exportar']);
         Route::post('productos-csv/subir', [ProductoCsvController::class, 'subir']);
+        Route::post('productos-csv/analizar', [ProductoCsvController::class, 'analizar']);
         Route::post('productos-csv/aplicar', [ProductoCsvController::class, 'aplicar']);
     });
 });
