@@ -536,6 +536,9 @@ export const ModuloVentas: React.FC = () => {
   // Effect Event para el teclado global: lee siempre el estado actual sin volver a
   // registrar el listener en cada dígito que envía el lector de códigos de barras.
   const manejarTecla = useEffectEvent((e: KeyboardEvent) => {
+    // Ventana de otro módulo abierta (p. ej. "Cerrar turno y salir"): sus teclas son suyas;
+    // si no, Enter le quitaba el foco al efectivo contado en vez de cerrar el turno
+    if (!hayModalAbierto && document.querySelector('.modal.d-block')) return;
     if (e.key === 'Escape') {
       if (procesandoVenta || procesandoMovCaja || anulandoId !== null) return;
       if (modalCobro) { setModalCobro(false); return; }
