@@ -252,8 +252,8 @@ sequenceDiagram
         B->>DB: VACUUM INTO cajapos_<fecha>_cierre_turno.sqlite, rota a 30, copia a USB
         B->>DB: ultimo_respaldo = resultado
     and
-        R->>DB: lee ventas y movimientos del turno
-        R->>R: turno_<fecha>_<n>.csv en la carpeta de reportes
+        R->>DB: lee todos los turnos cerrados abiertos ese día
+        R->>R: escribe reporte_<fecha>_pendiente.csv y lo renombra a reporte_<fecha>.csv
     end
 ```
 
@@ -277,17 +277,29 @@ sequenceDiagram
     loop cada 700 ms
         P->>API: GET /productos-csv/tarea
     end
-    A->>S: ejecutar('analizar') → analizar() sin guardar nada
-    S->>J: estado listo + filas (crear / actualizar / sin cambios / error)
-    P->>Ad: vista previa con errores por línea
+    A->>S: ejecutar('analizar') → detecta codificación, separador y encabezado
+    alt formato de CajaPOS o PanPOS
+        S->>J: estado listo + filas (crear / actualizar / sin cambios / error) + avisos
+    else archivo de otro sistema
+        S->>J: requiere_asignacion + columnas, ejemplos y asignación sugerida
+        P->>Ad: paso "Asignar columnas"
+        Ad->>P: elige columnas (código, nombre y precio son obligatorios)
+        P->>API: POST /productos-csv/analizar {encabezado, asignacion}
+        API->>S: reanalizar(): guarda asignacion.json y lanza el análisis
+        A->>S: ejecutar('analizar') con la asignación
+        S->>J: estado listo + filas + avisos
+    end
+    P->>Ad: vista previa con errores y avisos por fila
     Ad->>P: Aplicar cambios (solo si no hay errores)
     P->>API: POST /productos-csv/aplicar
     API->>S: iniciar('aplicar') exige un análisis listo y sin errores
-    A->>S: aplicar(): transacción, vuelve a analizar
+    A->>S: ejecutar('aplicar')
+    S->>DB: respaldo VACUUM INTO …_importacion_csv.sqlite
+    S->>DB: transacción: vuelve a analizar
     S->>DB: crea departamentos que falten, reactiva inactivos
-    S->>DB: crea productos nuevos (existencias con movimiento "ajuste")
-    S->>DB: actualiza existentes SIN tocar sus existencias
-    S->>J: resultado · borra productos.csv
+    S->>DB: inserta productos nuevos por lotes (existencias con movimiento "ajuste")
+    S->>DB: actualiza solo lo que cambia en los existentes, SIN tocar sus existencias
+    S->>J: resultado (creados, actualizados, omitidos, departamentos, respaldo) · borra productos.csv y asignacion.json
     P->>P: recargarCatalogos() (la caja ve los precios nuevos)
 ```
 

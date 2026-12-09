@@ -3,7 +3,7 @@
 ## Cómo correrlas
 
 ```sh
-cd backend && php artisan test          # 66 pruebas de feature
+cd backend && php artisan test          # 111 pruebas de feature
 ./vendor/bin/pint --test                # formato del código PHP
 
 cd frontend && npm run lint             # ESLint
@@ -37,11 +37,14 @@ La regla del proyecto: antes de dar una tarea por terminada deben pasar `php art
 | `PersonalizacionTest` | 8 | Tema predefinido (visible antes del ingreso) y rechazo de uno inventado sin guardar nada; rutas de configuración (permite `C:\Users\Public`, rechaza relativas y dentro de `public/`, guardado atómico); modo claro u oscuro por usuario; el cajero no cambia el tema; subir, reemplazar, validar y quitar el logo. |
 | `ProductosCsvTareaTest` | 4 | Subir, analizar y aplicar en procesos aparte; no se inicia otra tarea mientras una corre; no se aplica una vista previa con errores; exportar a la carpeta de reportes; el cajero no tiene acceso. |
 | `ProductosCsvTest` | 8 | Exportar e importar ida y vuelta sin perder datos (ceros a la izquierda incluidos); importar actualiza por código, crea departamentos y no toca existencias de productos existentes; no revierte una venta concurrente; errores por fila sin aplicar nada; columnas faltantes; reactiva un departamento eliminado; neutraliza fórmulas de Excel; lee números con punto o coma de miles. |
-| `ReporteTurnoCsvTest` | 1 | El cierre lanza el CSV del turno y el CSV generado es correcto (incluye el ticket en espera anulado con su motivo). |
+| `ProductosCsvImportarTest` | 34 | Exportar (catálogo vacío, uno, 3000 productos, tildes, ñ, comillas, `;`, saltos de línea, fórmulas, inactivos, departamentos raros) e ida y vuelta idéntica; formatos (`;` `,` tabulación, coma decimal, UTF-8 con y sin BOM, Windows-1252, UTF-16, con y sin encabezado, columnas en otro orden y de más, filas vacías, espacios, finales de línea Windows/Linux/Mac, celdas con saltos de línea); asignación sugerida por nombres comunes, formato de PanPOS, valores por defecto, asignación inválida; datos (códigos vacíos, repetidos y existentes, precios en todos los formatos, existencias con decimales, negativas y vacías, departamentos con mayúsculas y tildes, archivo vacío, solo encabezado, binario, `.xlsx`, una columna, 5000 filas, más de 5 MB); integridad (una fila mala no aplica nada, un fallo a mitad deshace todo, existentes sin ajustes de existencias, respaldo antes de aplicar, aviso si el respaldo falla); flujo con asignación por HTTP y permisos del cajero en todas las rutas. |
+| `ProductosCsvRespaldoTest` | 1 | Respaldo real (`VACUUM INTO`) antes de aplicar: el archivo existe y tiene la base como estaba antes de importar. |
+| `ReporteTurnoCsvTest` | 1 | El cierre lanza el reporte en segundo plano (no lo genera dentro de la petición) y el archivo del día tiene la columna turno y las filas correctas, sin el ticket en espera descartado. |
+| `ReporteDiarioCsvTest` | 10 | Un turno con exactamente sus filas; tres turnos el mismo día en un solo archivo, sin duplicados y sin alterar las filas anteriores; turno que pasa la medianoche; días distintos; turno vacío; anuladas, espera, pagos mixtos, abonos por cada método y fórmulas; archivo bloqueado (queda el pendiente, log, el siguiente cierre lo arregla); carpeta inexistente y carpeta imposible; no crea `turno_*.csv` ni borra los viejos; el cierre responde sin generar el reporte. |
 | `RespaldoTest` | 7 | Copia local y USB conservando 30; rotación con corchetes en la ruta; error registrado en `ultimo_respaldo`; cierre y botón manual lanzan el respaldo en segundo plano; respaldo diario una vez al día; dos respaldos en el mismo segundo no se pisan; crea la subcarpeta de la USB si la unidad está montada y no crea nada si no lo está. |
 | `ExampleTest` | 1 | La app responde en `/` (plantilla de Laravel). |
 
-**Total: 66 pruebas.**
+**Total: 111 pruebas.**
 
 ## Lo que no está cubierto
 

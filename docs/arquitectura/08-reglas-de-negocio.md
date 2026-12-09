@@ -51,7 +51,10 @@ frontend repite algunas para responder al instante, pero el servidor vuelve a va
 | Al cobrar, las existencias deben alcanzar **sumando todas las líneas** del mismo producto. | `VentaService`. |
 | Productos con `controlar_stock = false` se venden sin límite y sin movimientos. | `VentaService`. |
 | El stock inicial de un producto nuevo entra como movimiento `entrada`; el de uno importado por CSV, como `ajuste`. | `ProductoController::store`, `ProductosCsvService::aplicar`. |
-| La importación CSV **no cambia las existencias de productos que ya existen**. | `ProductosCsvService::validarFila` y `aplicar`. |
+| La importación CSV **no cambia las existencias de productos que ya existen** (la vista previa lo avisa). | `ProductosCsvService::validarFila` y `aplicar`. |
+| Importar: código, nombre y precio de venta son obligatorios; existencias enteras de 0 o más; precios de 0 o más en cualquier formato (`1.500,50`, `1,500.50`, `₡1 500`); un código repetido en el archivo es error; una sola fila con error impide aplicar. Departamentos iguales sin importar mayúsculas ni tildes. | `ProductosCsvService::analizar`, `validarFila`. |
+| Importar: campos sin asignar toman valores por defecto (departamento General o el que ya tiene, costo 0, controlar existencias solo si el archivo las trae, activo sí). Antes de aplicar se respalda la base. | `ProductosCsvService`. |
+| El reporte CSV del día reúne los turnos **abiertos** ese día (un turno que pasa la medianoche es del día de apertura) y se regenera completo en cada cierre. | `ReporteTurnoService::generarCsvDia`. |
 | Un producto inactivo no se puede vender. | `VentaService`. |
 | "Por agotarse" = controla existencias y quedan `max(5, stock_minimo)` o menos; "agotado" = 0. | `ModuloProductosInventario`, botones rápidos. |
 | Códigos cortos: `01`–`99` para teclear rápido; un dígito suelto se completa con 0. | `Producto::siguienteCodigoCortoDisponible`, `ModuloVentas`. |

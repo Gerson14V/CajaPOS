@@ -48,7 +48,7 @@ Comportamientos reales del código actual (versión 1.0.5) que conviene conocer:
 | **Restauración** | No hay botón para restaurar un respaldo; se hace a mano reemplazando `database.sqlite`. |
 | **Saldo a favor** | No existe: el saldo del cliente nunca baja de 0, y por eso no se puede anular un fiado ya abonado. |
 | **Límite de crédito** | Solo advierte; no bloquea la venta. |
-| **CSV** | Una celda con saltos de línea dentro de comillas (Alt+Enter en Excel) sale como error en la vista previa. Las existencias de productos existentes no se importan. |
+| **CSV** | Las existencias de productos que ya existen no se importan (solo un aviso). Los departamentos de PanPOS (`departamento_id`) no se pueden traducir: los productos nuevos van a General. Una importación muy grande mantiene el bloqueo de escritura alrededor de un segundo por cada 5000 productos: mejor hacerla con la caja sin clientes. |
 | **Reportes** | Las fechas disponibles en Corte cubren los últimos 120 días (máximo 90 días con datos); la bitácora de kardex muestra los últimos 200 movimientos. |
 | **Pruebas** | El frontend, los scripts de Windows y la impresión no tienen pruebas automáticas (ver [11](11-pruebas.md)). |
 | **Precios** | No hay un tope de precio: la columna es `decimal(10,2)`, pero SQLite no lo impone. |

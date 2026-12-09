@@ -14,7 +14,7 @@ PHP-FPM en una PC de 4 GB. Pero obliga a varias decisiones:
 
 | Consecuencia | Decisión |
 |---|---|
-| Nada pesado puede correr dentro de una petición. | Respaldos, CSV del turno y productos CSV corren como **procesos `artisan` aparte** (`ProcesoSegundoPlano`). La petición responde de inmediato (202) y la pantalla consulta el estado. |
+| Nada pesado puede correr dentro de una petición. | Respaldos, reporte CSV del día y productos CSV corren como **procesos `artisan` aparte** (`ProcesoSegundoPlano`). La petición responde de inmediato (202) y la pantalla consulta el estado. |
 | Buscar productos no puede depender del servidor. | El **catálogo vive en memoria** del navegador (`PosContext`). Solo el cobro va al servidor, y su respuesta trae las existencias actualizadas, sin volver a descargar el catálogo. |
 | Las consultas frecuentes deben ser rápidas. | Catálogo, clientes y reportes usan `DB::table` en lugar de modelos Eloquent; hay índices para cada filtro frecuente. |
 | Cada escritura a disco cuesta (con `synchronous=FULL`). | Sanctum no escribe `last_used_at` en cada petición. |
@@ -44,7 +44,7 @@ servidor y apaga OPcache para el proceso hijo. WAL permite que el respaldo lea m
 | Capa | Protección |
 |---|---|
 | Base de datos | `journal_mode=WAL` + `synchronous=FULL`: una transacción confirmada ya está en disco. Toda operación de dinero corre en una transacción (`DB::transaction`): o se guarda completa o no se guarda. |
-| Archivos CSV | `CsvService::escribir` escribe un `.tmp` y lo renombra: nunca queda un CSV a medias. |
+| Archivos CSV | `CsvService::escribir` escribe un `.tmp` y lo renombra; el reporte diario escribe `reporte_<fecha>_pendiente.csv` y lo renombra, y se regenera completo en cada cierre: nunca queda un CSV a medias ni con filas duplicadas. |
 | Estado de tareas | `tarea.json` se escribe con `.tmp` + renombrar. Una tarea "en proceso" de más de 120 s se da por caída y se puede reintentar. |
 | Respaldo en USB | Se copia a `.tmp` y se renombra; si falla, se borra el temporal. |
 | Carrito | Se guarda en `localStorage` (ver abajo). |

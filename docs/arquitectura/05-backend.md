@@ -135,7 +135,8 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 | POST | `sistema/backup` | `ReporteBackupController@ejecutarBackupManual` | Lanza un respaldo manual (202). |
 | GET | `productos-csv/tarea` | `ProductoCsvController@tarea` | Estado de la tarea CSV en curso o terminada. |
 | POST | `productos-csv/exportar` | `ProductoCsvController@exportar` | Lanza la exportación (202). |
-| POST | `productos-csv/subir` | `ProductoCsvController@subir` | Guarda el archivo y lanza el análisis (202). |
+| POST | `productos-csv/subir` | `ProductoCsvController@subir` | Guarda el archivo, olvida la asignación anterior y lanza el análisis (202). |
+| POST | `productos-csv/analizar` | `ProductoCsvController@analizar` | Paso "Asignar columnas": guarda `{encabezado, asignacion}` y vuelve a analizar (202). |
 | POST | `productos-csv/aplicar` | `ProductoCsvController@aplicar` | Lanza la importación ya analizada (202). |
 
 ### Web y consola
@@ -147,7 +148,7 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 | Comando | Lo lanza | Qué hace |
 |---|---|---|
 | `cajapos:respaldo {motivo=manual}` | Cierre de turno, botón de Configuración, respaldo diario y lanzador de Windows | `BackupService::ejecutar`. El motivo debe cumplir `^[a-z_]{1,20}$` porque va en el nombre del archivo. |
-| `cajapos:reporte-turno {turno}` | Cierre de turno | `ReporteTurnoService::generarCsv`. |
+| `cajapos:reporte-turno {turno}` | Cierre de turno | `ReporteTurnoService::generarCsv`: regenera el reporte del día en que abrió ese turno. |
 | `cajapos:productos-csv {accion} {usuario?}` | Configuración › Productos CSV | `ProductosCsvService::ejecutar` (`exportar`, `analizar` o `aplicar`). |
 
 ## Controladores
@@ -221,8 +222,9 @@ y `cajapos:reporte-turno {id}`, y responde sin esperarlos.
   `ultimo_respaldo`.
 
 ### `ProductoCsvController`
-`tarea`, `exportar`, `subir` (CSV o TXT, máx. 5 MB) y `aplicar`. Todas responden 202 y la pantalla consulta
-`tarea` hasta que termine.
+`tarea`, `exportar`, `subir` (CSV o TXT, máx. 5 MB), `analizar` (asignación de columnas: `encabezado`
+booleano y `asignacion` con un índice de columna o `null` por campo) y `aplicar`. Todas responden 202 y la
+pantalla consulta `tarea` hasta que termine.
 
 ## Servicios (`app/Services/`)
 
@@ -295,27 +297,54 @@ y `cajapos:reporte-turno {id}`, y responde sin esperarlos.
   Detalle en [09](09-confiabilidad.md).
 
 ### `ProductosCsvService`
-- **`ENCABEZADOS`**: las 10 columnas del formato.
-- **`rutaArchivoImportar()`**, **`tarea()`**: `storage/app/importaciones/productos.csv` y `tarea.json`.
+Importa desde el formato de CajaPOS, la tabla de productos de PanPOS, otro sistema o Excel.
+- **`ENCABEZADOS`**, **`OBLIGATORIOS`**: las 10 columnas del formato y las tres que siempre hay que asignar
+  (`codigo_barras`, `nombre`, `precio_venta`).
+- **`rutaArchivoImportar()`**, **`tarea()`**: `storage/app/importaciones/productos.csv` y `tarea.json`; la
+  asignación elegida se guarda en `asignacion.json`.
 - **`iniciar(string $accion, ?int $usuarioId, ?Closure $preparar)`**: rechaza si hay otra tarea en proceso
-  (salvo que lleve más de 120 s, que se da por caída); `aplicar` exige un análisis listo y sin errores.
-  Escribe `tarea.json` como `en_proceso` y lanza el comando.
+  (salvo que lleve más de 120 s, que se da por caída); `aplicar` exige un análisis listo, sin errores y que
+  no esté pidiendo asignar columnas. Escribe `tarea.json` como `en_proceso` y lanza el comando.
+- **`subir(string $ruta)`**: copia el archivo, borra la asignación anterior y lanza el análisis.
+- **`reanalizar(array $config)`**: guarda la asignación (validada: obligatorios presentes, sin columnas
+  repetidas) y vuelve a lanzar el análisis.
 - **`ejecutar(string $accion, ?int $usuarioId)`**: lo corre el comando artisan; guarda el resultado o el
-  error en `tarea.json` (escritura atómica con `.tmp` + renombrar).
+  error en `tarea.json` (escritura atómica con `.tmp` + renombrar). En `analizar` sin asignación guardada,
+  si el formato no es conocido devuelve `requiere_asignacion: true` con lo detectado. En `aplicar` primero
+  **respalda la base** (`BackupService::ejecutar('importacion_csv')`); si el respaldo falla, importa igual
+  y devuelve `respaldo_error` para que la pantalla lo avise.
 - **`guardarExportacion()`**, **`exportar()`**: el catálogo completo (activos e inactivos) en la carpeta de
-  reportes, como archivo o como texto.
-- **`analizar(string $contenido)`**: vista previa sin guardar nada. Por fila: `crear`, `actualizar` (con
-  los cambios campo por campo), `sin_cambios` o `error`. Detecta códigos repetidos y departamentos nuevos.
-- **`aplicar(string $contenido, int $usuarioId)`**: vuelve a analizar **dentro** de la transacción; si hay
-  un solo error no guarda nada. Crea los departamentos que falten y reactiva los inactivos que use el
-  archivo. Los productos nuevos reciben sus existencias como movimiento `ajuste`; a los existentes
-  **nunca se les tocan las existencias** (un CSV exportado horas antes desharía las ventas del día).
+  reportes, como archivo o como texto, en el formato propio.
+- **`detectar(string $contenido)`**: codificación, separador, si la primera fila son títulos (algún título
+  conocido, o texto sobre filas con números), formato (`cajapos`, `panpos` o `null`), columnas con 3
+  ejemplos y asignación sugerida: por nombre exacto en los formatos conocidos; si no, por títulos comunes
+  ("código", "barcode", "descripción", "artículo", "precio", "costo", "existencia", "cantidad",
+  "categoría"…), primero iguales y luego contenidos en títulos largos ("Precio de venta ₡").
+- **`analizar(string $contenido, ?array $config)`**: vista previa sin guardar nada. Sin `$config` solo
+  acepta los formatos conocidos. Por fila: `crear`, `actualizar` (con los cambios campo por campo),
+  `sin_cambios` o `error`, más `avisos` (departamento que se creará, fila sin departamento, existencias del
+  archivo que no se aplican a un producto que ya existe). Detecta códigos repetidos. Departamentos iguales
+  sin importar mayúsculas, tildes ni espacios. Devuelve también `deteccion` y `con_avisos`.
+- **`aplicar(string $contenido, int $usuarioId, ?array $config)`**: vuelve a analizar **dentro** de la
+  transacción; si hay un solo error no guarda nada. Crea los departamentos que falten y reactiva los
+  inactivos que use el archivo. Los productos nuevos se insertan por lotes con sus existencias y un
+  movimiento `ajuste` cada uno; a los existentes se les actualizan **solo los campos que cambian** y
+  **nunca las existencias** (un CSV exportado horas antes desharía las ventas del día). Así 5000 productos
+  tardan alrededor de un segundo y la caja no espera el bloqueo de escritura. Devuelve el resumen más
+  `omitidos` y la cantidad de departamentos nuevos.
 - `validarFila()` y `cambios()` (privados): reglas por columna y comparación con el producto actual.
+  Campos sin asignar: departamento "General" (o el que ya tiene), costo 0, existencias 0, controlar
+  existencias solo si el archivo trae esa columna, activo sí.
 
 ### `ReporteTurnoService`
 - **`carpeta()`**: `ruta_reportes_csv` o `storage/app/reportes`.
-- **`generarCsv(TurnoCaja)`**: `turno_{fecha}_{numero_dia}.csv`, con una fila por venta (sin las que siguen
-  en espera) y por movimiento de caja, con columnas por método de pago.
+- **`generarCsv(TurnoCaja)`**: regenera el reporte del día en que se **abrió** el turno.
+- **`generarCsvDia(string $fecha)`**: `reporte_AAAA-MM-DD.csv` con todos los turnos cerrados abiertos ese
+  día, en orden; por turno, una fila por venta (sin tickets en espera ni los descartados al cerrar) y por
+  movimiento de caja, con la columna `turno` al inicio y columnas por método de pago. Se regenera completo
+  desde la base: escribe `reporte_AAAA-MM-DD_pendiente.csv` y lo renombra. Si no puede reemplazar el
+  definitivo (abierto en Excel) deja el pendiente, lo anota en el log y devuelve su ruta; si la carpeta
+  configurada no se puede crear, usa `storage/app/reportes`.
 
 ### `CsvService`
 Formato común de todos los CSV: **UTF-8 con BOM** (Excel en español reconoce tildes), separador `;` y coma
@@ -323,8 +352,11 @@ decimal.
 - **`aTexto()`** y **`escribir()`**: escribir usa un `.tmp` y lo renombra, para que un corte de luz nunca
   deje un CSV a medias. Los textos que empiezan con `= + - @` llevan un apóstrofo delante, para que Excel no
   los ejecute como fórmula.
-- **`leer()`**: quita el BOM, convierte desde Windows-1252 si el archivo no es UTF-8, exige las columnas
-  esperadas, ignora filas en blanco y quita el apóstrofo de protección.
+- **`leerArchivo()`**: lee el CSV de cualquier sistema. Detecta la codificación (UTF-8 con o sin BOM,
+  Windows-1252, UTF-16) y el separador (`;`, tabulación o `,`: el que divide las primeras 20 filas en la
+  misma cantidad de columnas), normaliza los finales de línea, lee celdas con saltos de línea entre
+  comillas (`fgetcsv`), recorta espacios, salta filas en blanco y quita el apóstrofo de protección. Cada
+  fila lleva su número como en Excel. Rechaza con un mensaje claro un archivo vacío, binario o un `.xlsx`.
 - **`numero()`**, **`leerNumero()`**: acepta `1500`, `1500,50`, `1500.50`, `1.500`, `1.500,50`,
   `1,500.50` y `₡1 500`. Si hay coma y punto, el último es el decimal; `0.500` sigue siendo decimal.
 - **`leerBooleano()`**: `si/sí/1/true/verdadero/x` y `no/0/false/falso`.

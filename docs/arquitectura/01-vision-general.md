@@ -42,7 +42,8 @@ flujo de trabajo, atajos y cantidad de pasos para cobrar.
 - **Proveedores**: agrupación de productos (departamentos) y ranking de ventas por proveedor.
 - **Reportes**: por día, semana, mes o intervalo; métodos de pago, departamentos, productos y horas.
 - **Configuración**: datos del negocio, logo, 8 temas en modo claro y oscuro, tiquete de 58 u 80 mm,
-  impresión silenciosa, usuarios, respaldos, importar y exportar productos en CSV.
+  impresión silenciosa, usuarios, respaldos, importar productos desde cualquier sistema o Excel y exportarlos
+  en CSV.
 
 ## Diagrama de componentes
 
@@ -60,7 +61,7 @@ flowchart TB
             API["Laravel 13 API<br/>Controllers → Services"]
             WEB["routes/web.php → pos.html"]
         end
-        BG["php artisan (procesos aparte)<br/>respaldo · CSV del turno · productos CSV"]
+        BG["php artisan (procesos aparte)<br/>respaldo · reporte CSV del día · productos CSV"]
         DB[("SQLite<br/>database.sqlite<br/>WAL + synchronous=FULL")]
         BK[("Respaldos<br/>storage/app/backups (30)")]
         USB[("USB opcional")]

@@ -47,9 +47,9 @@ CajaPOS/
 │   │       ├── ClienteService.php            Lista con último movimiento; saldo desde el libro.
 │   │       ├── InventarioService.php         Único camino para cambiar existencias (kardex).
 │   │       ├── BackupService.php             Respaldos VACUUM INTO, rotación, USB.
-│   │       ├── ProductosCsvService.php       Exportar, analizar y aplicar el catálogo en CSV.
-│   │       ├── ReporteTurnoService.php       CSV de cada turno.
-│   │       ├── CsvService.php                Formato CSV común (BOM, ;, coma decimal, anti-fórmulas).
+│   │       ├── ProductosCsvService.php       Exportar e importar el catálogo (cualquier sistema, asignar columnas).
+│   │       ├── ReporteTurnoService.php       Reporte CSV diario (todos los turnos del día).
+│   │       ├── CsvService.php                Formato CSV común y lector flexible (codificación, separador).
 │   │       ├── AsistenteService.php          Asistente de primer arranque.
 │   │       ├── LogoService.php               Logo del negocio.
 │   │       └── ProcesoSegundoPlano.php       Lanza `php artisan …` como proceso aparte.
@@ -81,7 +81,7 @@ CajaPOS/
 │   ├── storage/**/.gitignore     Mantienen la estructura de storage/ vacía en git.
 │   └── tests/
 │       ├── TestCase.php          Base: simula ProcesoSegundoPlano en todas las pruebas.
-│       └── Feature/              10 archivos, 66 pruebas (ver 11-pruebas).
+│       └── Feature/              13 archivos, 111 pruebas (ver 11-pruebas).
 │
 ├── frontend/                     React 19 + TypeScript (ver 06-frontend)
 │   ├── index.html                Título "CajaPOS - Punto de venta" (el lanzador busca la ventana por él).

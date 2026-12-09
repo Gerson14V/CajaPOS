@@ -18,8 +18,9 @@ instalador normal de Windows.
 - **Reportes:** corte por turno o por día, ventas por periodo, por departamento y por proveedor.
 - **Personalización:** asistente de primer arranque, logo del negocio y 8 temas de color en modo claro y
   oscuro.
-- **Datos seguros:** respaldos automáticos en la PC y en una USB, CSV del turno para Excel, y exportación e
-  importación del catálogo en CSV con vista previa de errores.
+- **Datos seguros:** respaldos automáticos en la PC y en una USB y un reporte CSV por día para Excel.
+- **Migrar desde otro sistema:** importa el catálogo desde el CSV de cualquier punto de venta o de Excel
+  (detecta el formato, se eligen las columnas y hay vista previa con errores) y lo exporta en CSV.
 
 El tiquete es un comprobante interno: no es factura electrónica ni calcula impuestos.
 
@@ -68,7 +69,7 @@ docs/       Plan de trabajo, informes de revisión y capturas
 - **Servidor de un solo hilo.** `php -S` atiende una petición a la vez, así que:
   - el catálogo vive en memoria del navegador: buscar o agregar un producto no llama al servidor, solo el
     cobro lo hace;
-  - nada pesado corre dentro de una petición: respaldos, CSV del turno e importación de productos se
+  - nada pesado corre dentro de una petición: respaldos, reporte CSV del día e importación de productos se
     lanzan como procesos `artisan` aparte y la pantalla consulta su estado.
 - **SQLite resistente a cortes de luz:** `journal_mode=WAL` (lecturas sin bloquear la escritura) y
   `synchronous=FULL` (lo cobrado queda en disco aunque se vaya la luz). El cobro y los movimientos de caja

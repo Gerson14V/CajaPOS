@@ -39,9 +39,13 @@ NOVEDADES
 - Respaldos en segundo plano: al iniciar, al cerrar cada turno, una vez
   al dia y con el boton Configuracion > Respaldos (se conservan 30, en la
   PC y en la USB si esta conectada).
-- Reporte CSV de cada turno al cerrarlo (carpeta en Configuracion > Respaldos).
+- Reporte CSV del dia: un solo archivo por dia (reporte_AAAA-MM-DD.csv) con
+  todos los turnos, se actualiza al cerrar cada turno (carpeta en
+  Configuracion > Respaldos). Los reportes viejos por turno no se borran.
 - Exportar e importar el catalogo de productos en CSV con vista previa
-  (Configuracion > Productos CSV).
+  (Configuracion > Productos CSV). Ahora tambien desde otro sistema o
+  desde Excel: se elige que columna es cada dato y se respalda la base
+  antes de aplicar.
 - Al recuperar un ticket en espera se usa el precio vigente y se avisa
   antes de descartar la venta en curso.
 - Impresion de tiquetes en Configuracion > Impresora; sonidos de caja en
