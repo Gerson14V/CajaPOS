@@ -245,14 +245,15 @@ class ProductosCsvService
         return $this->inspeccionar($this->csv->leerArchivo($contenido));
     }
 
-    private function inspeccionar(array $archivo): array
+    /** $encabezado: lo que eligió el admin; si es null, se adivina. */
+    private function inspeccionar(array $archivo, ?bool $encabezado = null): array
     {
         if (! $archivo['filas']) {
             throw ValidationException::withMessages(['archivo' => 'El archivo no tiene productos.']);
         }
         $primera = $archivo['filas'][0]['celdas'];
         $formato = $this->formatoConocido($primera);
-        $encabezado = $formato !== null || $this->pareceEncabezado($archivo['filas']);
+        $encabezado ??= $formato !== null || $this->pareceEncabezado($archivo['filas']);
         $datos = array_slice($archivo['filas'], $encabezado ? 1 : 0);
 
         $cantidad = max(array_map(fn ($f) => count($f['celdas']), array_slice($archivo['filas'], 0, 50)));
@@ -364,9 +365,14 @@ class ProductosCsvService
         return $asignacion;
     }
 
+    private static function sinTildes(string $texto): string
+    {
+        return strtr(mb_strtolower(trim($texto)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
+    }
+
     private static function normalizarTitulo(string $titulo): string
     {
-        $texto = strtr(mb_strtolower(trim($titulo)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+        $texto = str_replace('ñ', 'n', self::sinTildes($titulo));
         $palabras = array_diff(explode(' ', trim(preg_replace('/[^a-z0-9]+/', ' ', $texto))), ['de', 'del', 'la', 'el', 'los', 'las', 'en', 'por']);
 
         return implode(' ', $palabras);
@@ -375,9 +381,7 @@ class ProductosCsvService
     /** Mismo departamento aunque cambien mayúsculas, tildes o espacios ("Lácteos" = "LACTEOS"). */
     private static function claveDepartamento(string $nombre): string
     {
-        $texto = strtr(mb_strtolower(trim($nombre)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
-
-        return preg_replace('/\s+/u', ' ', $texto);
+        return preg_replace('/\s+/u', ' ', self::sinTildes($nombre));
     }
 
     /** @return array<string, string> clave normalizada => nombre guardado (los activos tienen prioridad) */
@@ -416,7 +420,7 @@ class ProductosCsvService
     public function analizar(string $contenido, ?array $config = null): array
     {
         $archivo = $this->csv->leerArchivo($contenido);
-        $deteccion = $this->inspeccionar($archivo);
+        $deteccion = $this->inspeccionar($archivo, $config === null ? null : (bool) ($config['encabezado'] ?? true));
         if ($config === null) {
             if ($deteccion['formato'] === null) {
                 $faltan = array_diff(self::ENCABEZADOS, array_map(fn ($t) => mb_strtolower($t), $archivo['filas'][0]['celdas']));

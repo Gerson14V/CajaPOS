@@ -109,7 +109,8 @@ class CsvService
      */
     private function detectarSeparador(string $texto): string
     {
-        $lineas = array_slice(array_values(array_filter(explode("\n", $texto), fn ($l) => trim($l) !== '')), 0, 20);
+        // Las primeras líneas alcanzan: no hace falta partir un archivo de miles de filas
+        $lineas = array_slice(array_values(array_filter(explode("\n", substr($texto, 0, 65536)), fn ($l) => trim($l) !== '')), 0, 20);
         if (! $lineas) {
             throw ValidationException::withMessages(['archivo' => 'El archivo está vacío.']);
         }

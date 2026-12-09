@@ -193,6 +193,9 @@ class ProductosCsvImportarTest extends TestCase
 
         $this->assertSame(2, $analisis['resumen']['crear']);
         $this->assertSame(1, $analisis['filas'][0]['linea']);
+        // Lo elegido por el admin manda: sin títulos, las columnas se llaman por su número
+        $this->assertSame('Columna 2', $analisis['deteccion']['columnas'][1]['titulo']);
+        $this->assertSame(['Pan', 'Queso'], array_slice($analisis['deteccion']['columnas'][1]['muestra'], 0, 2));
     }
 
     public function test_columnas_de_cajapos_en_otro_orden_y_columnas_de_mas(): void
