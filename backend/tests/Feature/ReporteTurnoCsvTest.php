@@ -26,12 +26,11 @@ class ReporteTurnoCsvTest extends TestCase
         $this->admin = Usuario::create(['nombre' => 'Admin', 'username' => 'admin', 'password' => '1234', 'rol' => 'admin', 'activo' => true]);
     }
 
-    public function test_cierre_de_turno_genera_el_csv_del_turno_en_segundo_plano(): void
+    public function test_cierre_de_turno_regenera_el_reporte_del_dia_en_segundo_plano(): void
     {
         $carpeta = storage_path('framework/testing/reportes_'.uniqid());
         ConfiguracionSistema::create(['clave' => 'ruta_reportes_csv', 'valor' => $carpeta]);
         Sanctum::actingAs($this->admin);
-
         $turno = TurnoCaja::create(['usuario_id' => $this->admin->id, 'numero_dia' => 1, 'fecha_apertura' => '2026-12-02 08:00:00', 'monto_inicial' => 0, 'estado' => 'abierto']);
         $venta = Venta::forceCreate(['numero_ticket' => 1, 'numero_dia' => 1, 'turno_id' => $turno->id, 'usuario_id' => $this->admin->id, 'total' => 3000, 'estado' => 'completada']);
         PagoVenta::forceCreate(['venta_id' => $venta->id, 'metodo_pago' => 'efectivo', 'monto' => 2000]);
@@ -45,23 +44,24 @@ class ReporteTurnoCsvTest extends TestCase
             $mock->shouldReceive('artisan')->once()->with('cajapos:reporte-turno', (string) $turno->id);
         });
         $this->postJson("/api/turnos/{$turno->id}/cerrar", ['total_efectivo_contado' => 500])->assertStatus(200);
+        $this->assertDirectoryDoesNotExist($carpeta, 'El reporte no se genera dentro de la petición del cierre');
 
         // Lo que haría ese proceso
         try {
             $this->artisan('cajapos:reporte-turno', ['turno' => $turno->id])->assertExitCode(0);
-            $lineas = explode("\n", trim(File::get("{$carpeta}/turno_2026-12-02_1.csv")));
+            $lineas = explode("\n", trim(File::get("{$carpeta}/reporte_2026-12-02.csv")));
+            $this->assertFileDoesNotExist("{$carpeta}/turno_2026-12-02_1.csv");
         } finally {
             File::deleteDirectory($carpeta);
         }
 
-        $this->assertSame("\xEF\xBB\xBFtipo;numero;fecha;hora;usuario;cliente;concepto;estado;total;efectivo;tarjeta;sinpe;credito", $lineas[0]);
-        $this->assertCount(4, $lineas);
-        $this->assertStringStartsWith('venta;1;', $lineas[1]);
+        $this->assertSame("\xEF\xBB\xBFturno;tipo;numero;fecha;hora;usuario;cliente;concepto;estado;total;efectivo;tarjeta;sinpe;credito", $lineas[0]);
+        // El ticket que quedó en espera se descarta al cerrar: no es una venta y no aparece
+        $this->assertCount(3, $lineas);
+        $this->assertStringStartsWith('1;venta;1;', $lineas[1]);
         $this->assertStringEndsWith(';completada;3000;2000;0;1000;0', $lineas[1]);
-        // El tiquete en espera se anula al cerrar y queda con su motivo
-        $this->assertStringContainsString(';anulada;500;', $lineas[2]);
-        $this->assertStringStartsWith('salida;', $lineas[3]);
+        $this->assertStringStartsWith('1;salida;', $lineas[2]);
         // fputcsv pone comillas a los textos con espacios: es CSV válido
-        $this->assertStringEndsWith(';"Pago de hielo";;1500,75;1500,75;0;0;0', $lineas[3]);
+        $this->assertStringEndsWith(';"Pago de hielo";;1500,75;1500,75;0;0;0', $lineas[2]);
     }
 }

@@ -770,7 +770,7 @@ export const ModuloConfiguracion: React.FC = () => {
                     value={formConfig['ruta_reportes_csv'] || ''}
                     onChange={(e) => setFormConfig({ ...formConfig, ruta_reportes_csv: e.target.value })}
                   />
-                  <div className="form-text">Al cerrar cada turno se guarda aquí su reporte (turno_fecha_número.csv) para abrirlo en Excel.</div>
+                  <div className="form-text">Al cerrar cada turno se actualiza aquí el reporte del día (reporte_AAAA-MM-DD.csv), con todos los turnos de ese día, para abrirlo en Excel.</div>
                 </div>
                 <BotonAccion
                   type="button"

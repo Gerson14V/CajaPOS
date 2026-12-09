@@ -27,7 +27,7 @@ Artisan::command('cajapos:respaldo {motivo=manual}', function (BackupService $re
     return 0;
 })->purpose('Copia completa de la base de datos (carpeta local + USB), conserva los últimos 30');
 
-// Lo lanza el cierre de turno como proceso aparte
+// Lo lanza el cierre de turno como proceso aparte: regenera el reporte del día en que abrió ese turno
 Artisan::command('cajapos:reporte-turno {turno}', function (ReporteTurnoService $reportes, string $turno) {
     $modelo = TurnoCaja::find($turno);
     if (! $modelo) {
@@ -39,14 +39,14 @@ Artisan::command('cajapos:reporte-turno {turno}', function (ReporteTurnoService 
     try {
         $this->info('Reporte guardado en '.$reportes->generarCsv($modelo));
     } catch (Throwable $e) {
-        Log::error("No se pudo generar el CSV del turno {$turno}: ".$e->getMessage());
+        Log::error("No se pudo generar el reporte CSV del día del turno {$turno}: ".$e->getMessage());
         $this->error('No se pudo generar el reporte: '.$e->getMessage());
 
         return 1;
     }
 
     return 0;
-})->purpose('CSV del turno (ventas y movimientos de caja) en la carpeta de reportes');
+})->purpose('Reporte CSV del día del turno (todos sus turnos: ventas y movimientos de caja) en la carpeta de reportes');
 
 // Lo lanza Configuración > Productos CSV como proceso aparte
 Artisan::command('cajapos:productos-csv {accion} {usuario?}', function (ProductosCsvService $productosCsv, string $accion, ?string $usuario = null) {
