@@ -54,7 +54,7 @@ frontend repite algunas para responder al instante, pero el servidor vuelve a va
 | La importación CSV **no cambia las existencias de productos que ya existen** (la vista previa lo avisa). | `ProductosCsvService::validarFila` y `aplicar`. |
 | Importar: código, nombre y precio de venta son obligatorios; existencias enteras de 0 o más; precios de 0 o más en cualquier formato (`1.500,50`, `1,500.50`, `₡1 500`); un código repetido en el archivo es error; una sola fila con error impide aplicar. Departamentos iguales sin importar mayúsculas ni tildes. | `ProductosCsvService::analizar`, `validarFila`. |
 | Importar: campos sin asignar toman valores por defecto (departamento General o el que ya tiene, costo 0, controlar existencias solo si el archivo las trae, activo sí). Antes de aplicar se respalda la base. | `ProductosCsvService`. |
-| El reporte CSV del día reúne los turnos **abiertos** ese día (un turno que pasa la medianoche es del día de apertura) y se regenera completo en cada cierre. | `ReporteTurnoService::generarCsvDia`. |
+| El Excel diario tiene una fila por día de **apertura** de turno (un turno que pasa la medianoche es del día de apertura), con las ventas completadas y el arqueo sumados de todos sus turnos cerrados. Estado: contado − esperado redondeado a céntimos: menor a 0 faltante, 0 exacto, mayor a 0 sobrante. Se regenera completo en cada cierre. | `ExcelDiarioService::filas`. |
 | Un producto inactivo no se puede vender. | `VentaService`. |
 | "Por agotarse" = controla existencias y quedan `max(5, stock_minimo)` o menos; "agotado" = 0. | `ModuloProductosInventario`, botones rápidos. |
 | Códigos cortos: `01`–`99` para teclear rápido; un dígito suelto se completa con 0. | `Producto::siguienteCodigoCortoDisponible`, `ModuloVentas`. |

@@ -39,9 +39,12 @@ NOVEDADES
 - Respaldos en segundo plano: al iniciar, al cerrar cada turno, una vez
   al dia y con el boton Configuracion > Respaldos (se conservan 30, en la
   PC y en la USB si esta conectada).
-- Reporte CSV del dia: un solo archivo por dia (reporte_AAAA-MM-DD.csv) con
-  todos los turnos, se actualiza al cerrar cada turno (carpeta en
-  Configuracion > Respaldos). Los reportes viejos por turno no se borran.
+- Excel diario Ventas_Diarias_CajaPOS.xlsx, como el de PanPOS: una fila por
+  dia con ventas, efectivo esperado y contado y estado de caja (faltante,
+  exacto o sobrante). Se actualiza al cerrar cada turno; la carpeta y el
+  boton "Regenerar Excel diario" estan en Configuracion > Respaldos. Si el
+  archivo esta abierto en Excel, cierrelo: el siguiente cierre lo actualiza.
+  Los reportes CSV viejos no se borran.
 - Exportar e importar el catalogo de productos en CSV con vista previa
   (Configuracion > Productos CSV). Ahora tambien desde otro sistema o
   desde Excel: se elige que columna es cada dato y se respalda la base

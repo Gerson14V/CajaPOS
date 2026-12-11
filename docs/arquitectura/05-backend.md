@@ -132,6 +132,7 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 | DELETE | `configuracion/logo` | `UsuarioConfigController@eliminarLogo` | Quita el logo. |
 | POST | `sistema/asistente` | `UsuarioConfigController@completarAsistente` | Completa el asistente de primer arranque. |
 | GET | `inventario/movimientos` | `ProductoController@historialMovimientos` | Últimos 200 movimientos de kardex. |
+| POST | `sistema/excel-diario` | `ReporteBackupController@regenerarExcelDiario` | Lanza `cajapos:excel-diario` (202). |
 | POST | `sistema/backup` | `ReporteBackupController@ejecutarBackupManual` | Lanza un respaldo manual (202). |
 | GET | `productos-csv/tarea` | `ProductoCsvController@tarea` | Estado de la tarea CSV en curso o terminada. |
 | POST | `productos-csv/exportar` | `ProductoCsvController@exportar` | Lanza la exportación (202). |
@@ -148,7 +149,7 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 | Comando | Lo lanza | Qué hace |
 |---|---|---|
 | `cajapos:respaldo {motivo=manual}` | Cierre de turno, botón de Configuración, respaldo diario y lanzador de Windows | `BackupService::ejecutar`. El motivo debe cumplir `^[a-z_]{1,20}$` porque va en el nombre del archivo. |
-| `cajapos:reporte-turno {turno}` | Cierre de turno | `ReporteTurnoService::generarCsv`: regenera el reporte del día en que abrió ese turno. |
+| `cajapos:excel-diario` | Cierre de turno y botón de Configuración | `ExcelDiarioService::generar`: regenera el Excel diario completo. Sale con 1 si quedó pendiente o falló. |
 | `cajapos:productos-csv {accion} {usuario?}` | Configuración › Productos CSV | `ProductosCsvService::ejecutar` (`exportar`, `analizar` o `aplicar`). |
 
 ## Controladores
@@ -201,7 +202,8 @@ descritos en la tabla. Detalles:
 ### `TurnoCajaController`
 `index`, `fechasDisponibles`, `resumenDia`, `turnoActivo`, `abrir`, `resumen`, `efectivoDisponible`,
 `registrarMovimiento` y `cerrar`. Tras `cerrarTurno` lanza dos procesos aparte, `cajapos:respaldo cierre_turno`
-y `cajapos:reporte-turno {id}`, y responde sin esperarlos.
+y `cajapos:excel-diario`, y responde sin esperarlos. Si el Excel no se puede lanzar, lo anota en el log: el turno ya
+quedó cerrado.
 
 ### `VentaController`
 - **`index()`**: ventas con detalles, pagos, cliente, usuario y quién anuló. `fecha` filtra por día
@@ -336,15 +338,21 @@ Importa desde el formato de CajaPOS, la tabla de productos de PanPOS, otro siste
   Campos sin asignar: departamento "General" (o el que ya tiene), costo 0, existencias 0, controlar
   existencias solo si el archivo trae esa columna, activo sí.
 
-### `ReporteTurnoService`
-- **`carpeta()`**: `ruta_reportes_csv` o `storage/app/reportes`.
-- **`generarCsv(TurnoCaja)`**: regenera el reporte del día en que se **abrió** el turno.
-- **`generarCsvDia(string $fecha)`**: `reporte_AAAA-MM-DD.csv` con todos los turnos cerrados abiertos ese
-  día, en orden; por turno, una fila por venta (sin tickets en espera ni los descartados al cerrar) y por
-  movimiento de caja, con la columna `turno` al inicio y columnas por método de pago. Se regenera completo
-  desde la base: escribe `reporte_AAAA-MM-DD_pendiente.csv` y lo renombra. Si no puede reemplazar el
-  definitivo (abierto en Excel) deja el pendiente, lo anota en el log y devuelve su ruta; si la carpeta
-  configurada no se puede crear, usa `storage/app/reportes`.
+### `ExcelDiarioService`
+Excel diario `Ventas_Diarias_CajaPOS.xlsx`, con el diseño del de PanPOS.
+- **`filas()`**: una fila por día, según la **fecha de apertura** de los turnos cerrados: ventas (lo cobrado
+  en ventas completadas, mismo criterio que el corte), efectivo esperado y contado sumados de todos los
+  turnos del día, diferencia redondeada a céntimos y estado `FALTANTE`, `EXACTO` o `SOBRANTE`.
+- **`textoEstado()`**: `FALTANTE (₡X)`, `EXACTO (₡0.00)`, `SOBRANTE (₡X)`.
+- **`carpeta()`**: `ruta_excel_diario` o la carpeta de reportes (`CsvService::carpetaReportes`).
+- **`generar()`**: escribe el `.xlsx` (ZipArchive, sin librerías) como `…_pendiente.xlsx` y lo renombra. Si
+  no puede reemplazar el definitivo (abierto en Excel) deja el pendiente; si la carpeta no se puede usar,
+  guarda en `storage/app/reportes`. Guarda el resultado (`ok`, `aviso`, `pendiente`) en
+  `excel_diario_estado`, que Configuración muestra.
+- **`registrarError()`**: anota en el log y en `excel_diario_estado` un fallo inesperado.
+- Hoja: título combinado (azul oscuro, blanco en negrita), línea "Última actualización automática",
+  encabezados, filas con fecha `dd/mm/yyyy` y montos `"₡"#,##0.00`, estado con relleno rojo, verde o
+  amarillo, y `TOTAL ACUMULADO`. Fuente Segoe UI, bordes finos.
 
 ### `CsvService`
 Formato común de todos los CSV: **UTF-8 con BOM** (Excel en español reconoce tildes), separador `;` y coma

@@ -39,7 +39,7 @@ flowchart LR
 4. **Hardware modesto** → SQLite, sin librerías pesadas, navegador con opciones de bajo consumo, OPcache.
 5. **Una sola caja y genérico** → un turno abierto a la vez, arranque vacío y asistente de configuración.
 
-**Calidad.** 111 pruebas de feature (PHPUnit), TypeScript estricto, ESLint y Pint.
+**Calidad.** 122 pruebas de feature (PHPUnit), TypeScript estricto, ESLint y Pint.
 
 ## Índice
 

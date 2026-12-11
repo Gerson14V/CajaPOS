@@ -48,7 +48,7 @@ CajaPOS/
 │   │       ├── InventarioService.php         Único camino para cambiar existencias (kardex).
 │   │       ├── BackupService.php             Respaldos VACUUM INTO, rotación, USB.
 │   │       ├── ProductosCsvService.php       Exportar e importar el catálogo (cualquier sistema, asignar columnas).
-│   │       ├── ReporteTurnoService.php       Reporte CSV diario (todos los turnos del día).
+│   │       ├── ExcelDiarioService.php        Excel diario Ventas_Diarias_CajaPOS.xlsx (ZipArchive, sin librerías).
 │   │       ├── CsvService.php                Formato CSV común y lector flexible (codificación, separador).
 │   │       ├── AsistenteService.php          Asistente de primer arranque.
 │   │       ├── LogoService.php               Logo del negocio.
@@ -77,11 +77,11 @@ CajaPOS/
 │   ├── routes/
 │   │   ├── api.php               Todas las rutas /api (ver tabla en 05-backend).
 │   │   ├── web.php               Cualquier ruta que no sea /api → public/pos.html.
-│   │   └── console.php           Comandos cajapos:respaldo, cajapos:reporte-turno, cajapos:productos-csv.
+│   │   └── console.php           Comandos cajapos:respaldo, cajapos:excel-diario, cajapos:productos-csv.
 │   ├── storage/**/.gitignore     Mantienen la estructura de storage/ vacía en git.
 │   └── tests/
 │       ├── TestCase.php          Base: simula ProcesoSegundoPlano en todas las pruebas.
-│       └── Feature/              13 archivos, 111 pruebas (ver 11-pruebas).
+│       └── Feature/              12 archivos, 122 pruebas (ver 11-pruebas).
 │
 ├── frontend/                     React 19 + TypeScript (ver 06-frontend)
 │   ├── index.html                Título "CajaPOS - Punto de venta" (el lanzador busca la ventana por él).

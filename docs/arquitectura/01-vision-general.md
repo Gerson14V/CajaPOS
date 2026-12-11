@@ -61,7 +61,7 @@ flowchart TB
             API["Laravel 13 API<br/>Controllers → Services"]
             WEB["routes/web.php → pos.html"]
         end
-        BG["php artisan (procesos aparte)<br/>respaldo · reporte CSV del día · productos CSV"]
+        BG["php artisan (procesos aparte)<br/>respaldo · Excel diario · productos CSV"]
         DB[("SQLite<br/>database.sqlite<br/>WAL + synchronous=FULL")]
         BK[("Respaldos<br/>storage/app/backups (30)")]
         USB[("USB opcional")]

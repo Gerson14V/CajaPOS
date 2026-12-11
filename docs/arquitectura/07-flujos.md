@@ -233,7 +233,7 @@ sequenceDiagram
     participant S as TurnoCajaService
     participant P as ProcesoSegundoPlano
     participant B as artisan cajapos:respaldo
-    participant R as artisan cajapos:reporte-turno
+    participant R as artisan cajapos:excel-diario
     participant DB as SQLite
     C->>UI: Salir o Corte → contar billetes
     UI->>T: GET /turnos/{id}/efectivo → "Debería haber"
@@ -244,7 +244,7 @@ sequenceDiagram
     S->>DB: esperado = fondo + ventas efectivo + entradas + abonos − salidas − préstamos
     S->>DB: diferencia = contado − esperado · estado cerrado
     T->>P: artisan cajapos:respaldo cierre_turno
-    T->>P: artisan cajapos:reporte-turno {id}
+    T->>P: artisan cajapos:excel-diario
     T-->>UI: turno cerrado (sin esperar a los procesos)
     UI->>UI: Corte: imprime el corte con GET /turnos/{id}/resumen (cifras definitivas)
     UI->>T: POST /auth/logout · vuelve al ingreso
@@ -252,8 +252,8 @@ sequenceDiagram
         B->>DB: VACUUM INTO cajapos_<fecha>_cierre_turno.sqlite, rota a 30, copia a USB
         B->>DB: ultimo_respaldo = resultado
     and
-        R->>DB: lee todos los turnos cerrados abiertos ese día
-        R->>R: escribe reporte_<fecha>_pendiente.csv y lo renombra a reporte_<fecha>.csv
+        R->>DB: ventas y arqueo de todos los turnos cerrados, por día de apertura
+        R->>R: escribe Ventas_Diarias_CajaPOS_pendiente.xlsx y lo renombra (si está abierto en Excel, avisa)
     end
 ```
 
