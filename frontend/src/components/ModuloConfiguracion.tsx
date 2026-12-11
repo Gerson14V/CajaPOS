@@ -63,7 +63,7 @@ const MENU_AJUSTES: { grupo: string; secciones: { id: SeccionConfig; nombre: str
 // Secciones que no usan el formulario general (tienen sus propios botones o solo información)
 const SIN_GUARDAR: SeccionConfig[] = ['cajeros', 'base_datos', 'productos_csv', 'cajon'];
 // Claves que se actualizan fuera del formulario general (logo, respaldos, asistente)
-const CLAVES_SOLO_LECTURA = new Set(['logo_archivo', 'ultimo_respaldo', 'ultimo_respaldo_diario', 'asistente_completado']);
+const CLAVES_SOLO_LECTURA = new Set(['logo_archivo', 'ultimo_respaldo', 'ultimo_respaldo_diario', 'asistente_completado', 'excel_diario_estado']);
 
 interface UltimoRespaldo {
   fecha: string;
@@ -71,6 +71,22 @@ interface UltimoRespaldo {
   copiado_usb?: boolean;
   error?: string;
 }
+
+// El comando del Excel diario guarda su resultado en excel_diario_estado (JSON)
+interface EstadoExcelDiario {
+  estado: 'ok' | 'aviso' | 'pendiente' | 'error';
+  ruta: string;
+  fecha: string;
+  mensaje: string;
+}
+
+const leerEstadoExcel = (valor?: string): EstadoExcelDiario | null => {
+  try {
+    return valor ? (JSON.parse(valor) as EstadoExcelDiario) : null;
+  } catch {
+    return null;
+  }
+};
 
 // El comando de respaldo guarda su resultado en la clave ultimo_respaldo (JSON)
 const leerUltimoRespaldo = (valor?: string): UltimoRespaldo | null => {
@@ -97,6 +113,8 @@ export const ModuloConfiguracion: React.FC = () => {
   const [procesandoUsuarioId, setProcesandoUsuarioId] = useState<number | null>(null);
   const [respaldando, setRespaldando] = useState(false);
   const [ultimoRespaldo, setUltimoRespaldo] = useState(() => leerUltimoRespaldo(configuracion['ultimo_respaldo']));
+  const [generandoExcel, setGenerandoExcel] = useState(false);
+  const [estadoExcel, setEstadoExcel] = useState(() => leerEstadoExcel(configuracion['excel_diario_estado']));
   const [subiendoLogo, setSubiendoLogo] = useState(false);
   const [editandoUsuario, setEditandoUsuario] = useState<Usuario | null>(null);
   const [editNombre, setEditNombre] = useState('');
@@ -326,6 +344,36 @@ export const ModuloConfiguracion: React.FC = () => {
       setErrorEdicionUsuario(mensajeError(err, 'No se pudo actualizar el usuario.'));
     } finally {
       setGuardandoEdicion(false);
+    }
+  };
+
+  const regenerarExcelDiario = async () => {
+    if (generandoExcel) return;
+    setGenerandoExcel(true);
+    try {
+      const anterior = estadoExcel?.fecha;
+      await api.post('/sistema/excel-diario');
+      if (!montadoRef.current) return;
+      // Se genera aparte: se consulta su resultado hasta que aparezca uno nuevo
+      for (let intento = 0; intento < 10; intento++) {
+        await new Promise((r) => window.setTimeout(r, 1500));
+        if (!montadoRef.current) return;
+        const res = await api.get('/configuracion');
+        if (!montadoRef.current) return;
+        const nuevo = leerEstadoExcel(res.data['excel_diario_estado']);
+        if (nuevo && nuevo.fecha !== anterior) {
+          setEstadoExcel(nuevo);
+          break;
+        }
+      }
+    } catch (err) {
+      if (montadoRef.current) {
+        setMensaje({ tipo: 'danger', texto: mensajeError(err, 'No se pudo regenerar el Excel diario.') });
+      }
+    } finally {
+      if (montadoRef.current) {
+        setGenerandoExcel(false);
+      }
     }
   };
 
@@ -770,7 +818,41 @@ export const ModuloConfiguracion: React.FC = () => {
                     value={formConfig['ruta_reportes_csv'] || ''}
                     onChange={(e) => setFormConfig({ ...formConfig, ruta_reportes_csv: e.target.value })}
                   />
-                  <div className="form-text">Al cerrar cada turno se actualiza aquí el reporte del día (reporte_AAAA-MM-DD.csv), con todos los turnos de ese día, para abrirlo en Excel.</div>
+                  <div className="form-text">Aquí se guarda el catálogo exportado desde Productos CSV.</div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label fw-semibold" htmlFor="ruta-excel-diario">Carpeta del Excel diario</label>
+                  <input
+                    id="ruta-excel-diario"
+                    className="form-control"
+                    placeholder="Vacío: la carpeta de reportes"
+                    value={formConfig['ruta_excel_diario'] || ''}
+                    onChange={(e) => setFormConfig({ ...formConfig, ruta_excel_diario: e.target.value })}
+                  />
+                  <div className="form-text">
+                    Al cerrar cada turno se actualiza aquí Ventas_Diarias_CajaPOS.xlsx: una fila por día con las ventas y el arqueo de caja.
+                  </div>
+                  {estadoExcel && estadoExcel.estado !== 'ok' && (
+                    <div className={`alert ${estadoExcel.estado === 'aviso' ? 'alert-warning' : 'alert-danger'} py-2 small fw-semibold mt-2 mb-0`} role="alert">
+                      {estadoExcel.mensaje} ({estadoExcel.fecha})
+                    </div>
+                  )}
+                  <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
+                    <BotonAccion
+                      type="button"
+                      className="btn btn-outline-primary btn-sm"
+                      cargando={generandoExcel}
+                      textoCargando="Generando Excel..."
+                      onClick={regenerarExcelDiario}
+                    >
+                      <i className="bi bi-file-earmark-spreadsheet me-1" />Regenerar Excel diario
+                    </BotonAccion>
+                    {estadoExcel?.estado === 'ok' && (
+                      <span className="small text-muted">
+                        Actualizado {estadoExcel.fecha} en <span className="text-break">{estadoExcel.ruta}</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <BotonAccion
                   type="button"
