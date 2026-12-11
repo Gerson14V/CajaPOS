@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ConfiguracionSistema;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
 
@@ -12,6 +13,18 @@ use Illuminate\Validation\ValidationException;
 class CsvService
 {
     private const BOM = "\xEF\xBB\xBF";
+
+    /** Carpeta de reportes configurada (ruta_reportes_csv) o la de CajaPOS. */
+    public function carpetaReportes(): string
+    {
+        $ruta = trim((string) ConfiguracionSistema::where('clave', 'ruta_reportes_csv')->value('valor'));
+        // Una ruta Unix en Windows viene del equipo donde se armó el instalador
+        if ($ruta === '' || (PHP_OS_FAMILY === 'Windows' && str_starts_with($ruta, '/'))) {
+            return storage_path('app/reportes');
+        }
+
+        return rtrim($ruta, '/\\');
+    }
 
     public function aTexto(array $encabezados, iterable $filas): string
     {

@@ -61,7 +61,6 @@ class ProductosCsvService
     public function __construct(
         private CsvService $csv,
         private ProcesoSegundoPlano $procesos,
-        private ReporteTurnoService $reportes,
         private BackupService $respaldos,
     ) {}
 
@@ -207,7 +206,7 @@ class ProductosCsvService
     /** Guarda el catálogo en la carpeta de reportes y devuelve la ruta del archivo. */
     public function guardarExportacion(): string
     {
-        $ruta = $this->reportes->carpeta().DIRECTORY_SEPARATOR.'productos_'.now()->format('Y-m-d_H-i-s').'.csv';
+        $ruta = $this->csv->carpetaReportes().DIRECTORY_SEPARATOR.'productos_'.now()->format('Y-m-d_H-i-s').'.csv';
         $this->csv->escribir($ruta, self::ENCABEZADOS, $this->filasExportacion());
 
         return $ruta;

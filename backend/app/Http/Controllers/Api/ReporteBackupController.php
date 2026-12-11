@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\BackupService;
+use App\Services\ProcesoSegundoPlano;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -254,5 +255,13 @@ class ReporteBackupController extends Controller
         $this->backupService->lanzarEnSegundoPlano('manual');
 
         return response()->json(['mensaje' => 'Respaldo iniciado.'], 202);
+    }
+
+    // Configuración › Respaldos: "Regenerar Excel diario"; el resultado queda en excel_diario_estado
+    public function regenerarExcelDiario(ProcesoSegundoPlano $procesos): JsonResponse
+    {
+        $procesos->artisan('cajapos:excel-diario');
+
+        return response()->json(['mensaje' => 'Excel diario en preparación.'], 202);
     }
 }

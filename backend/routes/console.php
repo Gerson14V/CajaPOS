@@ -1,11 +1,9 @@
 <?php
 
-use App\Models\TurnoCaja;
 use App\Services\BackupService;
+use App\Services\ExcelDiarioService;
 use App\Services\ProductosCsvService;
-use App\Services\ReporteTurnoService;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Log;
 
 // Lo lanzan el cierre de turno, el botón de Configuración y el lanzador de Windows
 Artisan::command('cajapos:respaldo {motivo=manual}', function (BackupService $respaldos, string $motivo) {
@@ -27,26 +25,22 @@ Artisan::command('cajapos:respaldo {motivo=manual}', function (BackupService $re
     return 0;
 })->purpose('Copia completa de la base de datos (carpeta local + USB), conserva los últimos 30');
 
-// Lo lanza el cierre de turno como proceso aparte: regenera el reporte del día en que abrió ese turno
-Artisan::command('cajapos:reporte-turno {turno}', function (ReporteTurnoService $reportes, string $turno) {
-    $modelo = TurnoCaja::find($turno);
-    if (! $modelo) {
-        $this->error("No existe el turno {$turno}.");
-
-        return 1;
-    }
-
+// Lo lanzan el cierre de turno y el botón de Configuración: regenera el Excel diario completo
+Artisan::command('cajapos:excel-diario', function (ExcelDiarioService $excel) {
     try {
-        $this->info('Reporte guardado en '.$reportes->generarCsv($modelo));
+        $resultado = $excel->generar();
     } catch (Throwable $e) {
-        Log::error("No se pudo generar el reporte CSV del día del turno {$turno}: ".$e->getMessage());
-        $this->error('No se pudo generar el reporte: '.$e->getMessage());
+        $resultado = $excel->registrarError($e);
+    }
+    if ($resultado['estado'] === 'error' || $resultado['estado'] === 'pendiente') {
+        $this->error($resultado['mensaje']);
 
         return 1;
     }
+    $this->info('Excel diario guardado en '.$resultado['ruta']);
 
     return 0;
-})->purpose('Reporte CSV del día del turno (todos sus turnos: ventas y movimientos de caja) en la carpeta de reportes');
+})->purpose('Excel diario (Ventas_Diarias_CajaPOS.xlsx): una fila por día con ventas y arqueo, en la carpeta configurada');
 
 // Lo lanza Configuración > Productos CSV como proceso aparte
 Artisan::command('cajapos:productos-csv {accion} {usuario?}', function (ProductosCsvService $productosCsv, string $accion, ?string $usuario = null) {

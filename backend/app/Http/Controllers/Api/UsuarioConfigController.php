@@ -32,6 +32,7 @@ class UsuarioConfigController extends Controller
         'ruta_respaldo_local',
         'ruta_respaldo_usb',
         'ruta_reportes_csv',
+        'ruta_excel_diario',
         'encabezado_ticket',
         'mensaje_ticket',
         'sinpe_telefono_receptor',
@@ -49,6 +50,7 @@ class UsuarioConfigController extends Controller
         'ruta_respaldo_local',
         'ruta_respaldo_usb',
         'ruta_reportes_csv',
+        'ruta_excel_diario',
     ];
 
     public function estadoPublico(): JsonResponse

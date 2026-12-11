@@ -68,6 +68,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('configuracion/logo', [UsuarioConfigController::class, 'eliminarLogo']);
         Route::get('inventario/movimientos', [ProductoController::class, 'historialMovimientos']);
         Route::post('sistema/backup', [ReporteBackupController::class, 'ejecutarBackupManual']);
+        Route::post('sistema/excel-diario', [ReporteBackupController::class, 'regenerarExcelDiario']);
         Route::get('productos-csv/tarea', [ProductoCsvController::class, 'tarea']);
         Route::post('productos-csv/exportar', [ProductoCsvController::class, 'exportar']);
         Route::post('productos-csv/subir', [ProductoCsvController::class, 'subir']);

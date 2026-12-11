@@ -9,6 +9,7 @@ use App\Services\ProcesoSegundoPlano;
 use App\Services\TurnoCajaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class TurnoCajaController extends Controller
 {
@@ -115,9 +116,14 @@ class TurnoCajaController extends Controller
             $datos['observaciones'] ?? null
         );
 
-        // Procesos aparte: el cierre responde sin esperar la copia de la base ni el CSV
+        // Procesos aparte: el cierre responde sin esperar la copia de la base ni el Excel diario
         $this->backupService->lanzarEnSegundoPlano('cierre_turno');
-        $this->procesos->artisan('cajapos:reporte-turno', (string) $turnoCerrado->id);
+        try {
+            $this->procesos->artisan('cajapos:excel-diario');
+        } catch (\Throwable $e) {
+            // El turno ya quedó cerrado: el Excel se vuelve a intentar en el próximo cierre o con el botón
+            Log::error('No se pudo lanzar el Excel diario: '.$e->getMessage());
+        }
 
         return response()->json(['turno' => $turnoCerrado]);
     }
