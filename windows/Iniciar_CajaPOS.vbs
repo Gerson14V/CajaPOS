@@ -13,7 +13,7 @@ Option Explicit
 Const PUERTO = "8000"
 Const HOST = "127.0.0.1"
 
-Dim fso, shell, base, phpExe, phpIni, appDir, url, flagActivo
+Dim fso, shell, base, phpExe, phpIni, appDir, url, flagActivo, otroPrograma
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 
@@ -25,14 +25,25 @@ url = "http://" & HOST & ":" & PUERTO
 flagActivo = base & "\servidor_activo.flag"
 
 ' ---------------------------------------------------------------------
+' Solo cuenta como listo si quien responde es CajaPOS ("app":"CajaPOS"): si otro
+' programa usa el puerto, no se le abre la ventana y se avisa (otroPrograma).
 Function ServidorResponde(timeoutMs)
     On Error Resume Next
-    Dim h
+    Dim h, respondio
+    ServidorResponde = False
     Set h = CreateObject("MSXML2.ServerXMLHTTP.6.0")
     h.setTimeouts timeoutMs, timeoutMs, timeoutMs, timeoutMs
     h.Open "GET", url & "/api/sistema/publico", False
     h.Send
-    ServidorResponde = (Err.Number = 0 And h.Status = 200)
+    respondio = (Err.Number = 0)
+    If respondio Then
+        If h.Status = 200 And InStr(1, h.responseText, """app"":""CajaPOS""", vbBinaryCompare) > 0 Then
+            ServidorResponde = True
+            otroPrograma = False
+        Else
+            otroPrograma = True
+        End If
+    End If
     Err.Clear
 End Function
 
@@ -301,7 +312,13 @@ If Not listo Then
 End If
 
 If Not listo Then
-    MsgBox "El servidor de CajaPOS no pudo iniciar." & vbCrLf & "Revise el archivo " & base & "\php_error.log", 16, "CajaPOS"
+    ' Respondio algo que no es CajaPOS y no hay un PHP de CajaPOS corriendo: el puerto es de otro programa
+    If otroPrograma And ProcesosServidor() = "" Then
+        MsgBox "Otro programa esta usando el puerto " & PUERTO & " de esta computadora, asi que CajaPOS no puede iniciar." & vbCrLf & _
+               "Cierre ese programa y vuelva a abrir CajaPOS.", 16, "CajaPOS"
+    Else
+        MsgBox "El servidor de CajaPOS no pudo iniciar." & vbCrLf & "Revise el archivo " & base & "\php_error.log", 16, "CajaPOS"
+    End If
     WScript.Quit 1
 End If
 

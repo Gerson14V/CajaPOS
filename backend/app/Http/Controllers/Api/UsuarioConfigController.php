@@ -74,6 +74,8 @@ class UsuarioConfigController extends Controller
             ->first();
 
         return response()->json([
+            // El lanzador de Windows abre la ventana solo si quien responde en el puerto es CajaPOS
+            'app' => 'CajaPOS',
             'configuracion' => $config,
             'turno_activo' => $turno,
             'ultimo_cierre' => $ultimoCierre,
