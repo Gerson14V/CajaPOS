@@ -54,3 +54,17 @@ test('S-DES-03: cajero desactivado por el admin durante su turno vuelve al ingre
   await expect(page.getByRole('heading', { name: /Ingresar a la caja/ })).toBeVisible();
   expect((await api(null, 'POST', '/auth/login', { username: 'cajero', password: 'cajero-e2e' })).status).toBe(422);
 });
+
+test('S-DES-05: turno cerrado desde otra sesión mientras el cajero vende: avisa y pide abrir turno', async ({ page }) => {
+  await crearProducto(t.admin, { codigo_barras: '7441001', nombre: 'Arroz' });
+  await entrar(page, t.cajero);
+  await escanear(page, '7441001');
+  const turno = (await api(t.admin, 'GET', '/turnos/activo')).datos.turno_activo;
+  expect((await api(t.admin, 'POST', `/turnos/${turno.id}/cerrar`, { total_efectivo_contado: 10000 })).status).toBe(200);
+  await page.keyboard.press('F12');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/turno de caja se encuentra cerrado/)).toBeVisible();
+  // La caja se entera de que el turno ya no está abierto y pide abrir uno nuevo
+  await expect(page.getByRole('heading', { name: 'Abrir turno' })).toBeVisible();
+  expect((await api(t.admin, 'GET', '/ventas')).datos).toHaveLength(0);
+});

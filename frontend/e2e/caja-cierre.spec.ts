@@ -103,9 +103,11 @@ test('S-CIE-03, S-CIE-04: cierre con sobrante desde el ingreso y dos turnos el m
   await expect(page.getByRole('heading', { name: 'Abrir turno' })).toBeVisible();
   // La apertura viene con lo que dejó el turno anterior
   await expect(page.getByLabel('Fondo inicial')).toHaveValue('10100');
-  responderDialogos(page);
+  // Recién cerrado para abrir otro: no pregunta "ya se cerró un turno hoy"
+  const dialogos = responderDialogos(page);
   await page.getByRole('button', { name: /Abrir turno y vender/ }).click();
   await expect(page.getByRole('toolbar', { name: 'Funciones de caja' })).toContainText('Turno 2');
+  expect(dialogos).toEqual([]);
   await venderEfectivo(page);
 
   const turnos = (await api(t.admin, 'GET', '/turnos')).datos;

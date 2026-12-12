@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\ConfiguracionSistema;
+use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -50,5 +53,22 @@ class WindowsTest extends TestCase
         $this->assertStringContainsString('ExecutablePath', $this->script('windows/actualizacion/actualizar_cajapos.ps1'));
         $this->assertStringContainsString('ExecutablePath', $this->script('windows/CajaPOS_Setup.iss'));
         $this->assertStringNotContainsString('/IM php.exe', $this->script('windows/CajaPOS_Setup.iss'));
+    }
+
+    /** S-WIN-07: Impresión silenciosa crea o borra la marca que el lanzador usa para --kiosk-printing. */
+    public function test_impresion_silenciosa_crea_y_borra_la_marca_del_lanzador(): void
+    {
+        ConfiguracionSistema::updateOrCreate(['clave' => 'asistente_completado'], ['valor' => '1']);
+        Sanctum::actingAs(Usuario::create(['nombre' => 'Admin', 'username' => 'admin', 'password' => 'clave-admin', 'rol' => 'admin', 'activo' => true]));
+        $marca = dirname(base_path()).DIRECTORY_SEPARATOR.'impresion_silenciosa.activar';
+        $existia = File::exists($marca);
+        try {
+            $this->putJson('/api/configuracion', ['configuraciones' => ['impresion_silenciosa' => '1']])->assertOk();
+            $this->assertFileExists($marca);
+            $this->putJson('/api/configuracion', ['configuraciones' => ['impresion_silenciosa' => '0']])->assertOk();
+            $this->assertFileDoesNotExist($marca);
+        } finally {
+            $existia ? File::put($marca, '') : File::delete($marca);
+        }
     }
 }

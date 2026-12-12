@@ -59,7 +59,12 @@ test('S-TIQ-01: tiquete automático de 58 mm con la leyenda y sin el logo', asyn
   await seccion(page, 'Datos y logo');
   await page.locator('input[type=file]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
   await expect.poll(async () => (await api(t.admin, 'GET', '/configuracion')).datos.logo_archivo).toBeTruthy();
+  await campo(page, 'Cédula Física / Jurídica').fill('3-101-123456');
+  await campo(page, 'Teléfono').first().fill('2222-3333');
+  await campo(page, 'Dirección').fill('100 m norte de la iglesia');
+  await guardar(page);
   await seccion(page, 'Tiquete');
+  await campo(page, 'Lema / Encabezado del Ticket').fill('Lo mejor del barrio');
   await campo(page, 'Mensaje de Agradecimiento').fill('¡Pura vida, vuelva pronto!');
   await guardar(page);
   await seccion(page, 'Impresora');
@@ -77,6 +82,10 @@ test('S-TIQ-01: tiquete automático de 58 mm con la leyenda y sin el logo', asyn
   const tiquete = (await impresiones(page)).at(-1)!;
   expect(tiquete).toContain('Comprobante interno - no válido como factura');
   expect(tiquete).toContain('¡Pura vida, vuelva pronto!');
+  expect(tiquete).toContain('Lo mejor del barrio');
+  expect(tiquete).toContain('3-101-123456');
+  expect(tiquete).toContain('2222-3333');
+  expect(tiquete).toContain('100 m norte de la iglesia');
   expect(tiquete).toContain('Pulpería de prueba');
   expect(tiquete).toMatch(/58mm/);
   expect(tiquete).toMatch(/2[\s.,]?500,00/);
