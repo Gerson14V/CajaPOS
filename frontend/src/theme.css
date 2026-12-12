@@ -1677,6 +1677,40 @@ kbd {
   }
 }
 
+/* Cierre de turno en el Corte: bloque a todo el ancho, debajo de los reportes */
+.cajapos-panel.is-abajo {
+  flex-shrink: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+/* El Corte se desplaza como una página: el reporte y sus tablas muestran todo su contenido
+   en lugar de encogerse a una caja con barra propia cuando el cierre queda debajo */
+.cajapos-pagina-desplazable > .cajapos-corte-hoja {
+  flex-shrink: 0;
+}
+
+.cajapos-corte-hoja .cajapos-lista {
+  flex: none;
+}
+
+.cajapos-panel.is-abajo form {
+  overflow: visible;
+}
+
+.cajapos-panel.is-abajo .cajapos-conteo {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.cajapos-panel.is-abajo .cajapos-cuadre {
+  margin-bottom: 0;
+}
+
+.cajapos-panel.is-abajo .cajapos-btn-grande {
+  align-self: flex-end;
+  min-width: 320px;
+}
+
 /* En el panel lateral (380 px) los montos del cuadre van más pequeños */
 .cajapos-panel .cajapos-cuadre-caja b,
 .cajapos-panel .cajapos-cuadre-caja input {

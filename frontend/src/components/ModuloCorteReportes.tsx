@@ -468,7 +468,7 @@ export const ModuloCorteReportes: React.FC = () => {
         )}
       </div>
 
-      <div className={`cajapos-pagina-cuerpo${vista === 'corte' && mostrarCierreDeCajero ? '' : ' is-sin-panel'}`}>
+      <div className="cajapos-pagina-cuerpo is-sin-panel">
         <div className="cajapos-pagina-centro cajapos-pagina-desplazable">
           {mensaje && (
             <div className={`alert alert-${mensaje.tipo} alert-dismissible py-2 mb-0 no-print`}>
@@ -627,7 +627,7 @@ export const ModuloCorteReportes: React.FC = () => {
                             <th>Cajero</th>
                             <th>Horario</th>
                             <th className="text-end">Fondo</th>
-                            <th>Al abrir</th>
+                            <th className="text-center">Al abrir</th>
                             <th className="text-end">Debería haber</th>
                             <th className="text-end">Contado</th>
                             <th className="text-end">Dejó en caja</th>
@@ -641,7 +641,7 @@ export const ModuloCorteReportes: React.FC = () => {
                               <td>{t.cajero || '—'}</td>
                               <td>{momento(t.fecha_apertura)} a {t.estado === 'abierto' ? 'ahora' : momento(t.fecha_cierre)}</td>
                               <td className="text-end">{colones(t.monto_inicial)}</td>
-                              <td>
+                              <td className="text-center">
                                 {Number(t.diferencia_apertura ?? 0) === 0 ? (
                                   '—'
                                 ) : (
@@ -717,6 +717,121 @@ export const ModuloCorteReportes: React.FC = () => {
                     </table>
                   </section>
                 </div>
+              )}
+
+              {/* Cierre de turno: último bloque, debajo de los reportes y movimientos */}
+              {mostrarCierreDeCajero && turno && (
+                <aside className="cajapos-panel is-abajo no-print" aria-label="Cerrar turno">
+                  <form className="d-flex flex-column gap-3" onSubmit={cerrarTurnoDefinitivo}>
+                    <h2 className="cajapos-panel-titulo">Cerrar turno {numeroTurno(turno)}</h2>
+
+                    <button
+                      type="button"
+                      className={`cajapos-funcion justify-content-between${mostrarConteo ? ' is-activo' : ''}`}
+                      aria-expanded={mostrarConteo}
+                      onClick={() => {
+                        // Al abrir el conteo se recalcula el efectivo esperado con las últimas ventas
+                        if (!mostrarConteo) recargarCorteActual();
+                        setMostrarConteo(!mostrarConteo);
+                      }}
+                    >
+                      <span>
+                        <i className="bi bi-cash-stack me-2" aria-hidden="true" />Contar billetes y monedas
+                      </span>
+                      <i className={`bi ${mostrarConteo ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
+                    </button>
+
+                    {mostrarConteo && (
+                      <div className="cajapos-conteo">
+                        {DENOMINACIONES_CR.map((d) => {
+                          return (
+                            <label key={d.valor} className="cajapos-denominacion">
+                              <span>₡{d.valor.toLocaleString('es-CR')}</span>
+                              <input
+                                type="number"
+                                min="0"
+                                className="form-control form-control-sm text-center fw-bold"
+                                placeholder="0"
+                                aria-label={`Cantidad de ${d.tipo.toLowerCase()}s de ₡${d.valor.toLocaleString('es-CR')}`}
+                                value={conteoDenominaciones[d.valor] || ''}
+                                onKeyDown={(e) => {
+                                  if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                                }}
+                                onChange={(e) => setConteoDenominaciones({ ...conteoDenominaciones, [d.valor]: e.target.value })}
+                              />
+                            </label>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-link p-0 text-start"
+                          onClick={() => {
+                            setConteoDenominaciones({});
+                            setEfectivoContadoManual('');
+                          }}
+                        >
+                          Borrar conteo
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="cajapos-cuadre mb-0">
+                      <div className="cajapos-cuadre-caja">
+                        <span>Debería haber</span>
+                        <b className="num">{colones(esperado)}</b>
+                      </div>
+                      {hayDenominacionesLlenas ? (
+                        <div className="cajapos-cuadre-caja is-entrada">
+                          <span>Contado</span>
+                          <b className="num">{colones(totalPorDenominaciones)}</b>
+                        </div>
+                      ) : (
+                        <label className="cajapos-cuadre-caja is-entrada">
+                          <span>Contado</span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            className="num"
+                            placeholder="₡0"
+                            value={efectivoContadoManual}
+                            onKeyDown={(e) => {
+                              if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                            }}
+                            onChange={(e) => setEfectivoContadoManual(e.target.value)}
+                          />
+                        </label>
+                      )}
+                    </div>
+
+                    {diferenciaVista !== null && (
+                      <div className={`cajapos-diferencia mb-0 ${diferenciaVista === 0 ? 'is-cuadra' : diferenciaVista > 0 ? 'is-sobra' : 'is-falta'}`} role="status">
+                        <span>{diferenciaVista === 0 ? 'La caja cuadra' : diferenciaVista > 0 ? 'Sobran' : 'Faltan'}</span>
+                        {diferenciaVista !== 0 && <b className="num">₡{Math.abs(diferenciaVista).toLocaleString('es-CR')}</b>}
+                      </div>
+                    )}
+
+                    <DejarEnCaja contado={efectivoContadoFinal} dejar={dejarEnCaja} alCambiar={setDejarEnCaja} />
+
+                    <input
+                      className="form-control"
+                      placeholder="Observaciones (opcional)"
+                      aria-label="Observaciones del cierre"
+                      value={observaciones}
+                      onChange={(e) => setObservaciones(e.target.value)}
+                    />
+
+                    <BotonAccion
+                      type="submit"
+                      className="btn btn-primary cajapos-btn-grande mt-auto"
+                      disabled={efectivoContadoFinal === null || dejadoInvalido(efectivoContadoFinal, dejarEnCaja)}
+                      cargando={cerrando}
+                      textoCargando="Cerrando y respaldando..."
+                    >
+                      Cerrar turno y salir<kbd>Enter</kbd>
+                    </BotonAccion>
+                  </form>
+                </aside>
               )}
             </>
           )}
@@ -852,120 +967,6 @@ export const ModuloCorteReportes: React.FC = () => {
             </>
           )}
         </div>
-
-        {vista === 'corte' && mostrarCierreDeCajero && turno && (
-          <aside className="cajapos-panel no-print" aria-label="Cerrar turno">
-            <form className="d-flex flex-column gap-3 h-100" onSubmit={cerrarTurnoDefinitivo}>
-              <h2 className="cajapos-panel-titulo">Cerrar turno {numeroTurno(turno)}</h2>
-
-              <button
-                type="button"
-                className={`cajapos-funcion justify-content-between${mostrarConteo ? ' is-activo' : ''}`}
-                aria-expanded={mostrarConteo}
-                onClick={() => {
-                  // Al abrir el conteo se recalcula el efectivo esperado con las últimas ventas
-                  if (!mostrarConteo) recargarCorteActual();
-                  setMostrarConteo(!mostrarConteo);
-                }}
-              >
-                <span>
-                  <i className="bi bi-cash-stack me-2" aria-hidden="true" />Contar billetes y monedas
-                </span>
-                <i className={`bi ${mostrarConteo ? 'bi-chevron-up' : 'bi-chevron-down'}`} aria-hidden="true" />
-              </button>
-
-              {mostrarConteo && (
-                <div className="cajapos-conteo">
-                  {DENOMINACIONES_CR.map((d) => {
-                    return (
-                      <label key={d.valor} className="cajapos-denominacion">
-                        <span>₡{d.valor.toLocaleString('es-CR')}</span>
-                        <input
-                          type="number"
-                          min="0"
-                          className="form-control form-control-sm text-center fw-bold"
-                          placeholder="0"
-                          aria-label={`Cantidad de ${d.tipo.toLowerCase()}s de ₡${d.valor.toLocaleString('es-CR')}`}
-                          value={conteoDenominaciones[d.valor] || ''}
-                          onKeyDown={(e) => {
-                            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                          }}
-                          onChange={(e) => setConteoDenominaciones({ ...conteoDenominaciones, [d.valor]: e.target.value })}
-                        />
-                      </label>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-link p-0 text-start"
-                    onClick={() => {
-                      setConteoDenominaciones({});
-                      setEfectivoContadoManual('');
-                    }}
-                  >
-                    Borrar conteo
-                  </button>
-                </div>
-              )}
-
-              <div className="cajapos-cuadre mb-0">
-                <div className="cajapos-cuadre-caja">
-                  <span>Debería haber</span>
-                  <b className="num">{colones(esperado)}</b>
-                </div>
-                {hayDenominacionesLlenas ? (
-                  <div className="cajapos-cuadre-caja is-entrada">
-                    <span>Contado</span>
-                    <b className="num">{colones(totalPorDenominaciones)}</b>
-                  </div>
-                ) : (
-                  <label className="cajapos-cuadre-caja is-entrada">
-                    <span>Contado</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      className="num"
-                      placeholder="₡0"
-                      value={efectivoContadoManual}
-                      onKeyDown={(e) => {
-                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
-                      }}
-                      onChange={(e) => setEfectivoContadoManual(e.target.value)}
-                    />
-                  </label>
-                )}
-              </div>
-
-              {diferenciaVista !== null && (
-                <div className={`cajapos-diferencia mb-0 ${diferenciaVista === 0 ? 'is-cuadra' : diferenciaVista > 0 ? 'is-sobra' : 'is-falta'}`} role="status">
-                  <span>{diferenciaVista === 0 ? 'La caja cuadra' : diferenciaVista > 0 ? 'Sobran' : 'Faltan'}</span>
-                  {diferenciaVista !== 0 && <b className="num">₡{Math.abs(diferenciaVista).toLocaleString('es-CR')}</b>}
-                </div>
-              )}
-
-              <DejarEnCaja contado={efectivoContadoFinal} dejar={dejarEnCaja} alCambiar={setDejarEnCaja} />
-
-              <input
-                className="form-control"
-                placeholder="Observaciones (opcional)"
-                aria-label="Observaciones del cierre"
-                value={observaciones}
-                onChange={(e) => setObservaciones(e.target.value)}
-              />
-
-              <BotonAccion
-                type="submit"
-                className="btn btn-primary cajapos-btn-grande mt-auto"
-                disabled={efectivoContadoFinal === null || dejadoInvalido(efectivoContadoFinal, dejarEnCaja)}
-                cargando={cerrando}
-                textoCargando="Cerrando y respaldando..."
-              >
-                Cerrar turno y salir<kbd>Enter</kbd>
-              </BotonAccion>
-            </form>
-          </aside>
-        )}
       </div>
     </div>
   );
