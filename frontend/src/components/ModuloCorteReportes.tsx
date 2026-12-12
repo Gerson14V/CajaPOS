@@ -3,6 +3,8 @@ import { usePos } from '../context/PosContext';
 import { api, mensajeError } from '../api/client';
 import { fechaLocalISO } from '../utils/fechaLocal';
 import { BotonAccion } from './BotonAccion';
+import { DejarEnCaja } from './CuadreCaja';
+import { datosDejado, dejadoInvalido } from '../utils/dejadoCaja';
 import { imprimirCorte, numeroTicket, numeroTurno } from '../utils/ticket';
 import type { ReportePeriodo, ResumenCorte } from '../types/reportes';
 
@@ -79,6 +81,7 @@ export const ModuloCorteReportes: React.FC = () => {
   const [conteoDenominaciones, setConteoDenominaciones] = useState<Record<number, string>>({});
   const [efectivoContadoManual, setEfectivoContadoManual] = useState<string>('');
   const [observaciones, setObservaciones] = useState('');
+  const [dejarEnCaja, setDejarEnCaja] = useState('');
   const [cerrando, setCerrando] = useState(false);
   const [cargandoCorte, setCargandoCorte] = useState(false);
   // Evita que una respuesta lenta de un corte o reporte anterior reemplace al actual
@@ -221,7 +224,7 @@ export const ModuloCorteReportes: React.FC = () => {
 
   const cerrarTurnoDefinitivo = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!turno || efectivoContadoFinal === null || cerrando) return;
+    if (!turno || efectivoContadoFinal === null || cerrando || dejadoInvalido(efectivoContadoFinal, dejarEnCaja)) return;
     if (!window.confirm(`¿Confirmar CIERRE DE CAJA con ₡${efectivoContadoFinal.toLocaleString('es-CR')} contados en gaveta?`)) return;
 
     setCerrando(true);
@@ -230,6 +233,7 @@ export const ModuloCorteReportes: React.FC = () => {
         `/turnos/${turno.id}/cerrar`,
         {
           total_efectivo_contado: efectivoContadoFinal,
+          ...datosDejado(dejarEnCaja),
           observaciones: observaciones || (hayDenominacionesLlenas ? 'Cierre con conteo de billetes y monedas' : ''),
         },
         { timeout: 60000 }
@@ -554,6 +558,12 @@ export const ModuloCorteReportes: React.FC = () => {
                       <div className="cajapos-libro-fila"><span>Salidas (F8)</span><span className="num cajapos-monto-suma">− {colones(corte.gaveta_efectivo.salidas_efectivo)}</span></div>
                       <div className="cajapos-libro-fila"><span>Préstamos a clientes</span><span className="num cajapos-monto-suma">− {colones(corte.gaveta_efectivo.prestamos_efectivo)}</span></div>
                       <div className="cajapos-libro-fila is-resultado"><span>Debería haber</span><span className="num">{colones(esperado)}</span></div>
+                      {Number(corte.gaveta_efectivo.retirado_caja_fuerte ?? 0) > 0 && (
+                        <div className="cajapos-libro-fila text-muted">
+                          <span>Incluye lo llevado a caja fuerte al cerrar turnos</span>
+                          <span className="num">{colones(corte.gaveta_efectivo.retirado_caja_fuerte)}</span>
+                        </div>
+                      )}
                     </section>
 
                     <section className="cajapos-libro">
@@ -600,6 +610,7 @@ export const ModuloCorteReportes: React.FC = () => {
                             <th className="text-end">Fondo</th>
                             <th className="text-end">Debería haber</th>
                             <th className="text-end">Contado</th>
+                            <th className="text-end">Dejó en caja</th>
                             <th className="text-end">Diferencia</th>
                           </tr>
                         </thead>
@@ -612,6 +623,7 @@ export const ModuloCorteReportes: React.FC = () => {
                               <td className="text-end">{colones(t.monto_inicial)}</td>
                               <td className="text-end">{t.total_efectivo_esperado === null ? '—' : colones(t.total_efectivo_esperado)}</td>
                               <td className="text-end">{t.total_efectivo_contado === null ? '—' : colones(t.total_efectivo_contado)}</td>
+                              <td className="text-end">{t.efectivo_dejado_caja === null ? '—' : colones(t.efectivo_dejado_caja)}</td>
                               <td className="text-end">
                                 {t.diferencia_arqueo === null ? (
                                   <span className="cajapos-pastilla is-abierta">En curso</span>
@@ -903,6 +915,8 @@ export const ModuloCorteReportes: React.FC = () => {
                 </div>
               )}
 
+              <DejarEnCaja contado={efectivoContadoFinal} dejar={dejarEnCaja} alCambiar={setDejarEnCaja} />
+
               <input
                 className="form-control"
                 placeholder="Observaciones (opcional)"
@@ -914,7 +928,7 @@ export const ModuloCorteReportes: React.FC = () => {
               <BotonAccion
                 type="submit"
                 className="btn btn-primary cajapos-btn-grande mt-auto"
-                disabled={efectivoContadoFinal === null}
+                disabled={efectivoContadoFinal === null || dejadoInvalido(efectivoContadoFinal, dejarEnCaja)}
                 cargando={cerrando}
                 textoCargando="Cerrando y respaldando..."
               >

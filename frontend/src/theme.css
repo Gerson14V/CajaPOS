@@ -1264,6 +1264,12 @@ kbd {
   background-color: var(--color-tarjeta);
 }
 
+.cajapos-cuadre-caja.is-error {
+  border-color: var(--color-peligro-texto);
+  background-color: var(--color-peligro-fondo);
+  color: var(--color-peligro-texto);
+}
+
 .cajapos-cuadre-caja input {
   width: 100%;
   border: 0;

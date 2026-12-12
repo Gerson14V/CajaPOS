@@ -107,13 +107,18 @@ class TurnoCajaController extends Controller
     {
         $datos = $request->validate([
             'total_efectivo_contado' => 'required|numeric|min:0',
+            // Lo que queda en la gaveta para el turno siguiente; sin enviar: todo lo contado
+            'efectivo_dejado_caja' => 'nullable|numeric|min:0|lte:total_efectivo_contado',
             'observaciones' => 'nullable|string|max:500',
+        ], [
+            'efectivo_dejado_caja.lte' => 'No se puede dejar en caja más de lo contado.',
         ]);
 
         $turnoCerrado = $this->turnoCajaService->cerrarTurno(
             $turno,
             (float) $datos['total_efectivo_contado'],
-            $datos['observaciones'] ?? null
+            $datos['observaciones'] ?? null,
+            isset($datos['efectivo_dejado_caja']) ? (float) $datos['efectivo_dejado_caja'] : null
         );
 
         // Procesos aparte: el cierre responde sin esperar la copia de la base ni el Excel diario

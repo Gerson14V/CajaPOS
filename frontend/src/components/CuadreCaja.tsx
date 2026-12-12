@@ -1,4 +1,5 @@
 import React from 'react';
+import { dejadoInvalido } from '../utils/dejadoCaja';
 
 /** Cuadre de gaveta al cerrar turno: esperado contra contado y la diferencia al momento. */
 export const CuadreCaja: React.FC<{
@@ -46,5 +47,40 @@ export const CuadreCaja: React.FC<{
         </div>
       )}
     </>
+  );
+};
+
+/** Al cerrar: cuánto queda en la gaveta para el próximo turno; el resto va a la caja fuerte. Vacío = todo lo contado. */
+export const DejarEnCaja: React.FC<{
+  contado: number | null;
+  dejar: string;
+  alCambiar: (valor: string) => void;
+}> = ({ contado, dejar, alCambiar }) => {
+  const invalido = dejadoInvalido(contado, dejar);
+  const aCajaFuerte = dejar !== '' && contado !== null && !invalido ? contado - Number(dejar) : 0;
+
+  return (
+    <div className="cajapos-cuadre">
+      <label className="cajapos-cuadre-caja is-entrada">
+        <span>Dejar en caja para el próximo turno</span>
+        <input
+          type="number"
+          min="0"
+          step="any"
+          className="num"
+          value={dejar}
+          onChange={(e) => alCambiar(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+          }}
+          placeholder={contado === null ? 'Todo lo contado' : `₡${contado.toLocaleString('es-CR')}`}
+          aria-describedby="cajapos-a-caja-fuerte"
+        />
+      </label>
+      <div id="cajapos-a-caja-fuerte" className={`cajapos-cuadre-caja${invalido ? ' is-error' : ''}`} role="status">
+        <span>{invalido ? 'Es más de lo contado' : 'A caja fuerte'}</span>
+        <b className="num">₡{aCajaFuerte.toLocaleString('es-CR')}</b>
+      </div>
+    </div>
   );
 };

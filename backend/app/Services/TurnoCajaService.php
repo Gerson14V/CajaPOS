@@ -252,6 +252,12 @@ class TurnoCajaService
         $cerradosEseDia = $turnos->filter(fn (TurnoCaja $t) => $t->estado === 'cerrado' && $t->fecha_cierre?->between($desde, $hasta));
         $cajeros = $turnos->pluck('usuario.nombre')->filter()->unique()->values()->all();
 
+        // Dato informativo: lo que se llevó a la caja fuerte al cerrar (contado − dejado en caja).
+        // Ya está dentro de lo contado de cada turno, así que no cambia el esperado ni la diferencia.
+        $bloques['gaveta_efectivo']['retirado_caja_fuerte'] = round((float) $cerradosEseDia->sum(
+            fn (TurnoCaja $t) => $t->efectivo_dejado_caja === null ? 0 : (float) $t->total_efectivo_contado - (float) $t->efectivo_dejado_caja
+        ), 2);
+
         $estado = 'cerrado';
         if ($siguenAbiertos->isNotEmpty()) {
             $estado = $desde->isToday() ? 'abierto' : 'sin_cierre';
@@ -291,6 +297,7 @@ class TurnoCajaService
                 'total_efectivo_esperado' => $t->total_efectivo_esperado !== null ? (float) $t->total_efectivo_esperado : null,
                 'total_efectivo_contado' => $t->total_efectivo_contado !== null ? (float) $t->total_efectivo_contado : null,
                 'diferencia_arqueo' => $t->diferencia_arqueo !== null ? (float) $t->diferencia_arqueo : null,
+                'efectivo_dejado_caja' => $t->efectivo_dejado_caja !== null ? (float) $t->efectivo_dejado_caja : null,
             ])->values(),
         ], $bloques);
     }
@@ -425,9 +432,17 @@ class TurnoCajaService
         ];
     }
 
-    public function cerrarTurno(TurnoCaja $turno, float $efectivoContado, ?string $observaciones = null): TurnoCaja
+    /** $efectivoDejado: lo que queda en la gaveta para el siguiente turno (null: todo lo contado); el resto va a la caja fuerte. */
+    public function cerrarTurno(TurnoCaja $turno, float $efectivoContado, ?string $observaciones = null, ?float $efectivoDejado = null): TurnoCaja
     {
-        return DB::transaction(function () use ($turno, $efectivoContado, $observaciones) {
+        $efectivoDejado ??= $efectivoContado;
+        if ($efectivoDejado < 0 || $efectivoDejado > $efectivoContado) {
+            throw ValidationException::withMessages([
+                'efectivo_dejado_caja' => 'No se puede dejar en caja más de lo contado.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($turno, $efectivoContado, $observaciones, $efectivoDejado) {
             $turnoBloqueado = TurnoCaja::lockForUpdate()->findOrFail($turno->id);
 
             if ($turnoBloqueado->estado === 'cerrado') {
@@ -453,6 +468,7 @@ class TurnoCajaService
                 'total_efectivo_esperado' => $esperado,
                 'total_efectivo_contado' => $efectivoContado,
                 'diferencia_arqueo' => $diferencia,
+                'efectivo_dejado_caja' => round($efectivoDejado, 2),
                 'observaciones' => $observaciones,
             ]);
 
