@@ -89,6 +89,8 @@ erDiagram
         decimal total_efectivo_esperado
         decimal total_efectivo_contado
         decimal diferencia_arqueo
+        decimal efectivo_dejado_caja "nullable"
+        decimal diferencia_apertura "nullable"
         text observaciones
     }
     movimientos_caja {
@@ -205,7 +207,11 @@ Solo tiene `created_at` (`UPDATED_AT = null`): es un libro de solo agregar. Índ
 
 ### `turnos_caja`
 Un turno = el periodo de trabajo de una caja, desde la apertura con fondo hasta el cierre con arqueo.
-`total_efectivo_esperado`, `total_efectivo_contado` y `diferencia_arqueo` se llenan al cerrar.
+`total_efectivo_esperado`, `total_efectivo_contado` y `diferencia_arqueo` se llenan al cerrar, junto con
+`efectivo_dejado_caja` (lo que queda en la gaveta para el turno siguiente; lo demás fue a la caja fuerte).
+`diferencia_apertura` = lo que puso el cajero al abrir − lo que dejó el turno anterior (alerta de arqueo
+entre turnos; vacía en el primer turno). Ambas quedan vacías en los turnos anteriores a este cambio:
+sin `efectivo_dejado_caja` se entiende que se dejó todo lo contado.
 `numero_dia` es el número visible (1, 2…) que reinicia cada día. Índice `(estado, fecha_apertura)` y un
 **índice único parcial** `turnos_caja_un_solo_abierto_idx ON turnos_caja (estado) WHERE estado = 'abierto'`,
 que hace imposible a nivel de base tener dos turnos abiertos.

@@ -106,14 +106,14 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 | GET | `clientes/{id}/estado-cuenta` | `ClienteController@estadoCuenta` | Ventas fiadas, préstamos y abonos del cliente. |
 | POST | `clientes/{id}/operacion-credito` | `ClienteController@registrarOperacionCredito` | Préstamo o abono (usa `TurnoCajaService::registrarMovimientoCaja`). |
 | GET | `turnos` | `TurnoCajaController@index` | Últimos 90 turnos (`?fecha=` filtra por día de apertura). |
-| GET | `turnos/activo` | `TurnoCajaController@turnoActivo` | Turno abierto, si hay. |
+| GET | `turnos/activo` | `TurnoCajaController@turnoActivo` | Turno abierto, si hay; sin turno abierto, `efectivo_dejado_anterior` para prellenar la apertura. |
 | GET | `turnos/fechas-disponibles` | `TurnoCajaController@fechasDisponibles` | Días con ventas o turnos de los últimos 120 días (máximo 90). |
 | GET | `turnos/corte-dia` | `TurnoCajaController@resumenDia` | Corte de un día calendario (`?fecha=`). |
 | POST | `turnos/abrir` | `TurnoCajaController@abrir` | Abre un turno con `monto_inicial`. |
 | GET | `turnos/{id}/resumen` | `TurnoCajaController@resumen` | Corte de un turno. |
 | GET | `turnos/{id}/efectivo` | `TurnoCajaController@efectivoDisponible` | Efectivo esperado en la gaveta (consulta liviana para F8). |
 | POST | `turnos/{id}/movimientos` | `TurnoCajaController@registrarMovimiento` | Entrada, salida, préstamo o abono. |
-| POST | `turnos/{id}/cerrar` | `TurnoCajaController@cerrar` | Cierra con arqueo y lanza el respaldo y el CSV en segundo plano. |
+| POST | `turnos/{id}/cerrar` | `TurnoCajaController@cerrar` | Cierra con arqueo (`efectivo_dejado_caja` opcional, no mayor que lo contado) y lanza el respaldo y el Excel diario en segundo plano. |
 | GET | `ventas` | `VentaController@index` | Ventas filtradas por `fecha`, `turno_id` y `estado`. |
 | POST | `ventas` | `VentaController@store` | Cobra o deja en espera un ticket. |
 | POST | `ventas/{id}/anular` | `VentaController@anular` | Anula con motivo. |
@@ -341,9 +341,12 @@ Importa desde el formato de CajaPOS, la tabla de productos de PanPOS, otro siste
 ### `ExcelDiarioService`
 Excel diario `Ventas_Diarias_CajaPOS.xlsx`, con el diseño del de PanPOS.
 - **`filas()`**: una fila por día, según la **fecha de apertura** de los turnos cerrados: ventas (lo cobrado
-  en ventas completadas, mismo criterio que el corte), efectivo esperado y contado sumados de todos los
-  turnos del día, diferencia redondeada a céntimos y estado `FALTANTE`, `EXACTO` o `SOBRANTE`.
-- **`textoEstado()`**: `FALTANTE (₡X)`, `EXACTO (₡0.00)`, `SOBRANTE (₡X)`.
+  en ventas completadas, mismo criterio que el corte); efectivo esperado = apertura del primer turno + lo
+  que movió cada turno (+ las diferencias al abrir de los turnos siguientes); contado = esperado + la suma
+  de las diferencias de cada turno; estado `FALTANTE`, `EXACTO` o `SOBRANTE` y `alerta_apertura` (suma de
+  `diferencia_apertura` del día). La apertura de un turno no se suma de nuevo: es lo que dejó el anterior.
+- **`textoEstado()`**: `FALTANTE (₡X)`, `EXACTO (₡0.00)`, `SOBRANTE (₡X)`. **`textoAlerta()`**: columna F
+  "Alerta entre turnos", `FALTÓ AL ABRIR (₡X)` o `SOBRÓ AL ABRIR (₡X)` en amarillo (vacía si no hubo).
 - **`carpeta()`**: `ruta_excel_diario` o la carpeta de reportes (`CsvService::carpetaReportes`).
 - **`generar()`**: escribe el `.xlsx` (ZipArchive, sin librerías) como `…_pendiente.xlsx` y lo renombra. Si
   no puede reemplazar el definitivo (abierto en Excel) deja el pendiente; si la carpeta no se puede usar,

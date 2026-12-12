@@ -39,7 +39,8 @@ frontend repite algunas para responder al instante, pero el servidor vuelve a va
 | Montos de movimientos: mínimo ₡1; concepto obligatorio. | `TurnoCajaController`, `ClienteController`. |
 | **Arqueo**: `diferencia = contado − esperado` (positivo = sobrante, negativo = faltante). | `cerrarTurno`. |
 | Al cerrar, los tickets en espera se anulan con un motivo fijo y **no** cuentan como anulaciones. | `cerrarTurno`, `sinEsperasDescartadas`. |
-| Un turno puede seguir abierto varios días; el **corte del día** usa la fecha real de cada venta y, como efectivo inicial, el que había al empezar el día. La interfaz recomienda cerrar el turno a diario. | `obtenerResumenDia`, `App.tsx`. |
+| Un turno puede seguir abierto varios días; el **corte del día** usa la fecha real de cada venta y, como efectivo inicial, el que tenía el **primer** turno al empezar el día. La apertura de los turnos siguientes no se suma (es el efectivo que dejó el anterior); su diferencia al abrir sí entra en lo esperado, aparte. Contado del día = esperado + suma de las diferencias de cada turno. La interfaz recomienda cerrar el turno a diario. | `obtenerResumenDia`, `App.tsx`. |
+| Al cerrar se guarda lo contado y lo que se **deja en caja** (vacío: todo lo contado); el resto va a la caja fuerte y no es salida F8 ni cambia el arqueo del turno. La apertura siguiente se prellena con lo dejado por el último turno cerrado (una sola caja) y, si el cajero pone otro monto, la diferencia queda como **alerta entre turnos**, separada de las ventas y del faltante/sobrante. | `cerrarTurno`, `abrirTurno`, `efectivoDejadoPorUltimoTurno`. |
 
 ## Existencias (inventario)
 
@@ -54,7 +55,7 @@ frontend repite algunas para responder al instante, pero el servidor vuelve a va
 | La importación CSV **no cambia las existencias de productos que ya existen** (la vista previa lo avisa). | `ProductosCsvService::validarFila` y `aplicar`. |
 | Importar: código, nombre y precio de venta son obligatorios; existencias enteras de 0 o más; precios de 0 o más en cualquier formato (`1.500,50`, `1,500.50`, `₡1 500`); un código repetido en el archivo es error; una sola fila con error impide aplicar. Departamentos iguales sin importar mayúsculas ni tildes. | `ProductosCsvService::analizar`, `validarFila`. |
 | Importar: campos sin asignar toman valores por defecto (departamento General o el que ya tiene, costo 0, controlar existencias solo si el archivo las trae, activo sí). Antes de aplicar se respalda la base. | `ProductosCsvService`. |
-| El Excel diario tiene una fila por día de **apertura** de turno (un turno que pasa la medianoche es del día de apertura), con las ventas completadas y el arqueo sumados de todos sus turnos cerrados. Estado: contado − esperado redondeado a céntimos: menor a 0 faltante, 0 exacto, mayor a 0 sobrante. Se regenera completo en cada cierre. | `ExcelDiarioService::filas`. |
+| El Excel diario tiene una fila por día de **apertura** de turno (un turno que pasa la medianoche es del día de apertura), con las ventas completadas y el arqueo de todos sus turnos cerrados (mismo criterio que el corte del día, sin contar dos veces la apertura; columna F con la alerta entre turnos). Estado: contado − esperado redondeado a céntimos: menor a 0 faltante, 0 exacto, mayor a 0 sobrante. Se regenera completo en cada cierre. | `ExcelDiarioService::filas`. |
 | Un producto inactivo no se puede vender. | `VentaService`. |
 | "Por agotarse" = controla existencias y quedan `max(5, stock_minimo)` o menos; "agotado" = 0. | `ModuloProductosInventario`, botones rápidos. |
 | Códigos cortos: `01`–`99` para teclear rápido; un dígito suelto se completa con 0. | `Producto::siguienteCodigoCortoDisponible`, `ModuloVentas`. |
