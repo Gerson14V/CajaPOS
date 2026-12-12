@@ -165,9 +165,13 @@ artisan lo apagan con `-d opcache.enable_cli=0`.
 
 ## Detener (`windows/Detener_CajaPOS.bat`)
 
-Borra `servidor_activo.flag` (así el supervisor no reinicia PHP) y cierra con PowerShell solo los `php.exe`
-de `127.0.0.1:8170`. Límite conocido: **si PowerShell falla**, ejecuta `taskkill /F /IM php.exe`, que
-cerraría cualquier otro PHP del equipo.
+Borra `servidor_activo.flag` (así el supervisor no reinicia PHP) y cierra con PowerShell solo el servidor de
+esta instalación: el `php.exe` de su carpeta `php\` (ruta completa) que corre con `-S`, sea del puerto viejo
+8000 o del 8170. Nunca cierra otros PHP del equipo (PanPOS) ni los respaldos en segundo plano; si PowerShell
+falla, avisa en vez de cerrar todo. El instalador y el actualizador usan el mismo criterio.
+
+**Puerto:** 8170, propio de CajaPOS (PanPOS usa el 8000). El lanzador solo abre la ventana si
+`/api/sistema/publico` responde `"app": "CajaPOS"`; si el puerto lo usa otro programa, lo avisa.
 
 ## Acceso directo (`windows/Instalar_Acceso_Directo.bat`)
 
