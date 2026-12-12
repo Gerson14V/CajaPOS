@@ -13,7 +13,7 @@ Donde el código no permite saber algo con certeza, se dice "no determinado".
 ```mermaid
 flowchart LR
     U[Cajero] --> E["Edge --app<br/>React 19 + TS<br/>catálogo y carrito en memoria"]
-    E -->|JSON + token| P["php -S 127.0.0.1:8000<br/>Laravel 13 API"]
+    E -->|JSON + token| P["php -S 127.0.0.1:8170<br/>Laravel 13 API"]
     P --> D[("SQLite<br/>WAL + synchronous=FULL")]
     P -->|procesos aparte| B["artisan: respaldos y CSV"]
     B --> D

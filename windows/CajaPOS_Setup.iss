@@ -78,7 +78,7 @@ Name: "{autodesktop}\{#MyAppShortName}"; Filename: "{sys}\wscript.exe"; Paramete
 Filename: "{sys}\wscript.exe"; Parameters: """{app}\Iniciar_CajaPOS.vbs"""; WorkingDir: "{app}"; Description: "Iniciar CajaPOS ahora"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-; Detiene solo el servidor de CajaPOS (puerto 8000)
+; Detiene solo el servidor de CajaPOS (puerto 8170)
 Filename: "{app}\Detener_CajaPOS.bat"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; RunOnceId: "DetenerCajaPOS"
 
 [UninstallDelete]

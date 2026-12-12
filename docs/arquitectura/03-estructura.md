@@ -8,7 +8,7 @@ CajaPOS/
 ├── README.md                     Presentación del proyecto (portafolio): qué es, stack, decisiones, cómo correrlo.
 ├── .gitignore                    Excluye datos reales (*.sqlite, respaldos, reportes, .env), empaquetados
 │                                 (CajaPOS_Windows/, *.exe, *.zip, php/, browser_profile/) y CLAUDE.md.
-├── iniciar.sh                    Desarrollo: levanta backend (8000) y frontend (Vite) a la vez.
+├── iniciar.sh                    Desarrollo: levanta backend (8170) y frontend (Vite) a la vez.
 ├── empaquetar_windows.sh         Arma el ZIP del instalador (ver 10-windows).
 ├── empaquetar_actualizacion.sh   Arma el ZIP del actualizador; corre las pruebas antes.
 ├── scripts/
@@ -117,7 +117,7 @@ CajaPOS/
 ├── windows/                      Todo lo que corre en la caja (ver 10-windows)
 │   ├── CajaPOS_Setup.iss         Instalador Inno Setup 6; define la versión (MyAppVersion).
 │   ├── Iniciar_CajaPOS.vbs       Lanzador, supervisor y navegador.
-│   ├── Detener_CajaPOS.bat       Detiene el servidor del puerto 8000.
+│   ├── Detener_CajaPOS.bat       Detiene el servidor del puerto 8170.
 │   ├── Instalar_Acceso_Directo.bat  Acceso directo sin instalador.
 │   ├── php-cajapos.ini           Configuración de PHP portable (extensiones, OPcache, límites).
 │   └── actualizacion/

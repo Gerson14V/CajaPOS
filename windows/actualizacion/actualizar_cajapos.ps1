@@ -18,7 +18,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Origen = $PSScriptRoot
-$Puerto = '127.0.0.1:8000'
+$Puerto = '127.0.0.1:8170'
 
 function Titulo($texto) { Write-Host ""; Write-Host "==> $texto" -ForegroundColor Cyan }
 function Ok($texto)     { Write-Host "    $texto" -ForegroundColor Green }
@@ -148,7 +148,7 @@ $Artisan = Join-Path $App 'artisan'
 function Detener-CajaPOS {
     # Apagar primero el supervisor para que no reinicie php.exe al cerrarlo
     Remove-Item (Join-Path $Destino 'servidor_activo.flag') -Force -ErrorAction SilentlyContinue
-    # Servidor PHP de CajaPOS (solo el que usa el puerto 8000)
+    # Servidor PHP de CajaPOS (solo el que usa el puerto 8170)
     Get-CimInstance Win32_Process -Filter "Name='php.exe'" |
         Where-Object { $_.CommandLine -like "*$Puerto*" } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

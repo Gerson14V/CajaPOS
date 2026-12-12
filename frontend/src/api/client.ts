@@ -1,6 +1,6 @@
 import axios, { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 
-const baseURL = import.meta.env.DEV ? 'http://127.0.0.1:8000/api' : '/api';
+const baseURL = import.meta.env.DEV ? 'http://127.0.0.1:8170/api' : '/api';
 export const TOKEN_STORAGE_KEY = 'cajapos_auth_token';
 
 /** URL del logo del negocio; el nombre del archivo cambia en cada subida y evita la caché vieja. */

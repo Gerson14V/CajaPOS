@@ -10,7 +10,7 @@
 ' =====================================================================
 Option Explicit
 
-Const PUERTO = "8000"
+Const PUERTO = "8170"
 Const HOST = "127.0.0.1"
 
 Dim fso, shell, base, phpExe, phpIni, appDir, url, flagActivo, otroPrograma

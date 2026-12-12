@@ -41,7 +41,7 @@ El tiquete es un comprobante interno: no es factura electrónica ni calcula impu
 | Backend | Laravel 13 (PHP 8.3) como API REST, autenticación con Sanctum |
 | Frontend | React 19, TypeScript, Vite, Bootstrap 5 con CSS propio, fuente empaquetada localmente |
 | Base de datos | SQLite en un archivo local |
-| Ejecución | PHP portable con `php -S 127.0.0.1:8000` y la interfaz en Edge en modo `--app` |
+| Ejecución | PHP portable con `php -S 127.0.0.1:8170` y la interfaz en Edge en modo `--app` |
 | Instalador | Inno Setup 6, con lanzador VBS que respalda, migra y supervisa el servidor |
 
 ```

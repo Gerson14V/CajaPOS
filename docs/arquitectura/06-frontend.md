@@ -3,7 +3,7 @@
 La interfaz vive en `frontend/`. Es una **aplicación de una sola página** compilada por Vite. En producción
 se copia como `public/pos.html` y `public/assets/` dentro del backend, y Laravel la sirve en cualquier ruta
 que no sea `/api` (`routes/web.php`). En desarrollo corre con `npm run dev` (Vite, puerto 5173) y llama a la
-API en `http://127.0.0.1:8000/api`.
+API en `http://127.0.0.1:8170/api`.
 
 ## Arranque
 
@@ -83,7 +83,7 @@ Detalles de diseño:
 
 ## Cliente de la API (`src/api/client.ts`)
 
-- Instancia de **axios** con `baseURL` `/api` (o `http://127.0.0.1:8000/api` en desarrollo) y
+- Instancia de **axios** con `baseURL` `/api` (o `http://127.0.0.1:8170/api` en desarrollo) y
   **timeout de 20 s**.
 - El token se guarda en `localStorage` (`cajapos_auth_token`), para que cerrar la ventana a mitad de turno
   no obligue a ingresar de nuevo. Se borra al cerrar el turno o salir. Todas las peticiones lo envían como

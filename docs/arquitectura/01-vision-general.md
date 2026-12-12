@@ -57,7 +57,7 @@ flowchart TB
             LS[("localStorage<br/>carrito · token · tema")]
             R <--> LS
         end
-        subgraph PHP["PHP portable · php -S 127.0.0.1:8000 (un hilo)"]
+        subgraph PHP["PHP portable · php -S 127.0.0.1:8170 (un hilo)"]
             API["Laravel 13 API<br/>Controllers → Services"]
             WEB["routes/web.php → pos.html"]
         end

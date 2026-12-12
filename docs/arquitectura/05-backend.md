@@ -58,7 +58,7 @@ genéricos están traducidos en `lang/es/validation.php` (con nombres de campos 
 - Al iniciar sesión se **revocan los tokens anteriores** del usuario (`tokens()->delete()`) y se emite uno
   nuevo llamado `cajapos-terminal`.
 - `config/cors.php` solo permite los orígenes de desarrollo (`127.0.0.1/localhost` en los puertos 5173 y
-  8000) y las rutas `api/*`. En producción la interfaz y la API comparten origen, así que CORS no interviene.
+  8170) y las rutas `api/*`. En producción la interfaz y la API comparten origen, así que CORS no interviene.
 
 ## Middleware
 

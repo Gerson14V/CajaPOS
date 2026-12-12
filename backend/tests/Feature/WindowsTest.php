@@ -27,4 +27,16 @@ class WindowsTest extends TestCase
         // En VBScript las comillas se duplican: """app"":""CajaPOS""" es "app":"CajaPOS"
         $this->assertStringContainsString('app"":""CajaPOS', $this->script('windows/Iniciar_CajaPOS.vbs'));
     }
+
+    /** S-WIN-01: ningún script ni URL de CajaPOS usa el puerto 8000 de PanPOS. */
+    public function test_scripts_usan_el_puerto_8170(): void
+    {
+        foreach (['windows/Iniciar_CajaPOS.vbs', 'windows/Detener_CajaPOS.bat', 'windows/CajaPOS_Setup.iss',
+            'windows/actualizacion/actualizar_cajapos.ps1', 'empaquetar_windows.sh', 'iniciar.sh', 'backend/.env.example',
+            'backend/config/cors.php', 'backend/config/sanctum.php', 'frontend/src/api/client.ts'] as $archivo) {
+            $this->assertDoesNotMatchRegularExpression('/[:\s"\']8000\b/', $this->script($archivo), "{$archivo} todavía usa el puerto 8000");
+        }
+        $this->assertStringContainsString('Const PUERTO = "8170"', $this->script('windows/Iniciar_CajaPOS.vbs'));
+        $this->assertStringContainsString('APP_URL=http://127.0.0.1:8170', $this->script('empaquetar_windows.sh'));
+    }
 }

@@ -5,7 +5,7 @@ que el código hace para eso.
 
 ## El punto de partida: un servidor de un solo hilo
 
-En la caja, PHP corre con su servidor integrado: `php -S 127.0.0.1:8000`. Ese servidor **atiende una
+En la caja, PHP corre con su servidor integrado: `php -S 127.0.0.1:8170`. Ese servidor **atiende una
 petición a la vez**: si una petición tarda 3 segundos, todo lo demás (incluido el botón de cobrar) espera
 3 segundos.
 

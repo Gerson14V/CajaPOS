@@ -22,7 +22,7 @@ flowchart LR
     EXE --> INS["C:\CajaPOS"]
     Z2 -->|Actualizar_CajaPOS.bat| INS
     INS --> L[Iniciar_CajaPOS.vbs]
-    L --> S["supervisor + php -S 127.0.0.1:8000"]
+    L --> S["supervisor + php -S 127.0.0.1:8170"]
     L --> N["Edge/Chrome --app"]
 ```
 
@@ -85,7 +85,7 @@ que no haya `.env`, `database.sqlite*` ni `storage/` dentro del paquete, agrega 
 `~/Escritorio/CajaPOS X.Y.Z Actualizacion.zip`.
 
 ### `iniciar.sh` (solo desarrollo)
-Levanta `php artisan serve` en `127.0.0.1:8000` y `npm run dev`, y los detiene juntos con Ctrl+C.
+Levanta `php artisan serve` en `127.0.0.1:8170` y `npm run dev`, y los detiene juntos con Ctrl+C.
 
 ## Instalador (`windows/CajaPOS_Setup.iss`, Inno Setup 6)
 
@@ -116,7 +116,7 @@ flowchart TD
     B -- sí --> V
     B -- no --> C{¿Candado iniciando.lock?}
     C -- otro lanzador lo tiene --> W[Espera hasta 30 s a que responda y sale]
-    C -- lo toma --> D{¿Hay php.exe en 127.0.0.1:8000?}
+    C -- lo toma --> D{¿Hay php.exe en 127.0.0.1:8170?}
     D -- sí --> E["Le da hasta ~35 s, y si sigue sin responder lo mata"]
     D -- no --> F
     E --> F[IniciarServidor]
@@ -129,10 +129,10 @@ flowchart TD
     G --> H[Espera hasta 15 s a que responda]
     H --> V{¿Ventana ya abierta?<br/>candado abriendo_ventana.lock}
     V -- sí --> T[La trae al frente]
-    V -- no --> N["msedge/chrome --app=http://127.0.0.1:8000<br/>--user-data-dir=browser_profile"]
+    V -- no --> N["msedge/chrome --app=http://127.0.0.1:8170<br/>--user-data-dir=browser_profile"]
 ```
 
-- **Un solo servidor:** busca los `php.exe` cuya línea de comandos contiene `127.0.0.1:8000` (WMI) y usa el
+- **Un solo servidor:** busca los `php.exe` cuya línea de comandos contiene `127.0.0.1:8170` (WMI) y usa el
   candado `iniciando.lock` contra el doble clic (un candado con más de 90 s se da por abandonado).
 - **Respaldo al iniciar:** en un arranque normal lanza `cajapos:respaldo inicio`. Si hay que regenerar
   cachés (instalación nueva, actualización o carpeta movida), antes de migrar copia los archivos de la base
@@ -140,10 +140,10 @@ flowchart TD
   tener rutas viejas. `cajapos_ruta.txt` recuerda la carpeta y solo se escribe si migrar y optimizar
   salieron bien.
 - **Supervisor** (`cajapos_supervisor.cmd`, generado por el lanzador): un bucle que corre
-  `php -S 127.0.0.1:8000 -t app\public app\server.php`. Si PHP termina y `servidor_activo.flag` sigue
+  `php -S 127.0.0.1:8170 -t app\public app\server.php`. Si PHP termina y `servidor_activo.flag` sigue
   existiendo, lo reinicia al segundo y lo anota en `php_error.log`. Después de 5 fallos se detiene.
   Límite conocido: el contador `FALLOS` no se reinicia, así que cuenta caídas totales y no consecutivas.
-- **Navegador:** busca Edge (dos rutas) y luego Chrome; abre `--app=http://127.0.0.1:8000` maximizado,
+- **Navegador:** busca Edge (dos rutas) y luego Chrome; abre `--app=http://127.0.0.1:8170` maximizado,
   con un **perfil propio** (`browser_profile`) y opciones de bajo consumo: sin GPU, sin extensiones, sin
   sincronización ni procesos de fondo, caché de disco de 32 MB, montón de JavaScript de 256 MB y funciones
   de Edge apagadas (barra lateral, compras, traductor…). Si existe `impresion_silenciosa.activar` agrega
@@ -153,7 +153,7 @@ flowchart TD
   cerrarían la sesión una a la otra, porque cada ingreso revoca los tokens anteriores.
 - Si no hay navegador conocido, abre la URL con el navegador predeterminado.
 
-**Puerto:** `127.0.0.1:8000`, solo la interfaz local; ningún otro equipo de la red puede conectarse.
+**Puerto:** `127.0.0.1:8170`, solo la interfaz local; ningún otro equipo de la red puede conectarse.
 
 ## `windows/php-cajapos.ini`
 
@@ -166,7 +166,7 @@ artisan lo apagan con `-d opcache.enable_cli=0`.
 ## Detener (`windows/Detener_CajaPOS.bat`)
 
 Borra `servidor_activo.flag` (así el supervisor no reinicia PHP) y cierra con PowerShell solo los `php.exe`
-de `127.0.0.1:8000`. Límite conocido: **si PowerShell falla**, ejecuta `taskkill /F /IM php.exe`, que
+de `127.0.0.1:8170`. Límite conocido: **si PowerShell falla**, ejecuta `taskkill /F /IM php.exe`, que
 cerraría cualquier otro PHP del equipo.
 
 ## Acceso directo (`windows/Instalar_Acceso_Directo.bat`)
@@ -185,7 +185,7 @@ proceso. El script:
 
 | Paso | Qué hace |
 |---|---|
-| 1/7 | Detiene el supervisor, el PHP del puerto 8000 y solo la ventana con el perfil `browser_profile`. |
+| 1/7 | Detiene el supervisor, el PHP del puerto 8170 y solo la ventana con el perfil `browser_profile`. |
 | 2/7 | `verificar_bd.php`: `PRAGMA quick_check` y conteo de registros de 11 tablas (solo lectura). |
 | 3/7 | Respalda `app\` completa (sin `storage\framework`), lanzador, `Detener` y `php-cajapos.ini` en `respaldos_actualizacion\<fecha>\`, y comprueba que la base copiada tenga el mismo tamaño. |
 | 4/7 | Copia el código nuevo con `robocopy` **sin** `.env`, `database.sqlite*` ni `storage`; `vendor` y `public\assets` se reemplazan con `/MIR`; borra cachés. |
