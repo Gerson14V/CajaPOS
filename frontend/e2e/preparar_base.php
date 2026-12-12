@@ -18,6 +18,20 @@ foreach (['', '-wal', '-shm', '-journal'] as $sufijo) {
     @unlink($base.$sufijo);
 }
 touch($base);
+// storage propio de las pruebas (LARAVEL_STORAGE_PATH): se arma vacío en cada corrida
+$storage = getenv('LARAVEL_STORAGE_PATH') ?: "{$tmp}/storage";
+foreach (['app/importaciones', 'app/private'] as $carpeta) {
+    foreach (is_dir("{$storage}/{$carpeta}") ? scandir("{$storage}/{$carpeta}") : [] as $archivo) {
+        if (is_file("{$storage}/{$carpeta}/{$archivo}")) {
+            unlink("{$storage}/{$carpeta}/{$archivo}");
+        }
+    }
+}
+foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/sessions', 'framework/views', 'logs'] as $carpeta) {
+    @mkdir("{$storage}/{$carpeta}", 0777, true);
+}
+putenv("LARAVEL_STORAGE_PATH={$storage}");
+$_ENV['LARAVEL_STORAGE_PATH'] = $_SERVER['LARAVEL_STORAGE_PATH'] = $storage;
 putenv("DB_DATABASE={$base}");
 $_ENV['DB_DATABASE'] = $_SERVER['DB_DATABASE'] = $base;
 
@@ -29,6 +43,14 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true, '--seed' => true]);
 
 $config = fn (string $clave, string $valor) => App\Models\ConfiguracionSistema::updateOrCreate(['clave' => $clave], ['valor' => $valor]);
+// Carpetas de prueba vacías en cada corrida (solo dentro de la carpeta temporal indicada)
+foreach (['respaldos', 'reportes', 'excel', 'usb'] as $carpeta) {
+    $archivos = is_dir("{$tmp}/{$carpeta}") ? new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator("{$tmp}/{$carpeta}", FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) : [];
+    foreach ($archivos as $archivo) {
+        $archivo->isDir() ? rmdir($archivo->getPathname()) : unlink($archivo->getPathname());
+    }
+}
 foreach (['respaldos' => 'ruta_respaldo_local', 'reportes' => 'ruta_reportes_csv', 'excel' => 'ruta_excel_diario'] as $carpeta => $clave) {
     @mkdir("{$tmp}/{$carpeta}", 0777, true);
     $config($clave, "{$tmp}/{$carpeta}");

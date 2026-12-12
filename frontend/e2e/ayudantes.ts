@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { BASE, E2E, TMP } from './rutas';
+import { BASE, E2E, STORAGE, TMP } from './rutas';
 
 export const API = 'http://127.0.0.1:8181/api';
 export const CLAVE_ADMIN = 'admin-e2e';
@@ -10,7 +10,10 @@ export type Tokens = { admin: string; cajero: string };
 
 /** Base nueva para cada archivo de pruebas: 'vacia' = instalación recién hecha; 'configurada' = lista para vender. */
 export function reiniciarBase(modo: 'vacia' | 'configurada' = 'configurada'): Tokens {
-  const salida = execFileSync('php', [path.join(E2E, 'preparar_base.php'), BASE, TMP, modo], { encoding: 'utf8' });
+  const salida = execFileSync('php', [path.join(E2E, 'preparar_base.php'), BASE, TMP, modo], {
+    encoding: 'utf8',
+    env: { ...process.env, LARAVEL_STORAGE_PATH: STORAGE },
+  });
   return JSON.parse(salida.trim() || '{}');
 }
 

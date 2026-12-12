@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
-import { BASE, TMP } from './e2e/rutas';
+import { BASE, STORAGE, TMP } from './e2e/rutas';
 
 /**
  * Pruebas punta a punta (solo desarrollo; no entran al build ni al instalador).
@@ -32,10 +32,11 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `php ../frontend/e2e/preparar_base.php "${BASE}" "${TMP}" vacia > /dev/null && php artisan serve --host=127.0.0.1 --port=8181`,
-      cwd: '../backend',
+      // php -S como en la caja (un hilo); EGPCS para que Laravel vea LARAVEL_STORAGE_PATH y DB_DATABASE
+      command: `LARAVEL_STORAGE_PATH="${STORAGE}" php ../../frontend/e2e/preparar_base.php "${BASE}" "${TMP}" vacia > /dev/null && php -d variables_order=EGPCS -S 127.0.0.1:8181 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+      cwd: '../backend/public',
       // Caché en memoria: el límite de 10 ingresos por minuto (probado en el backend) no frena la suite
-      env: { ...process.env, DB_DATABASE: BASE, CACHE_STORE: 'array' } as Record<string, string>,
+      env: { ...process.env, DB_DATABASE: BASE, CACHE_STORE: 'array', LARAVEL_STORAGE_PATH: STORAGE } as Record<string, string>,
       url: 'http://127.0.0.1:8181/up',
       reuseExistingServer: false,
       timeout: 60_000,
