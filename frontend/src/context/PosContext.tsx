@@ -19,6 +19,7 @@ interface PosContextType {
   eliminarDelCarrito: (uid: string) => void;
   reemplazarCarrito: (items: ItemCarrito[]) => void;
   limpiarCarrito: () => void;
+  quitarDelCarritoLoEnviado: (enviados: ItemCarrito[]) => void;
   /** Devuelve el turno abierto (null si no hay; undefined si no se pudo consultar). */
   recargarCatalogos: () => Promise<TurnoCaja | null | undefined>;
   /** Al volver a entrar con un turno en curso: preguntar si continuarlo o abrir uno nuevo. */
@@ -434,6 +435,22 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
+  // Tras cobrar o poner en espera: quita solo lo que se envió (por línea y cantidad). Lo que el
+  // lector agregó mientras el servidor respondía es del siguiente cliente y se conserva.
+  const quitarDelCarritoLoEnviado = useCallback((enviados: ItemCarrito[]) => {
+    const cantidades = new Map(enviados.map((i) => [i.uid, i.cantidad]));
+    const restantes = carritoRef.current.flatMap((i) => {
+      const cantidad = i.cantidad - (cantidades.get(i.uid) ?? 0);
+      return cantidad > 0 ? [{ ...i, cantidad, subtotal: redondear2(cantidad * i.precio_unitario) }] : [];
+    });
+    if (restantes.length === 0) {
+      limpiarCarrito();
+      return;
+    }
+    carritoRef.current = restantes;
+    setCarrito(restantes);
+  }, [limpiarCarrito]);
+
   const valorContexto = useMemo<PosContextType>(
     () => ({
       usuario,
@@ -451,6 +468,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       eliminarDelCarrito,
       reemplazarCarrito,
       limpiarCarrito,
+      quitarDelCarritoLoEnviado,
       recargarCatalogos,
       aplicarStockActualizado,
       actualizarSaldoCliente,
@@ -476,6 +494,7 @@ export const PosProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       eliminarDelCarrito,
       reemplazarCarrito,
       limpiarCarrito,
+      quitarDelCarritoLoEnviado,
       recargarCatalogos,
       aplicarStockActualizado,
       actualizarSaldoCliente,

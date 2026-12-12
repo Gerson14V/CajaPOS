@@ -22,6 +22,7 @@ export const ModuloVentas: React.FC = () => {
     eliminarDelCarrito,
     reemplazarCarrito,
     limpiarCarrito,
+    quitarDelCarritoLoEnviado,
     aplicarStockActualizado,
     actualizarSaldoCliente,
     decidirTurno,
@@ -335,6 +336,7 @@ export const ModuloVentas: React.FC = () => {
     }
 
     const vuelto = estado === 'completada' ? pagos.reduce((acc, p) => acc + Number(p.vuelto_entregado || 0), 0) : 0;
+    const enviados = carrito;
 
     setProcesandoVenta(true);
     try {
@@ -348,7 +350,7 @@ export const ModuloVentas: React.FC = () => {
         // en efectivo no queda a nombre del cliente elegido antes en la pestaña Crédito.
         cliente_id: clienteId && (estado === 'en_espera' || montoACredito > 0) ? Number(clienteId) : null,
         estado,
-        items: carrito.map((i) => ({
+        items: enviados.map((i) => ({
           producto_id: i.producto_id,
           descripcion_producto: i.descripcion_producto,
           cantidad: i.cantidad,
@@ -357,7 +359,7 @@ export const ModuloVentas: React.FC = () => {
         pagos: estado === 'completada' ? pagos : undefined,
       });
 
-      limpiarCarrito();
+      quitarDelCarritoLoEnviado(enviados);
       aplicarStockActualizado(res.data.productos_actualizados);
       actualizarSaldoCliente(res.data.cliente_actualizado);
       setIdempotencyKey('');

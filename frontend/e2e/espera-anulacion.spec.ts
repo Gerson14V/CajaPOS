@@ -137,3 +137,23 @@ test('S-ANU-02, S-ANU-03: anular un fiado devuelve la deuda; con abonos se recha
   await expect(aviso(page)).toContainText('ya realizó abonos');
   expect(await deuda()).toBe(500);
 });
+
+test('S-ESP-06: lo escaneado mientras se guarda en espera no se pierde', async ({ page }) => {
+  // Servidor lento (p. ej. la PC ocupada): la venta en espera tarda en guardarse
+  await page.route('**/api/ventas', async (ruta) => {
+    await new Promise((listo) => setTimeout(listo, 1500));
+    await ruta.continue();
+  });
+  await escanear(page, '7441001');
+  await page.getByRole('button', { name: 'Poner en espera' }).click();
+  // El siguiente cliente: el lector escribe su código y Enter (el foco quedó en el botón)
+  await page.keyboard.type('7441002');
+  await page.keyboard.press('Enter');
+  await expect(linea(page, 'Frijoles')).toBeVisible();
+  await expect(aviso(page)).toContainText('guardado en espera');
+  await page.waitForTimeout(300);
+  await expect(linea(page, 'Frijoles')).toBeVisible();
+  await expect(linea(page, 'Arroz')).toHaveCount(0);
+  const [espera] = (await api(t.admin, 'GET', '/ventas')).datos;
+  expect(espera.detalles.map((d: { descripcion_producto: string }) => d.descripcion_producto)).toEqual(['Arroz']);
+});
