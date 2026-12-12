@@ -236,11 +236,15 @@ class TurnoCajaService
             ];
         }
 
-        // Efectivo en gaveta al comenzar el día: fondo de los turnos abiertos ese día
-        // + lo que traían los turnos que venían abiertos de días anteriores.
-        $efectivoInicial = (float) $turnos->sum(fn (TurnoCaja $t) => $t->fecha_apertura->lt($desde)
-            ? $this->calcularEfectivoDisponible($t, $desde)
-            : (float) $t->monto_inicial);
+        // Efectivo en gaveta al comenzar el día: solo el del primer turno (su apertura, o lo que
+        // traía a medianoche si venía del día anterior). La apertura de los turnos siguientes es
+        // el mismo efectivo que dejó el anterior: sumarla lo contaría dos veces.
+        $primero = $turnos->first();
+        $efectivoInicial = match (true) {
+            $primero === null => 0.0,
+            $primero->fecha_apertura->lt($desde) => $this->calcularEfectivoDisponible($primero, $desde),
+            default => (float) $primero->monto_inicial,
+        };
 
         $bloques = $this->construirBloquesResumen(['desde' => $desde, 'hasta' => $hasta], $efectivoInicial);
 
@@ -264,8 +268,10 @@ class TurnoCajaService
                 'estado' => $estado,
                 'fecha_apertura' => $turnos->isNotEmpty() ? $turnos->first()->fecha_apertura->max($desde) : $desde,
                 'fecha_cierre' => $siguenAbiertos->isEmpty() ? $cerradosEseDia->last()?->fecha_cierre : null,
-                'total_efectivo_contado' => $cerradosEseDia->isNotEmpty()
-                    ? round((float) $cerradosEseDia->sum('total_efectivo_contado'), 2)
+                // Con todo cerrado: lo esperado del día más los sobrantes/faltantes de cada turno
+                // (sumar lo contado en cada turno repetiría el efectivo que pasa al siguiente)
+                'total_efectivo_contado' => $cerradosEseDia->isNotEmpty() && $siguenAbiertos->isEmpty()
+                    ? round($bloques['gaveta_efectivo']['efectivo_esperado'] + (float) $cerradosEseDia->sum('diferencia_arqueo'), 2)
                     : null,
                 'diferencia_arqueo' => $cerradosEseDia->isNotEmpty()
                     ? round((float) $cerradosEseDia->sum('diferencia_arqueo'), 2)

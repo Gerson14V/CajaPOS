@@ -207,8 +207,8 @@ class ExcelDiarioTest extends TestCase
         $this->venta($t2, "{$dia} 11:00:00", ['tarjeta' => 2500]);
         $this->cerrar($t2, 5100, "{$dia} 14:00:00");          // sobran 100
         $this->generar();
-        $this->assertSame([[$this->serial($dia), '3500', '11000', '11000', 'EXACTO (₡0.00)']], $this->filasDatos($this->leerXlsx($this->ruta())),
-            'Un faltante y un sobrante iguales dan una caja exacta en el día');
+        $this->assertSame([[$this->serial($dia), '3500', '6000', '6000', 'EXACTO (₡0.00)']], $this->filasDatos($this->leerXlsx($this->ruta())),
+            'Un faltante y un sobrante iguales dan una caja exacta; la apertura del turno 2 no se suma otra vez');
 
         $t3 = $this->turno("{$dia} 14:30:00", 5000, 3);
         $this->venta($t3, "{$dia} 15:00:00", ['efectivo' => 700.25]);
@@ -216,7 +216,7 @@ class ExcelDiarioTest extends TestCase
         $this->generar();
 
         $filas = $this->filasDatos($this->leerXlsx($this->ruta()));
-        $this->assertSame([[$this->serial($dia), '4200.25', '16700.25', '16600', 'FALTANTE (₡100.25)']], $filas, 'El tercer turno actualiza la misma fila');
+        $this->assertSame([[$this->serial($dia), '4200.25', '6700.25', '6600', 'FALTANTE (₡100.25)']], $filas, 'El tercer turno actualiza la misma fila');
     }
 
     public function test_turno_que_pasa_la_medianoche_queda_en_el_dia_de_apertura(): void

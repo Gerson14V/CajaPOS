@@ -64,24 +64,26 @@ class ExcelDiarioService
 
         $dias = [];
         $turnos = TurnoCaja::where('estado', 'cerrado')->orderBy('fecha_apertura')->orderBy('id')
-            ->get(['id', 'fecha_apertura', 'total_efectivo_esperado', 'total_efectivo_contado']);
+            ->get(['id', 'fecha_apertura', 'monto_inicial', 'total_efectivo_esperado', 'diferencia_arqueo']);
         foreach ($turnos as $turno) {
             $fecha = $turno->fecha_apertura->toDateString();
-            $dias[$fecha] ??= ['ventas' => 0.0, 'esperado' => 0.0, 'contado' => 0.0];
+            // El día arranca con la apertura del primer turno; de los siguientes solo cuenta lo que
+            // movieron (su apertura es el efectivo que dejó el anterior y no se suma de nuevo)
+            $dias[$fecha] ??= ['ventas' => 0.0, 'esperado' => (float) $turno->monto_inicial, 'diferencia' => 0.0];
             $dias[$fecha]['ventas'] += (float) ($ventasPorTurno[$turno->id] ?? 0);
-            $dias[$fecha]['esperado'] += (float) $turno->total_efectivo_esperado;
-            $dias[$fecha]['contado'] += (float) $turno->total_efectivo_contado;
+            $dias[$fecha]['esperado'] += (float) $turno->total_efectivo_esperado - (float) $turno->monto_inicial;
+            $dias[$fecha]['diferencia'] += (float) $turno->diferencia_arqueo;
         }
 
         $filas = [];
         foreach ($dias as $fecha => $dia) {
             // Redondeo a céntimos: 0.0000001 de diferencia es una caja exacta (+ 0.0 quita el -0)
-            $diferencia = round($dia['contado'] - $dia['esperado'], 2) + 0.0;
+            $diferencia = round($dia['diferencia'], 2) + 0.0;
             $filas[] = [
                 'fecha' => $fecha,
                 'ventas' => round($dia['ventas'], 2),
                 'esperado' => round($dia['esperado'], 2),
-                'contado' => round($dia['contado'], 2),
+                'contado' => round($dia['esperado'] + $dia['diferencia'], 2),
                 'diferencia' => $diferencia,
                 'estado' => $diferencia < 0 ? 'FALTANTE' : ($diferencia > 0 ? 'SOBRANTE' : 'EXACTO'),
             ];
