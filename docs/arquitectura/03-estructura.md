@@ -81,7 +81,7 @@ CajaPOS/
 │   ├── storage/**/.gitignore     Mantienen la estructura de storage/ vacía en git.
 │   └── tests/
 │       ├── TestCase.php          Base: simula ProcesoSegundoPlano en todas las pruebas.
-│       └── Feature/              12 archivos, 122 pruebas (ver 11-pruebas).
+│       └── Feature/              17 archivos, 228 pruebas (ver 11-pruebas).
 │
 ├── frontend/                     React 19 + TypeScript (ver 06-frontend)
 │   ├── index.html                Título "CajaPOS - Punto de venta" (el lanzador busca la ventana por él).
@@ -89,6 +89,9 @@ CajaPOS/
 │   ├── vite.config.ts            Plugin que incrusta la fuente de íconos.
 │   ├── tsconfig.json, tsconfig.app.json, tsconfig.node.json   TypeScript estricto.
 │   ├── eslint.config.js
+│   ├── playwright.config.ts      Pruebas punta a punta: backend de prueba (8181) e interfaz compilada (4181).
+│   ├── e2e/                      16 archivos, 125 pruebas punta a punta; preparar_base.php recrea la base
+│   │                             de prueba; ayudantes.ts; .tmp/ (base, storage, respaldos; fuera de git).
 │   ├── .gitignore
 │   ├── public/                   favicon.ico, icon-64.png, icon-256.png.
 │   └── src/
@@ -131,7 +134,9 @@ CajaPOS/
     ├── capturas/                 ajustes.png, cobro.png, corte.png, turno.png, ventas.png (README).
     ├── PLAN.md                   Plan de trabajo por fases con el que se construyó CajaPOS desde PanPOS.
     ├── REVISION_CLAUDE.md        Informe de la auditoría completa del código (hallazgos y decisiones).
-    └── REVISION_ANTIGRAVITY.md   Segunda auditoría (27 hallazgos), base de las versiones 1.0.4 y 1.0.5.
+    ├── REVISION_ANTIGRAVITY.md   Segunda auditoría (27 hallazgos), base de las versiones 1.0.4 y 1.0.5.
+    ├── PRUEBAS_FUNCIONALES.md    Inventario de pantallas, atajos, rutas, procesos y claves con la prueba de cada situación.
+    └── INFORME_VERIFICACION.md   Verificación de la 1.0.9: errores corregidos, riesgos y qué probar en Windows.
 ```
 
 ## No versionado (se genera o es propio de cada caja)

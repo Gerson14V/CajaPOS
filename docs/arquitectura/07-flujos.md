@@ -118,7 +118,7 @@ sequenceDiagram
     S->>DB: ClienteService::recalcularSaldo (por el crédito)
     S->>DB: COMMIT
     API-->>V: venta + productos_actualizados + cliente_actualizado
-    V->>X: limpiarCarrito · aplicarStockActualizado · actualizarSaldoCliente
+    V->>X: quitarDelCarritoLoEnviado · aplicarStockActualizado · actualizarSaldoCliente
     V->>V: sonido "cobrado" · aviso con vuelto · imprime o ofrece "Imprimir tiquete"
 ```
 

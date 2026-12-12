@@ -32,6 +32,7 @@ Versiones según `backend/composer.json` y `frontend/package.json`.
 | **Atkinson Hyperlegible Next** (`@fontsource-variable`) | Tipografía. | Diseñada para leerse rápido (distingue 0/O y 1/l); va empaquetada. | Fuentes de Google por internet: prohibido. |
 | **axios** | Cliente HTTP. | Interceptores para el token y los errores globales, *timeout* y soporte de `FormData`. | `fetch` nativo: habría que reimplementar interceptores y *timeouts*. |
 | **ESLint** + `typescript-eslint` + React Hooks | Calidad del código. | Reglas de hooks y de TypeScript. | — |
+| **Playwright** (`@playwright/test`, solo desarrollo) | Pruebas punta a punta. | Maneja Chromium real contra el backend real con `php -S`: prueba teclado, lector, ventanas e impresión como en la caja. No entra al build ni al instalador. | Cypress: más pesado y sin varias pestañas; solo pruebas de componentes no verían el flujo completo de la caja. |
 | **Web Audio API** | Sonidos de caja. | Tonos generados en el navegador, sin archivos de audio. | — |
 
 ## Ejecución en Windows

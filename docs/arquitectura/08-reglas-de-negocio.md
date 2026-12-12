@@ -67,7 +67,7 @@ frontend repite algunas para responder al instante, pero el servidor vuelve a va
 | **Saldo del cliente = fiados de ventas completadas + préstamos − abonos**, mínimo 0. Siempre se recalcula desde el libro; nunca se suma o resta a mano. | `ClienteService::recalcularSaldo`. |
 | Un pago `credito` exige **cliente activo**. | `VentaService`. |
 | El cliente solo se asocia a una venta si hay crédito (o si queda en espera). | `ModuloVentas::confirmarVenta`. |
-| `limite_credito_default` **solo advierte**, no bloquea; 0 o vacío = sin límite. | `ModuloVentas`, `ModuloClientes`. |
+| `limite_credito_default` **solo advierte**, no bloquea; 0 o vacío = sin límite; negativo o con letras se rechaza al guardar. | `ModuloVentas`, `ModuloClientes`, `actualizarConfiguracion`. |
 | Abono: el cliente debe tener deuda y el abono no puede superarla. | `registrarMovimientoCaja`. |
 | Un cliente inactivo no recibe préstamos ni fiados. | `TurnoCajaService`, `VentaService`. |
 | **No se anula un fiado sobre el que ya hubo abonos** (el saldo quedaría negativo y se ocultaría). | `VentaService::anularVenta` con `saldoLibro`. |

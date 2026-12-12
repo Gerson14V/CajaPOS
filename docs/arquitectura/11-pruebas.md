@@ -3,15 +3,21 @@
 ## Cómo correrlas
 
 ```sh
-cd backend && php artisan test          # 137 pruebas de feature
+cd backend && php artisan test          # 228 pruebas de feature
 ./vendor/bin/pint --test                # formato del código PHP
 
 cd frontend && npm run lint             # ESLint
 npm run build                           # tsc -b (TypeScript estricto) + vite build
+npm run e2e                             # 125 pruebas punta a punta (Playwright, unos 4 minutos)
 ```
 
 La regla del proyecto: antes de dar una tarea por terminada deben pasar `php artisan test`, `npm run lint` y
-`npm run build`. `empaquetar_actualizacion.sh` corre las pruebas antes de armar el paquete.
+`npm run build`; para cambios que tocan la caja, también `npm run e2e`. `empaquetar_actualizacion.sh` corre
+las pruebas del backend antes de armar el paquete.
+
+El inventario de cada pantalla, botón, atajo, ruta, proceso y clave de configuración, con la prueba que cubre
+cada situación, está en [`docs/PRUEBAS_FUNCIONALES.md`](../PRUEBAS_FUNCIONALES.md); el resultado de la
+verificación de la 1.0.9, en [`docs/INFORME_VERIFICACION.md`](../INFORME_VERIFICACION.md).
 
 ## Configuración
 
@@ -25,6 +31,13 @@ La regla del proyecto: antes de dar una tarea por terminada deben pasar `php art
   `VACUUM INTO` dentro de una transacción.
 - Son pruebas de feature (peticiones HTTP a la API con Sanctum), no unitarias: prueban el comportamiento
   que ve la caja.
+- **Punta a punta** (`frontend/playwright.config.ts`, carpeta `frontend/e2e`): Playwright es solo dependencia
+  de desarrollo; no entra al build ni al instalador. `npm run e2e` levanta el backend real con `php -S` en
+  `127.0.0.1:8181` (un hilo, como en la caja), con una base SQLite de prueba y su propio `storage`
+  (`LARAVEL_STORAGE_PATH`) que `e2e/preparar_base.php` recrea en cada archivo; compila la interfaz y la sirve
+  con `vite preview` en `127.0.0.1:4181` (`/api` al mismo origen, como en producción). Aquí **sí** corren los
+  procesos reales de respaldo, Excel y CSV, en carpetas de `frontend/e2e/.tmp` (fuera de git). Usa el Chromium
+  de `CAJAPOS_E2E_CHROMIUM`, `/snap/bin/chromium` o el de Playwright.
 
 ## Qué cubre cada archivo
 
@@ -42,20 +55,45 @@ La regla del proyecto: antes de dar una tarea por terminada deben pasar `php art
 | `ProductosCsvRespaldoTest` | 1 | Respaldo real (`VACUUM INTO`) antes de aplicar: el archivo existe y tiene la base como estaba antes de importar. |
 | `RespaldoTest` | 7 | Copia local y USB conservando 30; rotación con corchetes en la ruta; error registrado en `ultimo_respaldo`; cierre y botón manual lanzan el respaldo en segundo plano; respaldo diario una vez al día; dos respaldos en el mismo segundo no se pisan; crea la subcarpeta de la USB si la unidad está montada y no crea nada si no lo está. |
 | `ExcelDiarioTest` | 23 | Contenido (día exacto, con faltante y con sobrante en orden; dos y tres turnos el mismo día; medianoche; día sin ventas; turno abierto que no cuenta; anuladas y en espera; pagos mixtos, tarjeta, SINPE y fiado; entradas, salidas, abonos y préstamos; montos grandes, céntimos y diferencias de redondeo); formato leído del `.xlsx` (hoja, título, actualización, encabezados, ₡, fechas, combinaciones, colores y contraste, total, anchos); alerta entre turnos en la columna F en amarillo sin cambiar el estado de caja; sin turnos cerrados; regenerar dos veces; archivo abierto en Excel; carpeta inexistente, imposible o sin permiso; ruta vacía; errores del comando; cierre rápido y que un fallo no afecte el cierre; permisos de admin y cajero; instalación nueva de punta a punta; claves de la migración. |
+| `PermisosRutasTest` | 56 | Cada una de las 53 rutas de la API sin sesión (401 salvo las públicas), como cajero (403 en las de admin) y como admin, sin ningún 500 con datos vacíos; falla si se agrega una ruta sin decidir quién la usa; usuario desactivado y sesión cerrada pierden el acceso. |
+| `ReglasNegocioTest` | 24 | Ingreso (contraseña incorrecta, desactivado, 429 tras muchos intentos); clientes con textos raros, abono por cada medio, abonos inválidos, préstamo a desactivado, eliminar según deuda e historial; productos (código repetido con espacios, negativos, decimales, largos), desactivado o eliminado, código corto; entrada, merma y ajuste; proveedores; ventas en efectivo con vuelto, tarjeta, SINPE, mixto, fiado, sin y con control de existencias, artículo común, precio cambiado, ticket en espera con producto eliminado, anular; apertura inválida; reporte por período; claves de configuración inventadas; usuarios inválidos. |
+| `LimitesTest` | 7 | Límites por campo de proveedores, caja, ventas (montos y cantidades enormes, ticket de otro turno), clientes, usuarios y configuración (textos largos, `..`, límite de crédito y fondo negativos o con letras); registros eliminados mientras se usan responden 404/422, nunca 500. |
+| `WindowsTest` | 4 | `/api/sistema/publico` devuelve `"app": "CajaPOS"` y el lanzador lo exige; ningún script usa el puerto 8000 de PanPOS; Detener, instalador y actualizador no cierran otros PHP; Impresión silenciosa crea y borra la marca del lanzador. Son revisiones estáticas: los scripts solo corren en Windows. |
 | `ExampleTest` | 1 | La app responde en `/` (plantilla de Laravel). |
 
-**Total: 137 pruebas.**
+**Total: 228 pruebas.**
+
+## Pruebas punta a punta (`frontend/e2e`)
+
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `asistente` | 2 | Asistente completo (logo inválido, contraseñas que no coinciden, corta, igual a la temporal) y cancelado a mitad. |
+| `ventas` | 11 | Lector con Enter inmediato, `3*código`, búsqueda con flechas; efectivo con y sin vuelto, tarjeta, SINPE, mixto, fiado con límite; existencias; artículo común; botones rápidos; doble Enter; servidor caído al cobrar. |
+| `espera-anulacion` | 7 | Poner en espera y recuperar (precio cambiado, producto eliminado, venta en curso); anular normal, fiado y fiado con abonos; lo escaneado mientras se guarda no se pierde. |
+| `caja-cierre` | 4 | F7, F8 y salida rechazada; cierre exacto con conteo y tiquete de cierre, con faltante desde Salir y con sobrante desde el ingreso; dos turnos el mismo día. |
+| `clientes` | 5 | Crear con textos raros, abonos por cada medio, abono de más, préstamo, eliminar con y sin deuda. |
+| `productos-proveedores` | 5 | Crear, código repetido, código corto, editar precio, ajustes de existencias, eliminar con ventas, proveedores. |
+| `configuracion` / `configuracion-secciones` | 8 / 4 | Datos, cambios sin guardar y Ctrl+S, rutas, 8 temas en claro y oscuro, logo, cajeros, respaldos con USB conectada y desconectada, Excel; cada sección, módulos, tiquete (leyenda, 58 mm, datos del negocio, sin logo), SINPE y fondo sugerido. |
+| `csv-reportes-excel` | 5 | Exportar e importar CSV propio y ajeno, reportes y proveedores, Excel diario al cerrar. |
+| `sesion-carrito-permisos` | 6 | Ingreso, cambio de usuario, sesión vencida, carrito recuperado, recarga en cada pantalla, permisos del cajero. |
+| `elementos` | 20 | Cada elemento de pantalla que no recorren los flujos (Vaciar tiquete, sugerencias, Ventas del día, apertura, venta sin terminar, turno de ayer, filtros, Saldar Total, kardex, Corte, reportes por rango, Ajustes). |
+| `servidor-caido` | 34 | Servidor sin respuesta en cada acción (y un 500): avisa, no se cuelga y no pierde lo hecho. |
+| `doble-envio` / `desactivados` / `permisos-pantallas` | 6 / 4 / 3 | Doble clic o doble Enter; producto, cliente, cajero o turno que cambian mientras se usan; permisos por pantalla y sin sesión. |
+| `humo` | 1 | Ingresar, abrir turno y llegar a Ventas. |
+
+**Total: 125 pruebas.**
 
 ## Lo que no está cubierto
 
-- **Frontend sin pruebas automáticas.** No hay pruebas unitarias ni de interfaz (no hay Vitest, Jest ni
-  Playwright en `package.json`). La calidad del frontend se apoya en TypeScript estricto, ESLint y
-  verificación manual. Durante el desarrollo se hicieron pruebas manuales y de punta a punta con scripts
-  temporales que no están en el repositorio.
-- **Scripts de Windows** (`.vbs`, `.bat`, `.ps1`, `.iss`): no tienen pruebas y solo se pueden comprobar en
-  un equipo con Windows.
+- **Frontend sin pruebas unitarias.** Se prueba de punta a punta con Playwright (ver arriba), no componente
+  por componente.
+- **Scripts de Windows** (`.vbs`, `.bat`, `.ps1`, `.iss`): solo revisiones estáticas (`WindowsTest`); se
+  comprueban en un equipo con Windows con la lista de `docs/INFORME_VERIFICACION.md`.
 - **Empaquetado** (`empaquetar_*.sh`, `preparar_app.sh`): sin pruebas; se verifica revisando el ZIP generado.
-- **Impresión** de tiquetes y corte: depende del navegador y de la impresora térmica.
+- **Impresión** de tiquetes y corte: las pruebas punta a punta revisan el HTML que se manda a imprimir
+  (leyenda, montos, sin logo); la impresión real depende del navegador y de la impresora térmica.
+- **Hardware y vista:** lector físico, cajón, USB real, sonidos, avisos de Bloq Mayús/Num y legibilidad de
+  los temas se prueban a mano.
 - **Concurrencia real:** las pruebas simulan una venta durante una importación, pero no ejecutan procesos
   en paralelo contra un archivo SQLite real.
 - **Rendimiento con volumen:** no hay pruebas automáticas de carga. Las optimizaciones (consultas sin

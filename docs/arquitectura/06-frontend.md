@@ -60,6 +60,8 @@ Funciones principales:
 - **`agregarArticuloComun(descripcion, precio, cantidad)`**: línea sin producto (`producto_id: null`,
   código `COMUN`).
 - **`cambiarCantidadCarrito`**, **`eliminarDelCarrito`**, **`reemplazarCarrito`**, **`limpiarCarrito`**.
+- **`quitarDelCarritoLoEnviado(enviados)`**: tras cobrar o poner en espera, quita solo esas líneas y
+  cantidades; lo agregado mientras el servidor respondía (el siguiente cliente) se conserva.
 - **`aplicarStockActualizado(lista)`**: aplica las existencias que devuelve el servidor tras un cobro o
   anulación, **sin volver a descargar el catálogo**.
 - **`actualizarSaldoCliente(cliente)`**: igual para el saldo de un cliente.

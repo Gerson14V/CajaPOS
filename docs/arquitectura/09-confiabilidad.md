@@ -58,8 +58,8 @@ servidor y apaga OPcache para el proceso hijo. WAL permite que el respaldo lea m
 - Se guarda junto con el `turno_id`: si al volver el turno es otro, el carrito viejo se descarta.
 - Al volver a abrir con el turno en curso, la pantalla "Turno N en curso" muestra **"Venta sin terminar"**
   (artículos y total) con **Descartar esa venta**; al continuar, el carrito se recupera tal como quedó.
-- El carrito se borra al cobrar, al ponerlo en espera, al cerrar el turno o desde el `ErrorBoundary`
-  ("Limpiar carrito y recargar").
+- El carrito se borra al cobrar o ponerlo en espera (solo lo que se envió: lo que el lector agregó mientras el
+  servidor respondía se conserva), al cerrar el turno o desde el `ErrorBoundary` ("Limpiar carrito y recargar").
 - La sesión (token) también queda en `localStorage`, así cerrar la ventana a mitad de turno no obliga a
   ingresar de nuevo. Vence a las 20 h.
 

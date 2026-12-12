@@ -55,7 +55,7 @@ backend/    API Laravel: Services (lógica), Controllers/Api (delgados), migraci
 frontend/   Interfaz React: ventas, clientes, productos, proveedores, corte y ajustes
 windows/    Lanzador, configuración de PHP, actualizador e instalador (CajaPOS_Setup.iss)
 scripts/    Preparación de la app de producción para empaquetar
-docs/       Plan de trabajo, informes de revisión y capturas
+docs/       Arquitectura, pruebas funcionales, informes de revisión y verificación, capturas
 ```
 
 ## Decisiones técnicas
@@ -101,7 +101,9 @@ npm run dev
 La primera vez se entra con el usuario `admin` y la contraseña temporal `admin123`. El asistente pide
 cambiarla junto con el nombre del negocio, el logo, el tema y el ancho del papel.
 
-Verificación: `php artisan test` en `backend/` y `npm run lint && npm run build` en `frontend/`.
+Verificación: `php artisan test` en `backend/` y `npm run lint && npm run build` en `frontend/`. Las pruebas
+punta a punta (Playwright, contra el backend real con una base de prueba) se corren con `npm run e2e` en
+`frontend/`; ver [docs/arquitectura/11-pruebas.md](docs/arquitectura/11-pruebas.md).
 
 ## Instalador para Windows
 

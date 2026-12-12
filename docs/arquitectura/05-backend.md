@@ -76,7 +76,7 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 
 | Método | Ruta | Middleware | Controlador@método | Qué hace |
 |---|---|---|---|---|
-| GET | `sistema/publico` | — | `UsuarioConfigController@estadoPublico` | Nombre del negocio, fondo sugerido, tema, logo, si el asistente está pendiente, turno abierto y último cierre. |
+| GET | `sistema/publico` | — | `UsuarioConfigController@estadoPublico` | `"app": "CajaPOS"` (el lanzador lo exige), nombre del negocio, fondo sugerido, tema, logo, si el asistente está pendiente, turno abierto y último cierre. |
 | GET | `sistema/logo` | — | `UsuarioConfigController@verLogo` | Devuelve el archivo del logo, con caché de un año (el nombre cambia en cada subida). |
 | POST | `auth/login` | `throttle:10,1` | `UsuarioConfigController@login` | Valida usuario y contraseña y devuelve `{usuario, token}`. |
 
@@ -157,7 +157,8 @@ Prefijo `/api` (`routes/api.php`). "Auth" = `auth:sanctum`; "Admin" = `auth:sanc
 ### `UsuarioConfigController`
 Usuarios, sesión, configuración, logo y asistente.
 
-- **`estadoPublico()`**: datos mínimos para la pantalla de ingreso, sin autenticación.
+- **`estadoPublico()`**: datos mínimos para la pantalla de ingreso, sin autenticación, y `"app": "CajaPOS"`
+  para que el lanzador de Windows sepa que quien responde en el puerto es CajaPOS.
 - **`login()`**: busca primero el username exacto (sin espacios a los lados) y, si no está, sin distinguir
   mayúsculas. Los mensajes distinguen "no existe el usuario" de "contraseña incorrecta" (es una caja de un
   solo negocio, no un sitio público). Si el hash usa un costo viejo, lo actualiza (`Hash::needsRehash`).
@@ -177,7 +178,8 @@ Usuarios, sesión, configuración, logo y asistente.
   lo desactiva y renombra el username; sin historial lo borra.
 - **`obtenerConfiguracion()`**: todas las claves.
 - **`actualizarConfiguracion()`**: ignora claves fuera de `CLAVES_CONFIG_PERMITIDAS`, rechaza valores que
-  sean listas, **valida todas las claves antes de guardar** y guarda en una sola transacción. Las rutas
+  sean listas, **valida todas las claves antes de guardar** y guarda en una sola transacción.
+  `limite_credito_default` y `fondo_inicial_sugerido` deben ser números de 0 en adelante (vacío permitido). Las rutas
   (`ruta_respaldo_local`, `ruta_respaldo_usb`, `ruta_reportes_csv`) pasan por `validarRutaSegura`: deben ser
   absolutas, sin `..` y fuera de `public/`, siguiendo también enlaces simbólicos del ancestro existente. Si
   cambia `impresion_silenciosa`, crea o borra el archivo `impresion_silenciosa.activar` junto a `app/`,
