@@ -67,6 +67,12 @@ test.describe('Ventas', () => {
     // Clic en una zona vacía devuelve el foco al lector
     await page.getByRole('heading', { name: 'Botones rápidos' }).click();
     await expect(escaner(page)).toBeFocused();
+    // Con el foco en un botón, escribir y borrar va igual al lector
+    await page.getByRole('button', { name: 'Artículo común' }).focus();
+    await page.keyboard.type('7441');
+    await page.getByRole('button', { name: 'Artículo común' }).focus();
+    await page.keyboard.press('Backspace');
+    await expect(escaner(page)).toHaveValue('744');
   });
 
   test('S-EL-VEN-03: botones rápidos muestran Quedan / Agotado; agotado no se agrega', async ({ page }) => {
@@ -91,6 +97,11 @@ test.describe('Ventas', () => {
   test('S-EL-VEN-05: avisos del cobro (falta cliente, mixto no cuadra, efectivo insuficiente) y botón Imprimir tiquete del aviso', async ({ page }) => {
     await escanear(page, '7441001');
     await page.keyboard.press('F12');
+    // Los montos no aceptan negativos: la tecla "-" no escribe
+    await page.getByLabel('Paga con').fill('');
+    await page.getByLabel('Paga con').press('-');
+    await page.getByLabel('Paga con').press('5');
+    await expect(page.getByLabel('Paga con')).toHaveValue('5');
     await page.getByLabel('Paga con').fill('500');
     await expect(modal(page)).toContainText('El monto recibido en efectivo es menor al total');
     await page.getByRole('radio', { name: 'Crédito (fiado)' }).click();

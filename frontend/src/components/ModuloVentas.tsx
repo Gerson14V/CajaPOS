@@ -595,6 +595,8 @@ export const ModuloVentas: React.FC = () => {
         }
         inputScanRef.current?.focus();
       } else if (e.key === 'Backspace') {
+        // Sin preventDefault el navegador borraba otro carácter al pasar el foco al lector
+        e.preventDefault();
         inputScanRef.current?.focus();
         setBusqueda((prev) => prev.slice(0, -1));
       } else if (e.key === ' ' && activeEl?.tagName === 'BUTTON') {
