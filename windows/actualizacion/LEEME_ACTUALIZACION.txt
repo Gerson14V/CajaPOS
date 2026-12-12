@@ -35,6 +35,18 @@ El registro de cada actualizacion queda en
 C:\CajaPOS\respaldos_actualizacion\actualizacion_<fecha>.log
 
 NOVEDADES
+- Corregido: con varios turnos el mismo dia, el Corte del dia y el Excel
+  diario contaban dos veces el efectivo que pasa de un turno al otro
+  (la apertura del turno siguiente). Los dias anteriores se corrigen
+  solos; los cierres guardados no cambian.
+- Al cerrar turno se indica cuanto se deja en caja para el siguiente;
+  lo demas se toma como llevado a la caja fuerte.
+- Al abrir turno el monto viene lleno con lo que dejo el turno anterior.
+  Si el cajero pone otro monto, queda una alerta entre turnos en el Corte
+  del dia y en la columna F del Excel diario (aparte de las ventas y del
+  faltante o sobrante).
+- En Corte, el cierre de turno y el conteo de billetes y monedas estan
+  al final de la pantalla, debajo de los reportes y movimientos.
 - Asistente de primer arranque y 8 temas de color en modo claro y oscuro.
 - Respaldos en segundo plano: al iniciar, al cerrar cada turno, una vez
   al dia y con el boton Configuracion > Respaldos (se conservan 30, en la
