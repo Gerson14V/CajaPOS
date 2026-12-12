@@ -31,44 +31,154 @@ Chromium: el de `CAJAPOS_E2E_CHROMIUM`, o `/snap/bin/chromium` si existe, o el d
 
 ## 1. Inventario
 
-### 1.1 Pantallas, botones, campos y ventanas
+### 1.1 Pantallas, elemento por elemento
 
-| Pantalla | Elementos |
-|---|---|
-| **Ingreso** (`LoginTurnoModal`) | Campos Usuario y Contraseña (aviso de Bloq Mayús y de teclado numérico sin Bloq Num); botón Ingresar (Enter). Primer arranque: texto con el usuario y la contraseña temporal. |
-| **Turno en curso** (al ingresar con un turno abierto) | Resumen (tickets, vendido, efectivo en caja); Continuar este turno (Enter); Cerrar este turno y abrir uno nuevo → Cuadre (Debería haber, Efectivo contado, diferencia), Dejar en caja para el próximo turno / A caja fuerte, Observaciones, Volver, Cerrar y abrir uno nuevo. |
-| **Abrir turno** | Fondo inicial (prellenado con lo que dejó el último turno o el fondo sugerido); aviso si es distinto a lo dejado; botones Lo dejado ₡X, Usar sugerido, +₡1 000, +₡5 000, +₡10 000, Borrar; Volver; Abrir turno y vender (Enter); confirmación si ya se cerró un turno hoy. |
-| **Asistente de primer arranque** (`AsistenteInicial`, solo admin) | 5 pasos: Nombre del negocio · Logo (Subir/Cambiar logo, Omitir/Siguiente) · Tema (8 botones con vista previa) · Ancho de papel (58 / 80 mm) · Contraseña nueva y Repítala; Atrás, Siguiente, Terminar y abrir la caja. |
-| **Barra lateral** (`App`) | Logo y nombre del negocio; Ventas F1, Clientes F2 (si el módulo está activo), Productos F3, Proveedores F4, Corte, Ajustes (solo admin); Cambiar a modo claro/oscuro; usuario; Salir → ventana Cerrar turno y salir (Cuadre, Dejar en caja, Observaciones, Cancelar Esc, Cerrar turno y salir Enter). |
-| **Ventas** (`ModuloVentas`) | Barra: Artículo común, Poner en espera, Recuperar F6, Entrada F7, Salida F8, Ventas del día, turno y hora de apertura. Lector/buscador (Enter, sugerencias con ↑ ↓, `3*código`, código corto de un dígito). Tiquete: por línea −, cantidad, +, quitar; Vaciar tiquete. Panel derecho: Botones rápidos (con "Quedan N"/"Agotado"), Total a cobrar, Cobrar F12. |
-| Ventana **Cobrar** | Formas: Efectivo, SINPE Móvil, Tarjeta, Crédito (fiado), Mixto. Total y Vuelto; Paga con (Pago exacto, ₡1 000 … ₡20 000); cliente (crédito/mixto) con su deuda; montos del mixto (efectivo, SINPE, tarjeta, crédito); teléfono SINPE del negocio; aviso de límite de crédito; Imprimir tiquete; Cancelar (Esc); Confirmar cobro (Enter). |
-| Ventana **Artículo común** | Descripción, Precio unitario, Cantidad; Cancelar; Agregar al tiquete. |
-| Ventanas **Entrada F7 / Salida F8** | Efectivo disponible (salida), Monto, Concepto; Cancelar; Guardar. |
-| Ventana **Tickets en espera (F6)** | Lista de tickets del turno; recuperar uno (pregunta si hay venta en curso). |
-| Ventana **Ventas del día** | Filtros Todas / Completadas / Anuladas / En espera; totales por forma de pago; por ticket: Reimprimir, Eliminar (pide motivo; anula); Cerrar. |
-| **Clientes** (`ModuloClientes`) | Filtros (todos / con deuda …), Por cobrar, Buscar cliente, Nuevo cliente (Nombre, Teléfono, Notas; Guardar Cliente). Cuenta del cliente: Debe en total, crédito restante, Eliminar, Registrar abono, Prestar efectivo, efectivo disponible, movimientos. Ventana de operación: Monto, Saldar todo, Método de pago del abono, Concepto, Confirmar Operación. |
-| **Productos** (`ModuloProductosInventario`) | Buscar, filtros de existencia (todos / por agotarse / agotados) y de proveedor, Historial (kardex, admin con la opción activa), Nuevo producto. Por producto: Ajustar existencia, Editar, Eliminar. Formulario: Código (Sugerir 01-99), Nombre, Proveedor, Costo, Precio de venta, Controlar existencia, Existencia inicial, Mostrar como botón rápido, Cancelar (Esc), Guardar. Ventana Actualizar stock: Operación (entrada, merma, ajuste ±), Cantidad, Observación. |
-| **Proveedores** (`ModuloProveedores`) | Hoy / 7 días / Este mes / otro rango (Desde, Hasta, consultar); ventas, costo y ganancia por proveedor (ganancia solo admin); Administrar proveedores: nombre nuevo (Enter), Agregar/Renombrar, Renombrar, Eliminar. |
-| **Corte** (`ModuloCorteReportes`) | Corte de caja / Reportes. Corte: Mi turno, Día completo, Otro día (lista y fecha), Actualizar, Hoja (imprimir carta), Tiquete. Hoja del corte: encabezado, KPIs, Dinero en la gaveta, Ventas por forma de pago, Turnos del día (con Al abrir y Dejó en caja), Entradas, salidas y anulaciones, alerta entre turnos. Cierre (último bloque): Contar billetes y monedas (13 denominaciones, Borrar conteo), Debería haber, Contado, diferencia, Dejar en caja, Observaciones, Cerrar turno y salir. Reportes: Un día / 7 días / Este mes / Intervalo, gráfico, formas de pago, departamentos, top de productos, anulaciones. |
-| **Ajustes** (`ModuloConfiguracion`, solo admin) | 13 secciones: Datos y logo · Tema de color · Tiquete · Formas de pago y crédito · Corte de caja · Módulos y opciones · Impresora · Lector de códigos · Cajón de dinero · Cajeros (crear, editar, cambiar rol, eliminar) · Respaldos (rutas local, USB, reportes CSV, Excel diario; Respaldar ahora; Regenerar Excel diario; avisos) · Productos CSV · Base de datos (VACUUM y copia). Pie: Hay cambios sin guardar, Descartar, Guardar cambios (Ctrl+S). |
-| **Productos CSV** (`ProductosCsv`) | Exportar productos; Elegir archivo CSV; Asignar columnas (encabezado sí/no, 10 datos con su columna, Revisar con estas columnas); Vista previa (crear / actualizar / sin cambios / errores y avisos); Cancelar; Aplicar cambios. |
-| **Error inesperado** (`ErrorBoundary`) | Recargar; Limpiar carrito y recargar. |
+Cada fila es un elemento de la pantalla (botón, campo, filtro, pestaña o ventana) con la prueba que cubre cada
+tipo de situación. **N** normal · **L** límites (vacío, cero, negativos, muy grandes, textos largos, tildes,
+ñ, comillas, espacios, repetidos) · **E** errores (servidor que no responde = `RED`, doble clic/Enter,
+datos inválidos, registro eliminado o desactivado) · **P** permisos (admin, cajero, sin sesión) ·
+**I** interacción con otras funciones. `—` = no aplica a ese elemento (por ejemplo, un filtro no lleva montos ni
+llama al servidor). `RED (x)` = caso "x" de `e2e/servidor-caido.spec.ts`; `B:Archivo` = prueba del backend.
+
+#### Ingreso y turno (`LoginTurnoModal`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Usuario y Contraseña, Ingresar | S-LOG-01 | S-LOG-01 (mayúsculas, espacios), S-LOG-03 (vacíos) | S-LOG-03, RED (ingresar), B:ReglasNegocio (429) | S-LOG-04, S-PER-05, B:PermisosRutas | S-LOG-06 |
+| Avisos Bloq Mayús / Bloq Num | **manual** (teclado físico) | — | — | — | — |
+| Recuperando sesión | S-CAR-01, S-REC-01 | — | S-PER-05 (token inventado) | S-PER-05 | S-LOG-07 |
+| Turno en curso: resumen, Continuar | S-LOG-06, S-CAR-01 | — | — | S-LOG-06 (otro usuario) | S-REC-01 |
+| Venta sin terminar, Descartar esa venta | S-EL-ING-02 | — | — | — | S-CAR-01 |
+| Cerrar este turno y abrir uno nuevo (cuadre, dejar en caja, observaciones, Volver) | S-CIE-03 | B:ArqueoTurnos (dejar > contado) | — | — | S-CIE-04 |
+| Abrir turno: Fondo inicial y aviso de distinto a lo dejado | S-CIE-03, S-EL-ING-01 | B:ReglasNegocio (negativo, vacío, texto), B:Limites (99 999 999,99) | RED (abrir turno) | B:Asistente (sin configuración) | B:ArqueoTurnos (alerta entre turnos) |
+| Lo dejado, Usar sugerido, +₡1 000/5 000/10 000, Borrar | S-EL-ING-01, S-CFG-09 | S-EL-ING-01 (Borrar = 0) | — | — | S-CFG-09 (fondo sugerido) |
+| Confirmación "ya se cerró un turno hoy" | S-EL-ING-01 | — | — | — | S-CIE-03 (no pregunta tras cerrar para abrir otro) |
+| Volver (cierra sesión) | S-EL-ING-01 | — | — | — | — |
+| Cajero con la configuración pendiente + Salir | S-EL-ING-03 | — | — | S-EL-ING-03 | — |
+| Pie de estado (turno abierto, caja cerrada, último cierre) | S-EL-ING-01 | — | — | — | — |
+
+#### Asistente de primer arranque (`AsistenteInicial`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Nombre del negocio | S-ASI-01 | S-ASI-01 (espacios, comillas, ñ), B:Asistente (vacío, largo) | B:Asistente | S-ASI-05 | — |
+| Subir/Cambiar logo, Omitir | S-ASI-01 | S-ASI-03 (1 MB), B:Personalizacion | S-ASI-03 (no es imagen) | B:PermisosRutas | S-CFG-06 |
+| Tema (8) y papel 58/80 | S-ASI-01 | — | B:Personalizacion (tema inventado) | — | S-CFG-05, S-TIQ-01 |
+| Contraseña nueva, Repítala, Terminar | S-ASI-01 | S-ASI-04 (menos de 6) | S-ASI-04 (no coinciden, igual a la temporal) | S-ASI-05 | S-ASI-02 (temporal deja de servir) |
+| Atrás / cerrar a mitad | S-ASI-02 | — | S-ASI-02 | — | — |
+
+#### Barra lateral y ventana Salir (`App`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Ventas F1, Clientes F2, Productos F3, Proveedores F4, Corte | S-PER-01, S-REC-01 | — | S-EL-VEN-07 (F2/F3 con ventana abierta no navegan) | S-PER-01, S-PER-05 | S-CFG-08 (Clientes oculto) |
+| Ajustes | S-REC-01 | — | — | S-PER-01 (cajero no lo ve), B:PermisosRutas | — |
+| Modo claro/oscuro | S-CFG-05 | — | RED (modo oscuro: se revierte) | B:Personalizacion (por usuario) | S-CFG-05 |
+| Franja "turno abierto desde otro día" + Ir al corte | S-EL-APP-01 | — | — | — | S-EL-APP-01 (aviso en el corte) |
+| Cerrar la ventana con sesión (confirmación) | S-EL-APP-02 | — | — | — | — |
+| Salir sin turno (cierra sesión) | S-EL-ING-03 | — | — | — | — |
+| Salir con turno: ventana (cuadre, dejar en caja, observaciones, Cancelar/Esc, Cerrar) | S-CIE-02, S-EXC-02 | B:ArqueoTurnos (dejar > contado, negativo) | RED (Salir: consultar el efectivo), RED (Salir: cerrar el turno) | S-CIE-02 (cajero) | S-EXC-02 (Excel), S-RES-02 (respaldo) |
+
+#### Ventas (`ModuloVentas`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Lector/buscador y botón Enter | S-VEN-01, S-EL-VEN-02 | S-VEN-01 (`3*`, código de un dígito, inexistente) | S-DES-01 (desactivado) | — | S-PRO-03 (precio nuevo sin recargar) |
+| Sugerencias (clic, ↑ ↓, varios resultados, Esc) | S-VEN-12, S-EL-VEN-02 | S-EL-VEN-02 (dos coincidencias) | — | — | — |
+| Teclas fuera del campo y clic en zona vacía | S-VEN-01, S-EL-VEN-02 | — | — | — | — |
+| Línea: −, cantidad, +, quitar | S-VEN-13 | S-EL-VEN-04 (mayor a existencias, 0) | — | — | S-VEN-09 |
+| Vaciar tiquete | S-EL-VEN-01 | — | — | — | S-EL-VEN-01 (olvida el ticket recuperado) |
+| Botones rápidos (Quedan N, Agotado, toque doble) | S-VEN-13 | S-EL-VEN-03, S-VEN-13 (doble toque) | S-EL-VEN-03 (agotado) | — | S-CFG-08 (panel oculto) |
+| Artículo común (Descripción, Precio, Cantidad) | S-VEN-10 | B:ReglasNegocio (precio 0, decimal), B:Limites (151 caracteres) | B:ReglasNegocio | — | S-ESP-01 (en espera) |
+| Poner en espera | S-ESP-01 | — | RED (poner en espera), S-DOB-01, S-ESP-06 (servidor lento) | B:PermisosRutas | S-ESP-02 |
+| Recuperar F6 (lista vacía, recuperar, confirmar) | S-ESP-01, S-EL-VEN-07 | S-ESP-05 (eliminado), S-ESP-03 (precio) | RED (recuperar F6), B:Limites (de otro turno) | — | S-ESP-04 |
+| Entrada F7 / Salida F8 | S-CAJ-01 | B:Limites (0, negativo, enorme, concepto largo) | S-CAJ-02, RED (entrada F7), S-DOB-04 | B:PermisosRutas | S-CIE-01 (entran al corte) |
+| Ventas del día (filtros, total, Reimprimir, Eliminar) | S-EL-VEN-06, S-ANU-01 | S-EL-VEN-06 (filtro sin resultados) | RED (ventas del día), RED (anular un ticket), S-ANU-03 | S-PER-07 | S-EL-VEN-06 (anular en espera no toca existencias) |
+| Cobrar F12: formas de pago | S-VEN-02…06 | S-VEN-02 (menos del total) | RED (cobrar 500), S-VEN-15, S-VEN-14 | B:PermisosRutas | S-VEN-06 (límite) |
+| Cobrar: Paga con y chips, Vuelto | S-VEN-02 | S-VEN-02 | S-EL-VEN-05 (insuficiente) | — | — |
+| Cobrar: cliente y montos del mixto | S-VEN-05, S-VEN-06 | B:ReglasNegocio (5 céntimos) | S-EL-VEN-05 (sin cliente, no cuadra), S-DES-02 | — | S-CLI-04 |
+| Cobrar: Imprimir tiquete / botón del aviso | S-TIQ-01, S-EL-VEN-05 | — | — | — | S-TIQ-01 (58 mm, sin logo) |
+| Cancelar / Esc en cada ventana | S-EL-VEN-07, S-VEN-02 | — | — | — | — |
+
+#### Clientes (`ModuloClientes`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Buscar (nombre o teléfono) | S-EL-CLI-01 | — | — | — | — |
+| Filtros Todos / Con deuda / Pasados del límite; Por cobrar | S-EL-CLI-01 | S-EL-CLI-01 | — | — | S-CFG-09 (límite) |
+| Nuevo cliente (Nombre, Teléfono, Notas) | S-CLI-01 | S-CLI-01, B:ReglasNegocio, B:Limites (teléfono 31, notas 501) | RED (crear cliente), S-DOB-02 | B:PermisosRutas | S-VEN-06 (fiar) |
+| Cuenta del cliente y Movimientos | S-CLI-04 | — | RED (ver la cuenta), B:Limites (eliminado) | — | S-EL-CLI-01 |
+| Registrar abono (monto, método, concepto, Saldar Total) | S-CLI-04, S-EL-CLI-01 | S-CLI-05, B:ReglasNegocio (0, negativo) | RED (registrar un abono), S-DOB-03 | B:PermisosRutas | S-ANU-03 |
+| Prestar efectivo | S-CLI-06 | S-CLI-06 (más que la gaveta) | B:ReglasNegocio (desactivado), B:Limites (inexistente) | — | S-CIE-01 (sale de la gaveta) |
+| Eliminar cliente | S-CLI-08 | — | S-CLI-07 (con deuda), RED (eliminar un cliente) | S-PER-07 | S-DES-02 |
+| Editar cliente | **no existe en pantalla** (B:ReglasNegocio por la API) | | | | |
+
+#### Productos (`ModuloProductosInventario`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Buscar, Proveedor, Todos / Por agotarse / Agotados | S-EL-PRO-01 | S-EL-PRO-01 | — | — | — |
+| Nuevo producto / Editar (formulario completo) | S-PRO-01, S-PRO-03 | S-PRO-02, B:ReglasNegocio (negativos, decimales, largo, repetido con espacios) | RED (crear producto), B:Limites (proveedor eliminado) | S-PER-07 | S-PRO-03 |
+| Sugerir 01-99 | S-PRO-02 | B:ReglasNegocio | RED (sugerir código corto) | — | S-VEN-01 (código de un dígito) |
+| Ajustar existencia (entrada, merma, ajuste) | S-INV-01 | S-INV-01, B:ReglasNegocio (0, decimal, merma > existencia) | RED (ajustar existencias), S-DOB-05, B:Limites (producto eliminado) | S-PER-07 | S-EL-PRO-01 (kardex) |
+| Eliminar | S-PRO-06 | — | RED (eliminar producto) | S-PER-07 | S-ESP-05, S-DES-01 |
+| Historial (kardex) | S-EL-PRO-01 | — | RED (historial de existencias) | S-PER-06 (cajero no lo ve), B:PermisosRutas | S-CFG-08 |
+| Desactivar producto | **no existe en pantalla** (B:ReglasNegocio y S-DES-01 por la API) | | | | |
+
+#### Proveedores (`ModuloProveedores`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Hoy / 7 días / Este mes / Desde–Hasta / Consultar | S-REP-03, S-EL-PRV-01 | S-EL-PRV-01 (rango sin ventas), B:ReglasNegocio (fechas inválidas) | RED (reporte de proveedores) | S-PER-06 (sin ganancia) | — |
+| Tabla y detalle del proveedor | S-EL-PRV-01 | — | — | S-PER-06 | B:CajaPosCore (eliminados con ventas) |
+| Administrar: Agregar, Renombrar, Eliminar | S-DEP-01..03 | B:Limites (100/101, espacios, repetido) | RED (crear proveedor), RED (eliminar proveedor) | B:PermisosRutas | S-DEP-01..03 (con productos) |
+
+#### Corte (`ModuloCorteReportes`)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Corte de caja / Reportes | S-REP-01 | — | — | — | — |
+| Mi turno, Día completo, Otro día, fecha | S-EL-COR-01, S-CIE-04 | S-EL-COR-01 (día sin movimientos) | RED (corte del día) | — | S-EL-APP-01 (turno de varios días) |
+| Actualizar, Hoja, Tiquete | S-EL-COR-01 | — | RED (actualizar el corte) | — | S-CIE-06 |
+| Hoja del corte (gaveta, formas de pago, turnos, movimientos, alerta) | S-CIE-04 | B:ArqueoTurnos (decimales, grandes) | — | S-PER-01 (sin ganancia) | B:ArqueoTurnos (Corte = Excel) |
+| Cierre: conteo de billetes y monedas, Borrar conteo, Contado | S-CIE-01 | B:ArqueoTurnos | RED (cerrar turno desde el Corte) | S-CIE-01 (cajero) | S-CIE-06 (tiquete de cierre) |
+| Cierre: Dejar en caja, Observaciones, Cerrar turno y salir | S-CIE-01 | B:ArqueoTurnos | B:ArqueoTurnos (cerrado dos veces) | — | S-EXC-02, S-RES-02 |
+| Reportes: Un día / 7 días / Este mes / Rango | S-REP-01, S-EL-COR-02 | S-EL-COR-02 (rango sin ventas) | RED (reportes por período) | S-PER-06 (sin ganancia) | — |
+
+#### Ajustes (`ModuloConfiguracion`, solo admin)
+
+| Elemento | N | L | E | P | I |
+|---|---|---|---|---|---|
+| Menú de secciones, cambios sin guardar, Descartar, Guardar, Ctrl+S | S-CFG-03, S-CFG-07 | — | RED (guardar configuración) | S-PER-01, B:PermisosRutas | S-CFG-03 |
+| Datos y logo | S-CFG-01, S-CFG-06 | S-CFG-01 (tildes, comillas), B:Limites (texto muy largo) | RED (subir logo), B:Personalizacion (tipo, tamaño) | B:Personalizacion | S-TIQ-01 |
+| Tema de color | S-CFG-05 | — | B:Personalizacion | B:Personalizacion (cajero no) | S-CFG-05 |
+| Tiquete (encabezado, mensaje) | S-TIQ-01 | B:Limites (muy largo) | — | — | S-TIQ-01 |
+| Formas de pago (SINPE, límite de crédito) | S-CFG-09 | B:Limites (negativo, texto) | — | — | S-VEN-06, S-EL-CLI-01 |
+| Corte de caja (fondo sugerido) | S-CFG-09 | B:Limites (negativo, texto) | — | — | S-EL-ING-01 |
+| Módulos y opciones (Clientes, Botones rápidos, Kardex) | S-CFG-08, S-EL-PRO-01 | — | — | — | S-CFG-08 |
+| Impresora (automático, silenciosa, ancho, tiquete de prueba) | S-TIQ-01, S-EL-AJU-02 | — | — | — | S-TIQ-01; silenciosa **manual** (Edge) |
+| Lector (sonidos, probar) | S-EL-AJU-02 | — | — | — | — |
+| Cajón de dinero (información) | S-EL-AJU-02 | — | — | — | **manual** (hardware) |
+| Cajeros (crear, editar, cambiar rol, eliminar) | S-USR-01..03, S-EL-AJU-03 | B:Limites, B:ReglasNegocio (repetido, corta, rol) | RED (crear cajero), RED (cambiar rol), S-DOB-06 | B:CajaPosCore (único admin, propio usuario) | S-DES-03 |
+| Respaldos (rutas, Respaldar ahora, Regenerar Excel, avisos) | S-RES-01, S-EXC-01 | S-CFG-04, B:Limites (`..`) | RED (respaldar ahora), RED (regenerar Excel), S-RES-04 | B:PermisosRutas | S-EXC-02 |
+| Productos CSV | S-CSV-01..03 | S-CSV-05 (B) | RED (exportar), RED (subir), S-CSV-04 | B:ProductosCsvTarea (cajero) | S-CSV-02 (respaldo antes) |
+| Base de datos (Compactar y copia) | S-EL-AJU-01 | — | — | B:PermisosRutas | S-RES-05 (rotación) |
 
 ### 1.2 Atajos de teclado
 
-| Tecla | Dónde | Qué hace |
-|---|---|---|
-| F1 · F2 · F3 · F4 | Toda la app (con sesión, sin ventana abierta) | Ventas · Clientes (si está activo) · Productos · Proveedores |
-| F6 · F7 · F8 | Ventas | Tickets en espera · Entrada · Salida |
-| F12 | Ventas | Cobrar (con artículos en el tiquete) |
-| Enter | Ingreso, Abrir turno, Cobrar, ventanas, cierres | Ingresar, abrir, confirmar, guardar, cerrar turno |
-| Enter | Lector | Agrega el código (también si el foco está fuera del campo: las teclas van al lector) |
-| ↑ ↓ | Lector con sugerencias | Elegir producto |
-| Esc | Ventas | Cierra la ventana abierta (cobro, artículo común, F7/F8, espera, ventas del día) o limpia la búsqueda |
-| Esc | Salir, Productos, Ajustes (cajeros) | Cancelar, limpiar formulario, cerrar edición |
-| Ctrl+S | Ajustes | Guardar la sección |
-| `-`, `e`, `E` | Campos de montos y cantidades | Bloqueados (sin negativos ni notación científica) |
-| Retroceso | Ventas (foco fuera del lector) | Borra en el lector |
+| Tecla | Dónde | Qué hace | Prueba |
+|---|---|---|---|
+| F1 · F2 · F3 · F4 | Toda la app (con sesión, sin ventana abierta) | Ventas · Clientes (si está activo) · Productos · Proveedores | S-PER-01; S-EL-VEN-07 (ignorados con ventana); S-CFG-08 (F2 apagado); S-PER-05 (sin sesión) |
+| F6 · F7 · F8 | Ventas | Tickets en espera · Entrada · Salida | S-ESP-01, S-CAJ-01, S-CAJ-02 |
+| F12 | Ventas | Cobrar (con artículos en el tiquete) | S-VEN-02 |
+| Enter | Ingreso, Abrir turno, Cobrar, ventanas, cierres | Ingresar, abrir, confirmar, guardar, cerrar turno | S-VEN-02, S-CAJ-01, S-CIE-02, S-EL-ING-02 |
+| Enter | Lector | Agrega el código (también con el foco fuera del campo) | S-VEN-01 |
+| ↑ ↓ | Lector con sugerencias | Elegir producto | S-VEN-12 |
+| Esc | Ventas | Cierra la ventana abierta o limpia la búsqueda | S-EL-VEN-07, S-VEN-12 |
+| Esc | Salir, Productos, Clientes, Ajustes (cajeros) | Cancelar, cerrar ventana, cerrar edición | S-EL-PRO-01, S-EL-AJU-03 |
+| Ctrl+S | Ajustes | Guardar la sección | S-CFG-03 |
+| `-`, `e`, `E` | Campos de montos y cantidades | Bloqueados (sin negativos ni notación científica) | S-EL-VEN-05 |
+| Retroceso | Ventas (foco fuera del lector) | Borra en el lector | S-EL-VEN-02 (**error corregido**: borraba dos) |
 
 ### 1.3 Rutas de la API
 
@@ -108,43 +218,43 @@ Chromium: el de `CAJAPOS_E2E_CHROMIUM`, o `/snap/bin/chromium` si existe, o el d
 
 ### 1.4 Procesos automáticos
 
-| Proceso | Cuándo | Dónde |
-|---|---|---|
-| Respaldo al iniciar | Lanzador de Windows, antes de abrir (y antes de migrar si cambió la instalación) | `Iniciar_CajaPOS.vbs` → `cajapos:respaldo inicio` |
-| Respaldo diario | 3 s después de ingresar, una vez por día | `POST sistema/respaldo-diario` → proceso aparte |
-| Respaldo al cerrar turno | Cada cierre | `TurnoCajaController@cerrar` → proceso aparte (local + USB, conserva 30) |
-| Excel diario | Cada cierre y botón "Regenerar" | `cajapos:excel-diario` (pendiente si el archivo está abierto) |
-| Productos CSV | Subir, analizar, aplicar, exportar | `cajapos:productos-csv` (respaldo antes de aplicar) |
-| Carrito en `localStorage` | Cada cambio del tiquete (500 ms) y al cerrar la ventana | `PosContext`; se borra al cobrar, poner en espera o cambiar de turno |
-| Recarga del catálogo | Al ingresar, al continuar turno, tras cambios en Productos/Clientes/CSV | `recargarCatalogos` (productos, clientes, departamentos, configuración, turno) |
-| Sesión vencida | Cualquier 401 | Vuelve al ingreso sin borrar el tiquete |
-| Turno desactualizado | Error de turno (422) | Recarga el turno activo |
-| Asistente de primer arranque | Mientras `asistente_completado` = 0 | Bloquea abrir turno; solo el admin lo completa |
-| Tickets en espera al cerrar | Cada cierre | Se anulan como "descartados" (no cuentan como anulaciones) |
+| Proceso | Cuándo | Dónde | Prueba |
+|---|---|---|---|
+| Respaldo al iniciar | Lanzador de Windows, antes de abrir (y antes de migrar si cambió la instalación) | `Iniciar_CajaPOS.vbs` → `cajapos:respaldo inicio` | **manual** (Windows) |
+| Respaldo diario | 3 s después de ingresar, una vez por día | `POST sistema/respaldo-diario` → proceso aparte | B:Respaldo, B:CajaPosCore; S-RES-04 (se ve en la carpeta) |
+| Respaldo al cerrar turno | Cada cierre | `TurnoCajaController@cerrar` → proceso aparte | B:Respaldo (local, USB, 30) |
+| Excel diario | Cada cierre y botón "Regenerar" | `cajapos:excel-diario` | S-EXC-02, S-EXC-01, B:ExcelDiario |
+| Productos CSV | Subir, analizar, aplicar, exportar | `cajapos:productos-csv` | S-CSV-01..04, B:ProductosCsv* |
+| Carrito en `localStorage` | Cada cambio del tiquete (500 ms) y al cerrar la ventana | `PosContext` | S-CAR-01, S-EL-ING-02, S-ESP-06 |
+| Recarga del catálogo | Al ingresar, al continuar, tras cambios en Productos/Clientes/CSV | `recargarCatalogos` | S-PRO-03, S-CSV-02, S-REC-01 |
+| Sesión vencida | Cualquier 401 | Vuelve al ingreso sin borrar el tiquete | S-LOG-07, S-DES-03 |
+| Turno desactualizado | Error de turno (422) | Recarga el turno activo | S-DES-05 |
+| Asistente de primer arranque | Mientras `asistente_completado` = 0 | Bloquea abrir turno; solo el admin | S-ASI-01..04, S-EL-ING-03 |
+| Tickets en espera al cerrar | Cada cierre | Se anulan como "descartados" | B:FlujosCaja |
 
 ### 1.5 Claves de configuración
 
-| Clave | Afecta |
-|---|---|
-| `nombre_negocio`, `cedula_negocio`, `telefono_negocio`, `direccion_negocio` | Barra lateral, ingreso y encabezado del tiquete |
-| `logo_archivo` | Logo en barra e ingreso (nunca en el tiquete) |
-| `tema_color` | Uno de los 8 temas (todas las pantallas, también antes del ingreso) |
-| `encabezado_ticket`, `mensaje_ticket` | Encabezado y pie del tiquete |
-| `ancho_papel_mm` | Tiquete de 58 u 80 mm |
-| `impresion_escpos_activa` | Imprimir tiquete al cobrar y el corte al cerrar |
-| `impresion_silenciosa` | Crea/borra `impresion_silenciosa.activar` (Edge con `--kiosk-printing`) |
-| `sinpe_telefono_receptor` | Teléfono SINPE en la ventana de cobro |
-| `limite_credito_default` | Aviso (no bloqueo) al fiar y en la cuenta del cliente |
-| `fondo_inicial_sugerido` | Apertura cuando no hay turno anterior |
-| `modulo_clientes_activo` | Muestra u oculta Clientes (F2) |
-| `panel_botones_rapidos` | Muestra u oculta los Botones rápidos |
-| `habilitar_bitacora_kardex` | Botón Historial de existencias (admin) |
-| `sonidos_caja` | Sonidos al agregar, error y cobrar |
-| `ruta_respaldo_local`, `ruta_respaldo_usb`, `ruta_reportes_csv`, `ruta_excel_diario` | Carpetas (rutas completas; nunca dentro de `public/`) |
-| `asistente_completado` | Asistente pendiente o no |
-| `ultimo_respaldo`, `ultimo_respaldo_diario`, `excel_diario_estado` | Resultado de respaldos y Excel (avisos en Ajustes) |
+| Clave | Afecta | Prueba |
+|---|---|---|
+| `nombre_negocio`, `cedula_negocio`, `telefono_negocio`, `direccion_negocio` | Barra lateral, ingreso y encabezado del tiquete | S-CFG-01, S-TIQ-01 |
+| `logo_archivo` | Logo en barra e ingreso (nunca en el tiquete) | S-CFG-06, S-TIQ-01, S-ASI-01 |
+| `tema_color` | Uno de los 8 temas | S-CFG-05, B:Personalizacion |
+| `encabezado_ticket`, `mensaje_ticket` | Encabezado y pie del tiquete | S-TIQ-01, B:Limites (muy largo) |
+| `ancho_papel_mm` | Tiquete de 58 u 80 mm | S-TIQ-01, S-ASI-01 |
+| `impresion_escpos_activa` | Imprimir tiquete al cobrar y el corte al cerrar | S-TIQ-01, S-CIE-06 |
+| `impresion_silenciosa` | Crea/borra `impresion_silenciosa.activar` (Edge `--kiosk-printing`) | B:Windows (S-WIN-07); impresión sin diálogo **manual** |
+| `sinpe_telefono_receptor` | Teléfono SINPE en la ventana de cobro | S-CFG-09 |
+| `limite_credito_default` | Aviso (no bloqueo) al fiar y en clientes | S-VEN-06, S-EL-CLI-01, B:Limites (negativo/texto: **error corregido**) |
+| `fondo_inicial_sugerido` | Apertura sin turno anterior | S-CFG-09, S-EL-ING-01, B:Limites (**error corregido**) |
+| `modulo_clientes_activo`, `panel_botones_rapidos` | Muestra u oculta Clientes y Botones rápidos | S-CFG-08 |
+| `habilitar_bitacora_kardex` | Botón Historial (admin) | S-EL-PRO-01, S-PER-06 |
+| `sonidos_caja` | Sonidos al agregar, error y cobrar | S-EL-AJU-02 (que suenen: **manual**) |
+| `ruta_respaldo_local`, `ruta_respaldo_usb`, `ruta_reportes_csv`, `ruta_excel_diario` | Carpetas | S-CFG-04, S-RES-01/03/04, S-CSV-01, S-EXC-01, B:Personalizacion |
+| `asistente_completado` | Asistente pendiente o no | S-ASI-01, S-ASI-02, S-EL-ING-03 |
+| `ultimo_respaldo`, `ultimo_respaldo_diario`, `excel_diario_estado` | Resultado de respaldos y Excel | S-RES-04, B:Respaldo, B:ExcelDiario |
+| `tema_preferido` (por usuario) | Modo claro u oscuro | S-CFG-05, RED (modo oscuro) |
 
-Preferencia por usuario (no es clave del sistema): `tema_preferido` (modo claro u oscuro).
+---
 
 ---
 
@@ -316,6 +426,24 @@ Tipos: **N** normal · **L** límite · **E** error · **P** permisos · **I** i
 | S-VAL-01 | Errores de validación en español; entradas mal formadas dan 422 y no 500 | E | B:CajaPosCoreTest::errores_de_validacion_en_espanol; B:FlujosCajaTest::entradas_mal_formadas… |
 | S-OFF-01 | Sin internet: la app solo pide a su propio servidor y sus fuentes son locales | N | E:todas (la interfaz compilada se sirve sin red); revisado con las peticiones del navegador |
 
+### Permisos por pantalla, registros que cambian mientras se usan y límites por campo
+
+| Código | Situación | Tipo | Prueba |
+|---|---|---|---|
+| S-PER-05 | Sin sesión: cada pantalla queda detrás del ingreso, F1–F4 no la abren, un token inventado no entra | P | E:permisos-pantallas |
+| S-PER-06 | Cajero: sin Historial (aunque esté activo), sin ganancia en Proveedores ni en Reportes | P | E:permisos-pantallas |
+| S-PER-07 | Cajero: anula ventas, ajusta existencias, cierra su turno (lo que el diseño le permite) | P | E:permisos-pantallas, S-CIE-01 |
+| S-DES-04 | Proveedor, producto, cliente, venta o turno eliminados mientras se usan: 404/422, nunca 500 | E | B:LimitesTest::registros_eliminados_mientras_se_usan |
+| S-DES-05 | Turno cerrado desde otra sesión mientras el cajero vende: avisa y pide abrir turno | E/I | E:desactivados S-DES-05 |
+| S-LIM-PRV | Proveedor vacío, 100/101 caracteres, repetido con espacios | L | B:LimitesTest |
+| S-LIM-CAJ | Entrada/salida con 0, negativo, texto, enorme; concepto vacío o de 256 | L/E | B:LimitesTest |
+| S-LIM-VEN | 1 000 unidades a ₡99 999,99; descripción de 151; turno inexistente; ticket en espera de otro turno | L/E | B:LimitesTest |
+| S-LIM-CLI | Teléfono de 31, notas de 501, préstamo a cliente inexistente | L/E | B:LimitesTest |
+| S-LIM-USR | Nombre de 101, sin rol, nombre y usuario con espacios | L | B:LimitesTest |
+| S-LIM-CFG | Textos de configuración muy largos, rutas con `..`, límite de crédito y fondo negativos o con letras | L/E | B:LimitesTest (**error corregido**) |
+| S-RED | Servidor sin respuesta en 34 acciones (cobro con error 500, espera, F6, ventas del día, anular, F7, clientes, abono, productos, existencias, kardex, proveedores, corte, reportes, cierres, Salir, Ajustes, cajeros, respaldo, Excel, CSV, modo oscuro, ingreso y apertura): avisa, no se cuelga y no pierde lo hecho | E | E:servidor-caido |
+| S-EL-* | Cada elemento de pantalla que no recorren los flujos (ver la tabla 1.1) | N/L/E/I | E:elementos |
+
 ### Windows (no se puede probar aquí)
 
 | Código | Situación | Tipo | Prueba |
@@ -326,7 +454,9 @@ Tipos: **N** normal · **L** límite · **E** error · **P** permisos · **I** i
 | S-WIN-04 | Rutas con espacios; permisos de usuario sin administrador | L/P | **Manual** |
 | S-WIN-05 | Reinstalar/actualizar nunca borra la base ni los respaldos | E | **Manual** (revisado en el `.iss`: base y `.env` solo si no existen; `storage\` excluido) |
 | S-WIN-06 | Impresión real (térmica, silenciosa) y cajón | N | **Manual** (hardware) |
+| S-WIN-07 | Impresión silenciosa crea y borra la marca que lee el lanzador | N | B:WindowsTest::impresion_silenciosa… |
+| S-MAN-01 | Avisos de Bloq Mayús y Bloq Num, sonidos que se escuchen, legibilidad de los temas | N | **Manual** (teclado, parlantes y vista) |
 
 **Por qué hay situaciones manuales:** dependen de Windows (VBScript, PowerShell, Inno Setup, bloqueo de
-archivos de Excel, rutas `C:\`), del hardware (impresora, cajón, lector físico, USB real) o de la vista humana
-(legibilidad de los temas). Se listan, paso a paso, en `docs/INFORME_VERIFICACION.md`.
+archivos de Excel, rutas `C:\`), del hardware (impresora, cajón, lector físico, USB real, teclado con
+Bloq Mayús/Num, parlantes) o de la vista humana (legibilidad de los temas). Se listan, paso a paso, en `docs/INFORME_VERIFICACION.md`.

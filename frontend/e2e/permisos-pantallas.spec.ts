@@ -12,7 +12,7 @@ test.beforeEach(async () => {
   await api(t.admin, 'PUT', '/configuracion', { configuraciones: { habilitar_bitacora_kardex: '1' } });
 });
 
-test('S-PER-02: sin sesión cada pantalla queda detrás del ingreso y F1–F4 no la abren', async ({ page }) => {
+test('S-PER-05: sin sesión cada pantalla queda detrás del ingreso y F1–F4 no la abren', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Ingresar a la caja/ })).toBeVisible();
   for (const tecla of ['F2', 'F3', 'F4']) {
@@ -27,7 +27,7 @@ test('S-PER-02: sin sesión cada pantalla queda detrás del ingreso y F1–F4 no
   await expect(page.getByRole('heading', { name: /Ingresar a la caja/ })).toBeVisible();
 });
 
-test('S-PER-03: cajero por pantalla: sin Historial, sin ganancia en Proveedores ni Reportes', async ({ page }) => {
+test('S-PER-06: cajero por pantalla: sin Historial, sin ganancia en Proveedores ni Reportes', async ({ page }) => {
   await entrar(page, t.cajero);
   await escanear(page, '2*7441001');
   await page.keyboard.press('F12');
@@ -48,7 +48,7 @@ test('S-PER-03: cajero por pantalla: sin Historial, sin ganancia en Proveedores 
   await expect(page.getByRole('main')).not.toContainText('Ganancia');
 });
 
-test('S-PER-04: el cajero puede lo que el diseño le permite (productos, proveedores, anular, cerrar su turno)', async ({ page }) => {
+test('S-PER-07: el cajero puede lo que el diseño le permite (productos, proveedores, anular, cerrar su turno)', async ({ page }) => {
   await entrar(page, t.cajero);
   await escanear(page, '7441001');
   await page.keyboard.press('F12');

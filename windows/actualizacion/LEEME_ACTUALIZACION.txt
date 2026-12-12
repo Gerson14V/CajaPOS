@@ -42,6 +42,10 @@ NOVEDADES
 - Detener CajaPOS ya no cierra otros programas PHP (como PanPOS).
 - Corregido: un producto escaneado mientras se guardaba una venta en
   espera desaparecia del tiquete sin aviso.
+- Corregido: con el cursor fuera del lector, Retroceso borraba dos
+  caracteres.
+- Ajustes ya no acepta un limite de credito o un fondo inicial negativo
+  o con letras.
 - Corregido: con varios turnos el mismo dia, el Corte del dia y el Excel
   diario contaban dos veces el efectivo que pasa de un turno al otro
   (la apertura del turno siguiente). Los dias anteriores se corrigen
