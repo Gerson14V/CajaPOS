@@ -18,7 +18,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Origen = $PSScriptRoot
-$Puerto = '127.0.0.1:8170'
 
 function Titulo($texto) { Write-Host ""; Write-Host "==> $texto" -ForegroundColor Cyan }
 function Ok($texto)     { Write-Host "    $texto" -ForegroundColor Green }
@@ -145,13 +144,19 @@ function Ejecutar-Php([string[]]$argumentos) {
 
 $Artisan = Join-Path $App 'artisan'
 
+# Servidor PHP de ESTA instalacion (puerto viejo 8000 o nuevo 8170), por la ruta de su php.exe:
+# nunca toca otros PHP (p. ej. PanPOS) ni los respaldos que corren en segundo plano
+function Servidores-CajaPOS {
+    $phpCompleto = [IO.Path]::GetFullPath($Php)
+    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object {
+        $_.ExecutablePath -and ([IO.Path]::GetFullPath($_.ExecutablePath) -ieq $phpCompleto) -and $_.CommandLine -like '* -S *'
+    }
+}
+
 function Detener-CajaPOS {
     # Apagar primero el supervisor para que no reinicie php.exe al cerrarlo
     Remove-Item (Join-Path $Destino 'servidor_activo.flag') -Force -ErrorAction SilentlyContinue
-    # Servidor PHP de CajaPOS (solo el que usa el puerto 8170)
-    Get-CimInstance Win32_Process -Filter "Name='php.exe'" |
-        Where-Object { $_.CommandLine -like "*$Puerto*" } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Servidores-CajaPOS | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     # Ventana dedicada de CajaPOS (perfil browser_profile); no toca otras ventanas del navegador
     $perfil = Join-Path $Destino 'browser_profile'
     Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" |
@@ -180,7 +185,7 @@ try {
     # -----------------------------------------------------------------
     Titulo "1/7 Cerrando CajaPOS..."
     Detener-CajaPOS
-    if (Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like "*$Puerto*" }) {
+    if (Servidores-CajaPOS) {
         throw "No se pudo detener el servidor de CajaPOS. Cierre CajaPOS y vuelva a intentar."
     }
     Ok "CajaPOS detenido."

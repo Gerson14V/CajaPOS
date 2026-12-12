@@ -34,9 +34,21 @@ class WindowsTest extends TestCase
         foreach (['windows/Iniciar_CajaPOS.vbs', 'windows/Detener_CajaPOS.bat', 'windows/CajaPOS_Setup.iss',
             'windows/actualizacion/actualizar_cajapos.ps1', 'empaquetar_windows.sh', 'iniciar.sh', 'backend/.env.example',
             'backend/config/cors.php', 'backend/config/sanctum.php', 'frontend/src/api/client.ts'] as $archivo) {
-            $this->assertDoesNotMatchRegularExpression('/[:\s"\']8000\b/', $this->script($archivo), "{$archivo} todavía usa el puerto 8000");
+            // Usos reales del puerto (127.0.0.1:8000, PUERTO = "8000", --port=8000); los comentarios pueden nombrarlo
+            $this->assertDoesNotMatchRegularExpression('/(:|=|")8000\b/', $this->script($archivo), "{$archivo} todavía usa el puerto 8000");
         }
         $this->assertStringContainsString('Const PUERTO = "8170"', $this->script('windows/Iniciar_CajaPOS.vbs'));
         $this->assertStringContainsString('APP_URL=http://127.0.0.1:8170', $this->script('empaquetar_windows.sh'));
+    }
+
+    /** S-WIN-02: detener CajaPOS nunca cierra otros PHP (p. ej. el de PanPOS). */
+    public function test_detener_solo_cierra_el_php_de_la_carpeta_de_cajapos(): void
+    {
+        $detener = $this->script('windows/Detener_CajaPOS.bat');
+        $this->assertStringNotContainsString('/IM php.exe', $detener);
+        $this->assertStringContainsString('ExecutablePath', $detener);
+        $this->assertStringContainsString('ExecutablePath', $this->script('windows/actualizacion/actualizar_cajapos.ps1'));
+        $this->assertStringContainsString('ExecutablePath', $this->script('windows/CajaPOS_Setup.iss'));
+        $this->assertStringNotContainsString('/IM php.exe', $this->script('windows/CajaPOS_Setup.iss'));
     }
 }

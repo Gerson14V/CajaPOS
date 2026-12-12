@@ -95,11 +95,22 @@ Type: files; Name: "{app}\cajapos_supervisor.cmd"
 // archivos (PHP mantiene abiertos los archivos del codigo y de la base de datos).
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
-  Detener: String;
+  Php, Comando: String;
   Codigo: Integer;
 begin
   Result := '';
-  Detener := ExpandConstant('{app}\Detener_CajaPOS.bat');
-  if FileExists(Detener) then
-    Exec(Detener, '', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Php := ExpandConstant('{app}\php\php.exe');
+  if not FileExists(Php) then Exit;
+  // Sin la marca, el supervisor no vuelve a levantar el servidor al cerrarlo
+  DeleteFile(ExpandConstant('{app}\servidor_activo.flag'));
+  // Solo el servidor PHP de ESTA carpeta (puerto viejo 8000 o nuevo 8170), por la ruta de su
+  // php.exe: nunca otros PHP como el de PanPOS. No se usa el Detener viejo instalado, que si
+  // fallaba PowerShell cerraba todos los php.exe.
+  StringChangeEx(Php, '''', '''''', True);
+  Comando := '-NoProfile -ExecutionPolicy Bypass -Command "$php = [IO.Path]::GetFullPath(''' + Php + '''); ' +
+    'Get-CimInstance Win32_Process -Filter \"Name=''php.exe''\" | Where-Object { $_.ExecutablePath -and ' +
+    '([IO.Path]::GetFullPath($_.ExecutablePath) -ieq $php) -and $_.CommandLine -like ''* -S *'' } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Comando, '', SW_HIDE, ewWaitUntilTerminated, Codigo);
+  Sleep(1500);
 end;
