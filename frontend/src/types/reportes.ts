@@ -16,6 +16,7 @@ export interface TurnoDelDia {
   total_efectivo_contado: number | null;
   diferencia_arqueo: number | null;
   efectivo_dejado_caja: number | null;
+  diferencia_apertura: number | null;
 }
 
 export interface DepartamentoVendido {
@@ -52,6 +53,8 @@ interface BloquesCorte {
     efectivo_esperado: number;
     /** Solo en el corte del día: lo llevado a la caja fuerte al cerrar turnos (ya incluido en lo contado). */
     retirado_caja_fuerte?: number;
+    /** Solo en el corte del día: lo que no coincidió al abrir los turnos siguientes (entra en lo esperado). */
+    diferencias_apertura?: number;
   };
   abonos_otros_metodos?: {
     sinpe: number;

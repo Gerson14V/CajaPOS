@@ -31,7 +31,10 @@ export const LoginTurnoModal: React.FC = () => {
   const [saltarConfirmacion, setSaltarConfirmacion] = useState(false);
   const [avisoExito, setAvisoExito] = useState('');
 
-  const montoInicialValor = montoInicial ?? configuracion['fondo_inicial_sugerido'] ?? '10000';
+  // Efectivo que dejó en caja el último turno cerrado (null: no hay turno anterior)
+  const [dejadoAnterior, setDejadoAnterior] = useState<number | null>(null);
+  const montoInicialValor =
+    montoInicial ?? (dejadoAnterior !== null ? String(dejadoAnterior) : configuracion['fondo_inicial_sugerido'] ?? '10000');
 
   // En la pantalla de apertura: saber cuándo se cerró el último turno
   const mostrandoApertura = !!usuario && !turno;
@@ -45,6 +48,16 @@ export const LoginTurnoModal: React.FC = () => {
       })
       .catch(() => {
         if (!cancelado) setUltimoCierre(null);
+      });
+    // La apertura arranca con lo que dejó el turno anterior; sin respuesta, con el fondo sugerido
+    api
+      .get('/turnos/activo')
+      .then((res) => {
+        const dejado = res.data.efectivo_dejado_anterior;
+        if (!cancelado) setDejadoAnterior(dejado === null || dejado === undefined ? null : Number(dejado));
+      })
+      .catch(() => {
+        if (!cancelado) setDejadoAnterior(null);
       });
     return () => {
       cancelado = true;
@@ -450,7 +463,21 @@ export const LoginTurnoModal: React.FC = () => {
                   required
                 />
               </div>
+              {dejadoAnterior !== null &&
+                (Number(montoInicialValor) === dejadoAnterior ? (
+                  <p className="small text-muted mb-2">Es lo que dejó en caja el turno anterior.</p>
+                ) : (
+                  <div className="alert alert-warning py-2 mb-2 small fw-semibold" role="status">
+                    Distinto a lo que dejó en caja el turno anterior (₡{dejadoAnterior.toLocaleString('es-CR')}). La diferencia quedará como
+                    alerta en el corte del día.
+                  </div>
+                ))}
               <div className="cajapos-chips mb-4">
+                {dejadoAnterior !== null && (
+                  <button type="button" onClick={() => setMontoInicial(String(dejadoAnterior))}>
+                    Lo dejado ₡{dejadoAnterior.toLocaleString('es-CR')}
+                  </button>
+                )}
                 <button type="button" onClick={() => setMontoInicial(fondoSugerido)}>
                   Usar sugerido ₡{Number(fondoSugerido).toLocaleString('es-CR')}
                 </button>

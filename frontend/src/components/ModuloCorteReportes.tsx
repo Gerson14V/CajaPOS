@@ -527,6 +527,17 @@ export const ModuloCorteReportes: React.FC = () => {
                     </div>
                   </div>
 
+                  {corte.es_corte_dia &&
+                    corte.turnos_del_dia
+                      .filter((t) => Number(t.diferencia_apertura ?? 0) !== 0)
+                      .map((t) => (
+                        <div key={`alerta-${t.id}`} className="alert alert-warning py-2 mb-0 small fw-semibold" role="status">
+                          <i className="bi bi-exclamation-triangle me-2" aria-hidden="true" />
+                          Alerta entre turnos: el turno {numeroTurno(t)} abrió con {colones(Math.abs(Number(t.diferencia_apertura)))}{' '}
+                          {Number(t.diferencia_apertura) < 0 ? 'menos' : 'más'} de lo que dejó en caja el turno anterior.
+                        </div>
+                      ))}
+
                   {!corte.es_corte_dia && !corte.turno.fecha_cierre && diasAbierto(corte.turno.fecha_apertura) > 0 && (
                     <div className="alert alert-warning py-2 mb-0 small fw-semibold no-print">
                       Este turno lleva {diasAbierto(corte.turno.fecha_apertura) + 1} días abierto y el corte suma todos esos días. Para ver solo un
@@ -557,6 +568,14 @@ export const ModuloCorteReportes: React.FC = () => {
                       <div className="cajapos-libro-fila"><span>Entradas (F7)</span><span className="num cajapos-monto-resta">+ {colones(corte.gaveta_efectivo.entradas_efectivo)}</span></div>
                       <div className="cajapos-libro-fila"><span>Salidas (F8)</span><span className="num cajapos-monto-suma">− {colones(corte.gaveta_efectivo.salidas_efectivo)}</span></div>
                       <div className="cajapos-libro-fila"><span>Préstamos a clientes</span><span className="num cajapos-monto-suma">− {colones(corte.gaveta_efectivo.prestamos_efectivo)}</span></div>
+                      {Number(corte.gaveta_efectivo.diferencias_apertura ?? 0) !== 0 && (
+                        <div className="cajapos-libro-fila">
+                          <span>Diferencia al abrir turnos</span>
+                          <span className={`num ${Number(corte.gaveta_efectivo.diferencias_apertura) < 0 ? 'cajapos-monto-suma' : 'cajapos-monto-resta'}`}>
+                            {Number(corte.gaveta_efectivo.diferencias_apertura) < 0 ? '−' : '+'} {colones(Math.abs(Number(corte.gaveta_efectivo.diferencias_apertura)))}
+                          </span>
+                        </div>
+                      )}
                       <div className="cajapos-libro-fila is-resultado"><span>Debería haber</span><span className="num">{colones(esperado)}</span></div>
                       {Number(corte.gaveta_efectivo.retirado_caja_fuerte ?? 0) > 0 && (
                         <div className="cajapos-libro-fila text-muted">
@@ -608,6 +627,7 @@ export const ModuloCorteReportes: React.FC = () => {
                             <th>Cajero</th>
                             <th>Horario</th>
                             <th className="text-end">Fondo</th>
+                            <th>Al abrir</th>
                             <th className="text-end">Debería haber</th>
                             <th className="text-end">Contado</th>
                             <th className="text-end">Dejó en caja</th>
@@ -621,6 +641,15 @@ export const ModuloCorteReportes: React.FC = () => {
                               <td>{t.cajero || '—'}</td>
                               <td>{momento(t.fecha_apertura)} a {t.estado === 'abierto' ? 'ahora' : momento(t.fecha_cierre)}</td>
                               <td className="text-end">{colones(t.monto_inicial)}</td>
+                              <td>
+                                {Number(t.diferencia_apertura ?? 0) === 0 ? (
+                                  '—'
+                                ) : (
+                                  <span className="cajapos-pastilla is-alerta">
+                                    {Number(t.diferencia_apertura) < 0 ? 'Faltaron' : 'Sobraron'} {colones(Math.abs(Number(t.diferencia_apertura)))}
+                                  </span>
+                                )}
+                              </td>
                               <td className="text-end">{t.total_efectivo_esperado === null ? '—' : colones(t.total_efectivo_esperado)}</td>
                               <td className="text-end">{t.total_efectivo_contado === null ? '—' : colones(t.total_efectivo_contado)}</td>
                               <td className="text-end">{t.efectivo_dejado_caja === null ? '—' : colones(t.efectivo_dejado_caja)}</td>

@@ -22,7 +22,7 @@ class ExcelDiarioService
 
     public const HOJA = 'Ventas_Diarias_CajaPOS';
 
-    public const ENCABEZADOS = ['Fecha', 'Ventas Totales del Día', 'Efectivo Esperado', 'Efectivo Contado', 'Estado de Caja'];
+    public const ENCABEZADOS = ['Fecha', 'Ventas Totales del Día', 'Efectivo Esperado', 'Efectivo Contado', 'Estado de Caja', 'Alerta entre turnos'];
 
     // Índices de estilo (cellXfs de styles.xml)
     private const ESTILO_TITULO = 1;
@@ -45,12 +45,16 @@ class ExcelDiarioService
 
     private const ESTILO_SIN_DATOS = 12;
 
+    private const ESTILO_ALERTA = 13;
+
+    private const ESTILO_SIN_ALERTA = 14;
+
     public function __construct(private CsvService $csv) {}
 
     /**
      * Una fila por día (fecha de apertura de los turnos cerrados), en orden.
      *
-     * @return list<array{fecha: string, ventas: float, esperado: float, contado: float, diferencia: float, estado: string}>
+     * @return list<array{fecha: string, ventas: float, esperado: float, contado: float, diferencia: float, estado: string, alerta_apertura: float}>
      */
     public function filas(): array
     {
@@ -64,15 +68,22 @@ class ExcelDiarioService
 
         $dias = [];
         $turnos = TurnoCaja::where('estado', 'cerrado')->orderBy('fecha_apertura')->orderBy('id')
-            ->get(['id', 'fecha_apertura', 'monto_inicial', 'total_efectivo_esperado', 'diferencia_arqueo']);
+            ->get(['id', 'fecha_apertura', 'monto_inicial', 'total_efectivo_esperado', 'diferencia_arqueo', 'diferencia_apertura']);
         foreach ($turnos as $turno) {
             $fecha = $turno->fecha_apertura->toDateString();
-            // El día arranca con la apertura del primer turno; de los siguientes solo cuenta lo que
-            // movieron (su apertura es el efectivo que dejó el anterior y no se suma de nuevo)
-            $dias[$fecha] ??= ['ventas' => 0.0, 'esperado' => (float) $turno->monto_inicial, 'diferencia' => 0.0];
+            $alerta = (float) $turno->diferencia_apertura;
+            if (! isset($dias[$fecha])) {
+                // El día arranca con la apertura del primer turno (ya incluye su alerta, si la tuvo)
+                $dias[$fecha] = ['ventas' => 0.0, 'esperado' => (float) $turno->monto_inicial, 'diferencia' => 0.0, 'alerta' => 0.0];
+            } else {
+                // Turnos siguientes: su apertura es lo que dejó el anterior (no se suma de nuevo);
+                // solo entra la diferencia al abrir, aparte de ventas y sobrantes/faltantes
+                $dias[$fecha]['esperado'] += $alerta;
+            }
             $dias[$fecha]['ventas'] += (float) ($ventasPorTurno[$turno->id] ?? 0);
             $dias[$fecha]['esperado'] += (float) $turno->total_efectivo_esperado - (float) $turno->monto_inicial;
             $dias[$fecha]['diferencia'] += (float) $turno->diferencia_arqueo;
+            $dias[$fecha]['alerta'] += $alerta;
         }
 
         $filas = [];
@@ -86,10 +97,17 @@ class ExcelDiarioService
                 'contado' => round($dia['esperado'] + $dia['diferencia'], 2),
                 'diferencia' => $diferencia,
                 'estado' => $diferencia < 0 ? 'FALTANTE' : ($diferencia > 0 ? 'SOBRANTE' : 'EXACTO'),
+                'alerta_apertura' => round($dia['alerta'], 2) + 0.0,
             ];
         }
 
         return $filas;
+    }
+
+    /** Texto de la columna "Alerta entre turnos" (vacío si cada turno abrió con lo que dejó el anterior). */
+    public static function textoAlerta(float $alerta): string
+    {
+        return $alerta == 0 ? '' : ($alerta < 0 ? 'FALTÓ AL ABRIR' : 'SOBRÓ AL ABRIR').' (₡'.number_format(abs($alerta), 2).')';
     }
 
     public static function textoEstado(string $estado, float $diferencia): string
@@ -252,6 +270,8 @@ class ExcelDiarioService
             [165, 7, 7, 1, 'right'],                   // 10 total monto
             [0, 7, 7, 1, ''],                          // 11 total vacío
             [0, 8, 0, 1, 'center'],                    // 12 sin datos
+            [0, 6, 6, 1, 'center'],                    // 13 alerta entre turnos (amarillo)
+            [0, 0, 0, 1, 'center'],                    // 14 sin alerta (solo borde)
         ];
         $xfXml = '';
         foreach ($xf as [$formato, $f, $r, $b, $alineacion]) {
@@ -281,7 +301,7 @@ class ExcelDiarioService
         $fila = fn (int $n, string $celdas, ?float $alto = null) => "<row r=\"{$n}\"".($alto ? " ht=\"{$alto}\" customHeight=\"1\"" : '').">{$celdas}</row>";
 
         $xml = $fila(1, $texto('A1', 'REGISTRO DIARIO DE VENTAS Y CAJA - CAJAPOS', self::ESTILO_TITULO)
-            .$vacia('B1', self::ESTILO_TITULO).$vacia('C1', self::ESTILO_TITULO).$vacia('D1', self::ESTILO_TITULO).$vacia('E1', self::ESTILO_TITULO), 30);
+            .$vacia('B1', self::ESTILO_TITULO).$vacia('C1', self::ESTILO_TITULO).$vacia('D1', self::ESTILO_TITULO).$vacia('E1', self::ESTILO_TITULO).$vacia('F1', self::ESTILO_TITULO), 30);
         $xml .= $fila(2, $texto('A2', 'Última actualización automática: '.now()->format('d/m/Y H:i'), self::ESTILO_ACTUALIZADO));
         $encabezados = '';
         foreach (self::ENCABEZADOS as $i => $titulo) {
@@ -289,7 +309,7 @@ class ExcelDiarioService
         }
         $xml .= $fila(3, $encabezados, 22);
 
-        $combinadas = ['A1:E1', 'A2:E2'];
+        $combinadas = ['A1:F1', 'A2:F2'];
         $n = 4;
         $total = 0.0;
         foreach ($filas as $dia) {
@@ -300,29 +320,31 @@ class ExcelDiarioService
                 .$numero("B{$n}", $dia['ventas'], self::ESTILO_MONTO)
                 .$numero("C{$n}", $dia['esperado'], self::ESTILO_MONTO)
                 .$numero("D{$n}", $dia['contado'], self::ESTILO_MONTO)
-                .$texto("E{$n}", self::textoEstado($dia['estado'], $dia['diferencia']), self::ESTILO_ESTADO[$dia['estado']]), 20);
+                .$texto("E{$n}", self::textoEstado($dia['estado'], $dia['diferencia']), self::ESTILO_ESTADO[$dia['estado']])
+                .($dia['alerta_apertura'] == 0 ? $vacia("F{$n}", self::ESTILO_SIN_ALERTA)
+                    : $texto("F{$n}", self::textoAlerta($dia['alerta_apertura']), self::ESTILO_ALERTA)), 20);
             $n++;
         }
         if (! $filas) {
             $xml .= $fila($n, $texto("A{$n}", 'Aún no hay turnos cerrados.', self::ESTILO_SIN_DATOS)
-                .$vacia("B{$n}", self::ESTILO_SIN_DATOS).$vacia("C{$n}", self::ESTILO_SIN_DATOS).$vacia("D{$n}", self::ESTILO_SIN_DATOS).$vacia("E{$n}", self::ESTILO_SIN_DATOS));
-            $combinadas[] = "A{$n}:E{$n}";
+                .$vacia("B{$n}", self::ESTILO_SIN_DATOS).$vacia("C{$n}", self::ESTILO_SIN_DATOS).$vacia("D{$n}", self::ESTILO_SIN_DATOS).$vacia("E{$n}", self::ESTILO_SIN_DATOS).$vacia("F{$n}", self::ESTILO_SIN_DATOS));
+            $combinadas[] = "A{$n}:F{$n}";
             $n++;
         }
         $xml .= $fila($n, $texto("A{$n}", 'TOTAL ACUMULADO', self::ESTILO_TOTAL_ETIQUETA)
             .$numero("B{$n}", round($total, 2), self::ESTILO_TOTAL_MONTO)
-            .$vacia("C{$n}", self::ESTILO_TOTAL_VACIO).$vacia("D{$n}", self::ESTILO_TOTAL_VACIO).$vacia("E{$n}", self::ESTILO_TOTAL_VACIO), 22);
-        $combinadas[] = "C{$n}:E{$n}";
+            .$vacia("C{$n}", self::ESTILO_TOTAL_VACIO).$vacia("D{$n}", self::ESTILO_TOTAL_VACIO).$vacia("E{$n}", self::ESTILO_TOTAL_VACIO).$vacia("F{$n}", self::ESTILO_TOTAL_VACIO), 22);
+        $combinadas[] = "C{$n}:F{$n}";
 
         $columnas = '';
-        foreach ([1 => 20, 2 => 26, 3 => 22, 4 => 22, 5 => 30] as $col => $ancho) {
+        foreach ([1 => 20, 2 => 26, 3 => 22, 4 => 22, 5 => 30, 6 => 30] as $col => $ancho) {
             $columnas .= "<col min=\"{$col}\" max=\"{$col}\" width=\"{$ancho}\" customWidth=\"1\"/>";
         }
         $merges = implode('', array_map(fn ($r) => "<mergeCell ref=\"{$r}\"/>", $combinadas));
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-            ."<dimension ref=\"A1:E{$n}\"/>"
+            ."<dimension ref=\"A1:F{$n}\"/>"
             .'<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
             .'<sheetFormatPr defaultRowHeight="15"/>'
             ."<cols>{$columnas}</cols>"

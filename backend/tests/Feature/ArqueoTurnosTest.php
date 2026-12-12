@@ -321,4 +321,114 @@ class ArqueoTurnosTest extends TestCase
         $this->assertEquals([10000, 5000, 2000], array_column($corte['turnos_del_dia'], 'efectivo_dejado_caja'));
         $this->assertEquals(0, $corte['gaveta_efectivo']['salidas_efectivo'], 'Los retiros al cierre no son salidas F8');
     }
+
+    private function dejadoAnterior(): ?float
+    {
+        $valor = $this->getJson('/api/turnos/activo')->assertOk()->json('efectivo_dejado_anterior');
+
+        return $valor === null ? null : (float) $valor;
+    }
+
+    public function test_apertura_se_prellena_con_lo_dejado_por_el_ultimo_turno_cerrado(): void
+    {
+        // Primer turno del sistema: no hay nada anterior (se usa el fondo sugerido) ni alerta
+        $this->assertNull($this->dejadoAnterior());
+        $this->a('2026-12-08 08:00:00');
+        $t1 = $this->abrir(10000);
+        $this->assertNull(TurnoCaja::find($t1)->diferencia_apertura);
+        $this->assertNull($this->dejadoAnterior(), 'Con un turno abierto no se prellena nada');
+
+        $this->vender($t1, 5000);
+        $this->cerrar($t1, 15000, 12000);
+        $this->assertEquals(12000, $this->dejadoAnterior());
+
+        // Abre con lo mismo que se dejó: sin diferencia
+        $t2 = $this->abrir(12000);
+        $this->assertEquals(0, TurnoCaja::find($t2)->diferencia_apertura);
+        $this->cerrar($t2, 12000);
+        $this->assertEquals(12000, $this->dejadoAnterior(), 'Sin indicar cuánto deja, queda todo lo contado');
+
+        // Turno viejo (antes de "dejar en caja"): se toma lo contado
+        TurnoCaja::whereKey($t2)->update(['efectivo_dejado_caja' => null, 'total_efectivo_contado' => 11500, 'diferencia_arqueo' => -500]);
+        $this->assertEquals(11500, $this->dejadoAnterior());
+    }
+
+    public function test_turno_que_cruza_la_medianoche_prellena_al_dia_siguiente(): void
+    {
+        $this->a('2026-12-09 22:00:00');
+        $t1 = $this->abrir(5000);
+        $this->vender($t1, 2000);
+        $this->a('2026-12-10 01:00:00');
+        $this->cerrar($t1, 7000, 4000);
+
+        $this->a('2026-12-10 08:00:00');
+        $this->assertEquals(4000, $this->dejadoAnterior());
+        $t2 = $this->abrir(3900);
+        $this->assertEquals(-100, TurnoCaja::find($t2)->diferencia_apertura);
+        $this->vender($t2, 1000);
+        $this->a('2026-12-10 12:00:00');
+        $this->assertEquals(0, $this->cerrar($t2, 4900)['diferencia_arqueo']);
+
+        // Día 10: 7 000 a medianoche + 1 000 vendido − 100 al abrir = 7 900; contado = el mismo (sin faltantes)
+        $corte = $this->corteDia('2026-12-10');
+        $this->assertEquals(7000, $corte['gaveta_efectivo']['monto_inicial']);
+        $this->assertEquals(-100, $corte['gaveta_efectivo']['diferencias_apertura']);
+        $this->assertEquals(7900, $corte['gaveta_efectivo']['efectivo_esperado']);
+        $this->assertEquals(7900, $corte['turno']['total_efectivo_contado']);
+        $this->assertEquals(0, $corte['turno']['diferencia_arqueo']);
+        $this->assertEquals(-100, $this->filaExcel('2026-12-10')['alerta_apertura']);
+    }
+
+    public function test_apertura_distinta_a_lo_dejado_es_alerta_aparte_de_ventas_y_diferencias(): void
+    {
+        $dia = '2026-12-11';
+        $this->a("{$dia} 06:00:00");
+        $t1 = $this->abrir(10000);
+        $this->vender($t1, 5000);
+        $this->a("{$dia} 12:00:00");
+        $this->cerrar($t1, 15000, 10000);       // 5 000 a caja fuerte
+
+        // El cajero entrante cuenta 9 800 donde se dejaron 10 000
+        $t2 = $this->abrir(9800);
+        $this->vender($t2, 1000);
+        $this->a("{$dia} 18:00:00");
+        $this->assertEquals(0, $this->cerrar($t2, 10800)['diferencia_arqueo'], 'El turno 2 cuadra respecto a lo que recibió');
+
+        // Debería haber = 10 000 + 6 000 − 200; contado = 10 800 + 5 000 a caja fuerte; diferencia 0
+        $this->assertCorteIgualAlExcel($dia, 15800, 15800, 0, 6000);
+        $corte = $this->corteDia($dia);
+        $this->assertEquals(-200, $corte['gaveta_efectivo']['diferencias_apertura']);
+        $this->assertEquals([null, -200], array_column($corte['turnos_del_dia'], 'diferencia_apertura'));
+        $this->assertEquals(-200, $this->filaExcel($dia)['alerta_apertura']);
+        $this->assertSame('EXACTO', $this->filaExcel($dia)['estado']);
+    }
+
+    public function test_tres_turnos_con_retiros_y_diferencias_al_abrir_cuadran_y_corte_igual_al_excel(): void
+    {
+        $dia = '2026-12-12';
+        $this->a("{$dia} 06:00:00");
+        $t1 = $this->abrir(10000);
+        $this->vender($t1, 5000);
+        $this->vender($t1, 2000, 'sinpe');
+        $this->a("{$dia} 10:00:00");
+        $this->assertEquals(0, $this->cerrar($t1, 15000, 10000)['diferencia_arqueo']);
+
+        $t2 = $this->abrir(10050.50);           // sobraron 50,50 al abrir
+        $this->vender($t2, 3000);
+        $this->salida($t2, 1000);
+        $this->a("{$dia} 14:00:00");
+        $this->assertEquals(-100, $this->cerrar($t2, 11950.50, 5000)['diferencia_arqueo']);
+
+        $t3 = $this->abrir(4800);               // faltaron 200 al abrir
+        $this->vender($t3, 999.99);
+        $this->a("{$dia} 20:00:00");
+        $this->assertEquals(0.01, $this->cerrar($t3, 5800, 0)['diferencia_arqueo']);
+
+        // Debería haber = 10 000 + (5 000 + 3 000 + 999,99 − 1 000) + 50,50 − 200 = 17 850,49
+        // Contado = 5 800 + 5 000 + 6 950,50 retirados antes = 17 750,50
+        // Diferencia del día = 0 − 100 + 0,01 = −99,99 (suma de los turnos, sin las alertas al abrir)
+        $this->assertCorteIgualAlExcel($dia, 17850.49, 17750.50, -99.99, 10999.99);
+        $this->assertEquals(-149.50, $this->filaExcel($dia)['alerta_apertura']);
+        $this->assertEquals(-149.50, $this->corteDia($dia)['gaveta_efectivo']['diferencias_apertura']);
+    }
 }

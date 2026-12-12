@@ -21,6 +21,7 @@ class TurnoCaja extends Model
         'total_efectivo_contado',
         'diferencia_arqueo',
         'efectivo_dejado_caja',
+        'diferencia_apertura',
         'observaciones',
     ];
 
@@ -32,6 +33,7 @@ class TurnoCaja extends Model
         'total_efectivo_contado' => 'decimal:2',
         'diferencia_arqueo' => 'decimal:2',
         'efectivo_dejado_caja' => 'decimal:2',
+        'diferencia_apertura' => 'decimal:2',
     ];
 
     public function usuario(): BelongsTo

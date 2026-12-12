@@ -299,7 +299,7 @@ class ExcelDiarioTest extends TestCase
         $x = $this->leerXlsx($this->ruta());
         $c = $x['celdas'];
         $this->assertSame('Ventas_Diarias_CajaPOS', $x['hoja']);
-        $this->assertSame(['A1:E1', 'A2:E2', 'C5:E5'], $x['combinadas']);
+        $this->assertSame(['A1:F1', 'A2:F2', 'C5:F5'], $x['combinadas']);
         // Fila 1: título blanco en negrita sobre azul oscuro neutro
         $this->assertSame('REGISTRO DIARIO DE VENTAS Y CAJA - CAJAPOS', $c['A1']['valor']);
         $this->assertSame(['negrita' => true, 'color' => 'FFFFFFFF'], ['negrita' => $c['A1']['estilo']['fuente']['negrita'], 'color' => $c['A1']['estilo']['fuente']['color']]);
@@ -310,7 +310,7 @@ class ExcelDiarioTest extends TestCase
         $this->assertLessThan($c['A1']['estilo']['fuente']['tamano'], $c['A2']['estilo']['fuente']['tamano']);
         $this->assertSame('center', $c['A2']['estilo']['alineacion']);
         // Fila 3: encabezados
-        $this->assertSame(ExcelDiarioService::ENCABEZADOS, array_map(fn ($l) => $c["{$l}3"]['valor'], ['A', 'B', 'C', 'D', 'E']));
+        $this->assertSame(ExcelDiarioService::ENCABEZADOS, array_map(fn ($l) => $c["{$l}3"]['valor'], ['A', 'B', 'C', 'D', 'E', 'F']));
         $this->assertTrue($c['A3']['estilo']['fuente']['negrita'] && $c['A3']['estilo']['borde'] && $c['A3']['estilo']['relleno'] !== '');
         // Datos: fecha dd/mm/aaaa, montos con ₡ y dos decimales, en negrita a la derecha
         $this->assertSame('dd/mm/yyyy', $c['A4']['estilo']['formato']);
@@ -318,13 +318,16 @@ class ExcelDiarioTest extends TestCase
         $this->assertSame(['negrita' => true, 'alineacion' => 'right'], ['negrita' => $c['B4']['estilo']['fuente']['negrita'], 'alineacion' => $c['B4']['estilo']['alineacion']]);
         $this->assertSame('SOBRANTE (₡765.50)', $c['E4']['valor']);
         $this->assertSame(['FFFFF3CD', 'FF856404'], [$c['E4']['estilo']['relleno'], $c['E4']['estilo']['fuente']['color']], 'Amarillo con texto oscuro legible impreso');
+        // Sin alerta entre turnos: la columna F queda vacía, con borde
+        $this->assertSame('', $c['F4']['valor'] ?? '');
+        $this->assertTrue($c['F4']['estilo']['borde']);
         // Total acumulado
         $this->assertSame(['TOTAL ACUMULADO', '1234.5'], [$c['A5']['valor'], $c['B5']['valor']]);
         $this->assertSame('"₡"#,##0.00', $c['B5']['estilo']['formato']);
         $this->assertSame('FFE2E8F0', $c['A5']['estilo']['relleno']);
         // Misma fuente en todo y anchos de columna fijos
         $this->assertSame('Segoe UI', $c['B4']['estilo']['fuente']['nombre']);
-        $this->assertSame([1 => 20.0, 2 => 26.0, 3 => 22.0, 4 => 22.0, 5 => 30.0], $x['anchos']);
+        $this->assertSame([1 => 20.0, 2 => 26.0, 3 => 22.0, 4 => 22.0, 5 => 30.0, 6 => 30.0], $x['anchos']);
         $this->assertStringNotContainsString('venta;', $x['xml'], 'Sin detalle de ventas individuales');
     }
 
@@ -350,7 +353,7 @@ class ExcelDiarioTest extends TestCase
 
         $x = $this->leerXlsx($this->ruta());
         $this->assertSame('Aún no hay turnos cerrados.', $x['celdas']['A4']['valor']);
-        $this->assertContains('A4:E4', $x['combinadas']);
+        $this->assertContains('A4:F4', $x['combinadas']);
         $this->assertSame(['TOTAL ACUMULADO', '0'], [$x['celdas']['A5']['valor'], $x['celdas']['B5']['valor']]);
     }
 
@@ -566,5 +569,26 @@ class ExcelDiarioTest extends TestCase
             $this->assertTrue(ConfiguracionSistema::where('clave', $clave)->exists(), $clave);
         }
         $this->assertSame('', ConfiguracionSistema::where('clave', 'excel_diario_estado')->value('valor'));
+    }
+
+    public function test_alerta_entre_turnos_va_en_su_columna_en_amarillo_sin_tocar_el_estado_de_caja(): void
+    {
+        $dia = '2026-12-10';
+        $t1 = $this->turno("{$dia} 06:00:00", 5000, 1);
+        $this->venta($t1, "{$dia} 07:00:00", ['efectivo' => 1000]);
+        $this->cerrar($t1, 6000, "{$dia} 10:00:00");                 // exacto, deja 6 000
+        $t2 = $this->turno("{$dia} 10:30:00", 5800, 2);               // el cajero entrante cuenta 5 800
+        $t2->update(['diferencia_apertura' => -200]);
+        $this->cerrar($t2, 5800, "{$dia} 14:00:00");                 // exacto respecto a su apertura
+        $this->generar();
+
+        $x = $this->leerXlsx($this->ruta());
+        $c = $x['celdas'];
+        $this->assertSame('Alerta entre turnos', $c['F3']['valor']);
+        $this->assertSame([$this->serial($dia), '1000', '5800', '5800', 'EXACTO (₡0.00)'], $this->filasDatos($x)[0],
+            'El faltante al abrir baja lo esperado pero no es faltante de caja');
+        $this->assertSame('FALTÓ AL ABRIR (₡200.00)', $c['F4']['valor']);
+        $this->assertSame(['FFFFF3CD', 'FF856404', true], [$c['F4']['estilo']['relleno'], $c['F4']['estilo']['fuente']['color'], $c['F4']['estilo']['fuente']['negrita']]);
+        $this->assertSame('SOBRÓ AL ABRIR (₡0.50)', ExcelDiarioService::textoAlerta(0.5));
     }
 }

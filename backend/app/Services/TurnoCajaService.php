@@ -42,14 +42,30 @@ class TurnoCajaService
             $numeroDia = (int) TurnoCaja::whereBetween('fecha_apertura', [now()->startOfDay(), now()->endOfDay()])
                 ->max('numero_dia') + 1;
 
+            // Alerta de arqueo entre turnos: lo que pone el cajero entrante contra lo que dejó el anterior
+            $dejadoAnterior = $this->efectivoDejadoPorUltimoTurno();
+
             return TurnoCaja::create([
                 'usuario_id' => $usuarioId,
                 'numero_dia' => $numeroDia,
                 'fecha_apertura' => now(),
                 'estado' => 'abierto',
                 'monto_inicial' => $montoInicial,
+                'diferencia_apertura' => $dejadoAnterior === null ? null : round($montoInicial - $dejadoAnterior, 2),
             ]);
         });
+    }
+
+    /**
+     * Efectivo que dejó en la gaveta el último turno cerrado (una sola caja por negocio), o null
+     * si nunca se cerró uno. En turnos anteriores a "dejar en caja" se toma todo lo contado.
+     */
+    public function efectivoDejadoPorUltimoTurno(): ?float
+    {
+        $ultimo = TurnoCaja::where('estado', 'cerrado')->orderByDesc('fecha_cierre')->orderByDesc('id')
+            ->first(['efectivo_dejado_caja', 'total_efectivo_contado']);
+
+        return $ultimo ? (float) ($ultimo->efectivo_dejado_caja ?? $ultimo->total_efectivo_contado) : null;
     }
 
     // Efectivo que debería haber en gaveta para el turno (ahora, o en un momento dado con $hasta)
@@ -248,6 +264,13 @@ class TurnoCajaService
 
         $bloques = $this->construirBloquesResumen(['desde' => $desde, 'hasta' => $hasta], $efectivoInicial);
 
+        // Si un cajero abre con un monto distinto a lo que dejó el anterior, la gaveta cambia entre
+        // turnos: se suma aparte al esperado (no es venta ni faltante/sobrante de ningún turno).
+        // La del primer turno ya va dentro del efectivo al iniciar el día.
+        $diferenciasApertura = round((float) $turnos->skip(1)->sum(fn (TurnoCaja $t) => (float) $t->diferencia_apertura), 2);
+        $bloques['gaveta_efectivo']['diferencias_apertura'] = $diferenciasApertura;
+        $bloques['gaveta_efectivo']['efectivo_esperado'] = round($bloques['gaveta_efectivo']['efectivo_esperado'] + $diferenciasApertura, 2);
+
         $siguenAbiertos = $turnos->filter(fn (TurnoCaja $t) => $t->estado === 'abierto' || $t->fecha_cierre?->gt($hasta));
         $cerradosEseDia = $turnos->filter(fn (TurnoCaja $t) => $t->estado === 'cerrado' && $t->fecha_cierre?->between($desde, $hasta));
         $cajeros = $turnos->pluck('usuario.nombre')->filter()->unique()->values()->all();
@@ -298,6 +321,7 @@ class TurnoCajaService
                 'total_efectivo_contado' => $t->total_efectivo_contado !== null ? (float) $t->total_efectivo_contado : null,
                 'diferencia_arqueo' => $t->diferencia_arqueo !== null ? (float) $t->diferencia_arqueo : null,
                 'efectivo_dejado_caja' => $t->efectivo_dejado_caja !== null ? (float) $t->efectivo_dejado_caja : null,
+                'diferencia_apertura' => $t->diferencia_apertura !== null ? (float) $t->diferencia_apertura : null,
             ])->values(),
         ], $bloques);
     }
