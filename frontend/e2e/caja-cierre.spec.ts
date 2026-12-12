@@ -110,7 +110,8 @@ test('S-CIE-03, S-CIE-04: cierre con sobrante desde el ingreso y dos turnos el m
 
   const turnos = (await api(t.admin, 'GET', '/turnos')).datos;
   expect(turnos).toHaveLength(2);
-  expect(Number(turnos[1].diferencia_arqueo)).toBe(100);
+  // Pueden abrirse en el mismo segundo: se busca el cerrado por su estado, no por el orden
+  expect(Number(turnos.find((x: { estado: string }) => x.estado === 'cerrado').diferencia_arqueo)).toBe(100);
 
   await page.getByRole('button', { name: 'Corte' }).click();
   await page.getByRole('button', { name: 'Día completo' }).click();
