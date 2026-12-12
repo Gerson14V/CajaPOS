@@ -111,9 +111,17 @@ export async function capturarImpresiones(page: Page) {
       (raiz.__impresiones ??= []).push(partes.join(''));
       return escribir.apply(this, partes);
     };
-    window.print = () => {};
+    // La hoja carta (window.print de la página) se cuenta aparte de los tiquetes del iframe
+    window.print = () => {
+      if (window === window.top) {
+        const raiz = window as unknown as { __hojasImpresas?: number };
+        raiz.__hojasImpresas = (raiz.__hojasImpresas ?? 0) + 1;
+      }
+    };
   });
 }
+
+export const hojasImpresas = (page: Page) => page.evaluate(() => (window as unknown as { __hojasImpresas?: number }).__hojasImpresas ?? 0);
 
 export const impresiones = (page: Page) => page.evaluate(() => (window as unknown as { __impresiones?: string[] }).__impresiones ?? []);
 
