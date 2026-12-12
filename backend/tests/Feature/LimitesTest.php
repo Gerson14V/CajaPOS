@@ -113,6 +113,15 @@ class LimitesTest extends TestCase
         $respuesta = $this->putJson('/api/configuracion', ['configuraciones' => ['mensaje_ticket' => str_repeat('¡Gracias! ', 2000)]]);
         $this->assertContains($respuesta->status(), [200, 422], 'Un texto muy largo se guarda o se rechaza, nunca 500');
         $this->putJson('/api/configuracion', ['configuraciones' => ['ruta_respaldo_local' => '/tmp/../etc']])->assertStatus(422);
+        // Montos de la configuración: no negativos ni texto (antes se guardaban y el límite se ignoraba)
+        foreach (['limite_credito_default', 'fondo_inicial_sugerido'] as $clave) {
+            foreach (['-5', 'abc'] as $malo) {
+                $this->putJson('/api/configuracion', ['configuraciones' => [$clave => $malo]])->assertStatus(422)->assertJsonValidationErrors("configuraciones.{$clave}");
+            }
+            $this->putJson('/api/configuracion', ['configuraciones' => [$clave => '']])->assertOk();
+            $this->putJson('/api/configuracion', ['configuraciones' => [$clave => '25000']])->assertOk();
+        }
+        $this->assertSame('25000', ConfiguracionSistema::where('clave', 'fondo_inicial_sugerido')->value('valor'));
     }
 
     /** S-DES-04: registros eliminados mientras otra pantalla los usa: 404/422, nunca 500. */

@@ -388,8 +388,14 @@ class UsuarioConfigController extends Controller
                 }
             }],
             'configuraciones.tema_color' => ['sometimes', Rule::in(self::TEMAS_COLOR)],
+            // Montos: vacío = sin límite / fondo por defecto; negativos o texto rompían el aviso de
+            // crédito y la apertura del turno
+            'configuraciones.limite_credito_default' => ['nullable', 'numeric', 'min:0'],
+            'configuraciones.fondo_inicial_sugerido' => ['nullable', 'numeric', 'min:0'],
         ], [], [
             'configuraciones.tema_color' => 'tema de color',
+            'configuraciones.limite_credito_default' => 'límite de crédito',
+            'configuraciones.fondo_inicial_sugerido' => 'fondo inicial de caja',
         ]);
 
         $publicPathReal = realpath(public_path()) ?: public_path();
